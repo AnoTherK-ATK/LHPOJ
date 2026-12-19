@@ -482,6 +482,7 @@ else:
 INSTALLED_APPS += (
     'django.contrib.admin',
     'judge',
+    'examintegrity.apps.ExamIntegrityConfig',
     'urlshortener',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -553,6 +554,18 @@ AUTH_PASSWORD_VALIDATORS = [
 SILENCED_SYSTEM_CHECKS = ['urls.W002', 'fields.W342']
 
 ROOT_URLCONF = 'dmoj.urls'
+EXAM_ARCHIVE_PDF_PYTHON = os.environ.get('LHPOJ_ARCHIVE_PDF_PYTHON', '')
+EXAM_ARCHIVE_TEST_SIGNING_ENABLED = False
+EXAM_ARCHIVE_TEST_SIGNING_ALLOW_SAME_UID = False
+EXAM_ARCHIVE_SIGNER_SOCKET = ''
+EXAM_ARCHIVE_SIGNER_UID = None
+EXAM_ARCHIVE_VERIFIER_PYTHON = ''
+EXAM_ARCHIVE_TEST_SIGNING_POLICIES = {}
+EXAM_ARCHIVE_AUDIT_SOCKET = ''
+EXAM_ARCHIVE_AUDIT_UID = None
+EXAM_ARCHIVE_AUDIT_NAMESPACE = ''
+EXAM_ARCHIVE_AUDIT_PUBLIC_KEY = ''
+EXAM_ARCHIVE_AUDIT_ALLOW_SAME_UID = False
 LOGIN_REDIRECT_URL = '/user'
 WSGI_APPLICATION = 'dmoj.wsgi.application'
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'

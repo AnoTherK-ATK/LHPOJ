@@ -9,6 +9,7 @@ from django.urls import include, path, re_path, reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
+from examintegrity import assisted_views, bundle_management, candidate_review_views, contest_views
 from judge.feed import AtomBlogFeed, AtomCommentFeed, AtomProblemFeed, BlogFeed, CommentFeed, ProblemFeed
 from judge.sitemap import sitemaps
 from judge.views import TitledTemplateView, api, blog, comment, contests, language, license, mailgun, notification, \
@@ -106,6 +107,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('i18n/', include('django.conf.urls.i18n')),
     path('accounts/', include(register_patterns)),
+    path('api/v1/contests/<str:contest_key>/exam-archive/', include('examintegrity.urls')),
     path('', include('social_django.urls')),
 
     # URL Shortener management (on main domain)
@@ -242,8 +244,24 @@ urlpatterns = [
         path('/ajax', contests.ContestTagDetailAjax.as_view(), name='contest_tag_ajax'),
     ])),
 
+    path('contest/<str:contest_key>/exam-archive/bundles/<uuid:bundle_id>/confirm/',
+         candidate_review_views.candidate_review, name='exam_archive_candidate_review'),
+    path('contest/<str:contest_key>/exam-archive/bundles/<uuid:bundle_id>/preview.pdf',
+         candidate_review_views.candidate_pdf_preview, name='exam_archive_candidate_pdf_preview'),
+    path('contest/<str:contest_key>/exam-archive/assisted/bundles/<uuid:bundle_id>/preview.pdf',
+         assisted_views.assisted_pdf_preview, name='exam_archive_assisted_pdf_preview'),
+    path('contest/<str:contest_key>/exam-archive/assisted/',
+         assisted_views.assistance_page, name='exam_archive_assisted'),
     path('contest/<str:contest>', include([
         path('', contests.ContestDetail.as_view(), name='contest_view'),
+        path('/exam-archive/', contest_views.ContestArchive.as_view(), name='exam_archive_contest'),
+        path('/exam-archive/print-jobs/', contest_views.ContestPrintJobs.as_view(), name='exam_archive_print_jobs'),
+        path('/exam-archive/print-jobs/new/', contest_views.ContestPrintJobs.as_view(wizard=True),
+             name='exam_archive_new_print_job'),
+        path('/exam-archive/print-jobs/<uuid:job_id>/', contest_views.ContestPrintJobs.as_view(),
+             name='exam_archive_print_job'),
+        path('/exam-archive/enrollments/<uuid:enrollment_id>/bundles/', bundle_management.BundleManagement.as_view(),
+             name='exam_archive_bundle_management'),
         path('/comments', contests.ContestComments.as_view(), name='contest_comments'),
         path('/all', contests.ContestAllProblems.as_view(), name='contest_all_problems'),
         path('/edit', contests.EditContest.as_view(), name='contest_edit'),

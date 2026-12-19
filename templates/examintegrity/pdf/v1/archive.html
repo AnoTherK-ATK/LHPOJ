@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <title>Phiếu xác nhận bài nộp điện tử</title>
+    <style>{% include "examintegrity/pdf/v1/archive.css.txt" %}</style>
+</head>
+<body>
+    <header class="cover">
+        <span class="page-bundle">Hồ sơ {{ document.short_id }} · Bản {{ document.bundle_version }} · Mẫu {{ document.template_version }}</span>
+        <span class="page-digest">{{ document.short_digest }}</span>
+        <p class="stage">{{ 'Bản xem trước · Chưa ký số' if document.preview else 'Đã ghi nhận xác nhận' }}</p>
+        <h1>Phiếu xác nhận bài nộp điện tử</h1>
+        <dl>
+            <dt>Kỳ thi</dt><dd>{{ document.contest_name }} · #{{ document.contest_id }}</dd>
+            {% if document.organizer %}<dt>Đơn vị tổ chức</dt><dd>{{ document.organizer }}</dd>{% endif %}
+            <dt>Thí sinh</dt><dd>{{ document.identity }}</dd>
+            <dt>Số báo danh</dt><dd>{{ document.exam_number }}</dd>
+            <dt>Phòng thi</dt><dd>{{ document.room_code }}</dd>
+            <dt>Mã hồ sơ</dt><dd>{{ document.bundle_id }}</dd>
+            <dt>Mã băm lựa chọn</dt><dd class="digest">{{ document.selection_digest }}</dd>
+        </dl>
+        <h2>Phạm vi xác nhận</h2>
+        {% set included = problems|selectattr('status', 'equalto', 'INCLUDED')|list %}
+        <p>{% if document.mode == 'PER_SUBMISSION' %}Chỉ một bài nộp{% else %}Toàn bộ {{ included|length }} bài đã chọn{% endif %}</p>
+        <ul>
+            {% for problem in included %}<li>{{ problem.problem_code }} · #{{ problem.submission_id }}</li>{% endfor %}
+        </ul>
+    </header>
+    <main>
+        <h2>Danh sách bài và mã nguồn</h2>
+        <p>Mã hóa UTF-8. Vạch dọc nối các đoạn hiển thị thuộc cùng một dòng mã nguồn.</p>
+        {% include "examintegrity/pdf/v1/sources.html" %}
+    </main>
+    {% if confirmation %}
+        <section class="confirmation">
+            <h2>Thông tin xác nhận</h2>
+            <dl>
+                <dt>Thời điểm</dt><dd>{{ confirmation.confirmed_at }}</dd>
+                <dt>Phiên bản nội dung xác nhận</dt><dd>{{ confirmation.consent_version }}</dd>
+            </dl>
+            <p>{{ confirmation.consent_text }}</p>
+            {% if confirmation.method == 'ASSISTED' %}
+                <dl>
+                    <dt>Phương thức</dt>
+                    <dd>{{ 'Thí sinh không thể ký tay' if confirmation.assistance_method == 'CANDIDATE_UNABLE_TO_SIGN' else 'Thí sinh tự ký trên thiết bị của giám thị' }}</dd>
+                    <dt>Mã tài khoản giám thị</dt><dd>{{ confirmation.proctor_id }}</dd>
+                    <dt>Mã tài khoản nhân chứng</dt><dd>{{ confirmation.witness_id }}</dd>
+                    <dt>Lý do</dt><dd>{{ confirmation.reason }}</dd>
+                </dl>
+            {% endif %}
+            {% if confirmation.ink_url %}
+                <figure>
+                    <figcaption>Chữ ký viết tay của thí sinh</figcaption>
+                    <img class="ink" src="{{ confirmation.ink_url }}" alt="Chữ ký viết tay">
+                </figure>
+            {% endif %}
+        </section>
+    {% endif %}
+</body>
+</html>

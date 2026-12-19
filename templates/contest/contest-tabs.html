@@ -2,6 +2,9 @@
 
 {% block tabs %}
     {{ make_tab('detail', 'fa-info-circle', url('contest_view', contest.key), _('Info')) }}
+    {% if has_exam_archive %}
+        {{ make_tab('exam_archive', 'fa-archive', url('exam_archive_contest', contest.key), _('Exam Archive')) }}
+    {% endif %}
     {% if can_edit %}
         {{ make_tab('stats', 'fa-pie-chart', url('contest_stats', contest.key), _('Statistics')) }}
     {% endif %}

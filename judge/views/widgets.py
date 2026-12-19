@@ -11,6 +11,7 @@ from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, HttpR
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
+from examintegrity.confirmation_auth import ArchiveAuthError, is_archive_path
 from judge.models import Submission
 
 __all__ = ['rejudge_submission']
@@ -100,6 +101,8 @@ def static_uploader(static_file):
 
 
 def csrf_failure(request: HttpRequest, reason=''):
+    if is_archive_path(request.path_info):
+        return ArchiveAuthError('CSRF_FAILED').as_response()
     # Redirect to the same page in case of CSRF failure
     # So that we can turn on cloudflare DDOS protection without
     # showing the CSRF failure page to user

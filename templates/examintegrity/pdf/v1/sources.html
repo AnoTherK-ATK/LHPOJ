@@ -1,0 +1,14 @@
+{% for problem in problems %}
+    <section class="source-block">
+        <h3>{{ problem.problem_code }}</h3>
+        {% if problem.status == 'INCLUDED' %}
+            <p>Bài nộp #{{ problem.submission_id }} · {{ problem.language }} · Tiếp nhận {{ problem.accepted_at }}</p>
+            <p class="digest">SHA-256 {{ problem.source_sha256 }}</p>
+            {% for line in problem.lines %}
+                <div class="source-line"><span class="line-number">{{ loop.index }}</span><code>{{ line }}</code></div>
+            {% endfor %}
+        {% else %}
+            {% include "examintegrity/pdf/v1/missing.html" %}
+        {% endif %}
+    </section>
+{% endfor %}

@@ -15,11 +15,16 @@ from django.utils.translation import gettext, gettext_lazy as _, ngettext, pgett
 from django.views.decorators.http import require_POST
 from reversion.admin import VersionAdmin
 
+from examintegrity.models import ExamSourceSnapshot
 from judge.admin.utils import AdminFastPaginationMixin
 from judge.models import ContestParticipation, ContestProblem, ContestSubmission, Profile, Submission, \
     SubmissionSource, SubmissionTestCase
 from judge.utils.raw_sql import use_straight_join
 from judge.widgets import AdminAceWidget
+
+
+def _has_exam_source(submission):
+    return submission is not None and ExamSourceSnapshot.objects.filter(submission_id=submission.pk).exists()
 
 
 class SubmissionStatusFilter(admin.SimpleListFilter):
@@ -70,6 +75,13 @@ class ContestSubmissionInline(admin.StackedInline):
     fields = ('problem', 'participation', 'points')
     model = ContestSubmission
 
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return (*fields, 'problem', 'participation') if _has_exam_source(obj) else fields
+
+    def has_delete_permission(self, request, obj=None):
+        return not _has_exam_source(obj) and super().has_delete_permission(request, obj)
+
     def get_formset(self, request, obj=None, **kwargs):
         kwargs['formfield_callback'] = partial(self.formfield_for_dbfield, request=request, obj=obj)
         return super(ContestSubmissionInline, self).get_formset(request, obj, **kwargs)
@@ -111,6 +123,10 @@ class SubmissionSourceInline(admin.StackedInline):
     can_delete = False
     extra = 0
 
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return (*fields, 'source') if _has_exam_source(obj) else fields
+
     def get_formset(self, request, obj=None, **kwargs):
         kwargs.setdefault('widgets', {})['source'] = AdminAceWidget(
             mode=obj and obj.language.ace, theme=request.profile.resolved_ace_theme,
@@ -135,6 +151,8 @@ class SubmissionAdmin(AdminFastPaginationMixin, VersionAdmin):
         fields = self.readonly_fields
         if not request.user.has_perm('judge.lock_submission'):
             fields += ('locked_after',)
+        if _has_exam_source(obj):
+            fields += ('language',)
         return fields
 
     def get_queryset(self, request):

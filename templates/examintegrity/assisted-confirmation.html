@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="same-origin">
+    <title>{{ title }} · {{ SITE_LONG_NAME }}</title>
+    <link rel="stylesheet" href="{{ static('source_sans_pro.css') }}">
+    <link rel="stylesheet" href="{{ static('examintegrity/candidate-review.css') }}">
+    {% if manifest and not error %}
+        <script type="module" src="{{ static('examintegrity/assisted-confirmation.js') }}"></script>
+    {% endif %}
+</head>
+<body class="candidate-review">
+<main class="candidate-review-main">
+    {% if bundle or error %}<p><a href="{{ entry_url }}">Mở hồ sơ khác</a></p>{% endif %}
+    <h1>{{ title }}</h1>
+    {% if error %}
+        <p role="alert">{{ error }}</p>
+        {% if not request.user.is_authenticated %}
+            <a href="{{ url('auth_login') }}?next={{ request.get_full_path()|urlencode }}">Đăng nhập</a>
+        {% endif %}
+    {% elif assistance %}
+        {% if pdf_preview_url %}
+            <p><a href="{{ pdf_preview_url }}" target="_blank" rel="noopener">Mở PDF xem trước chưa ký số</a></p>
+        {% endif %}
+        <p>{{ 'Bạn đang thao tác với tư cách giám thị.' if proctor else 'Bạn đang thao tác với tư cách nhân chứng.' }}</p>
+        <dl class="review-meta">
+            <div><dt>Kỳ thi</dt><dd>{{ bundle.contest.name }}</dd></div>
+            <div><dt>Số báo danh</dt><dd>{{ bundle.manifest.exam_number }}</dd></div>
+            <div><dt>Phòng thi</dt><dd>{{ bundle.manifest.room_code }}</dd></div>
+            <div><dt>Giám thị</dt><dd>{{ assistance.proctor.get_username() }}</dd></div>
+            <div><dt>Phương thức</dt><dd>{{ method_label }}</dd></div>
+        </dl>
+        <dl class="assistance-details">
+            <dt>Mã kiểm tra hồ sơ</dt><dd><code>{{ assistance.selection_digest }}</code></dd>
+            <dt>Thời điểm ghi biên bản</dt>
+            <dd><time datetime="{{ assistance.proctor_event.timestamp.isoformat() }}">{{ assistance.proctor_event.timestamp|date('d/m/Y H:i T') }}</time></dd>
+            <dt>Lý do hỗ trợ</dt><dd>{{ assistance.reason }}</dd>
+            <dt>Ghi nhận sự có mặt của thí sinh</dt><dd>{{ assistance.candidate_presence_description }}</dd>
+        </dl>
+        <ul aria-label="Bài nộp trong hồ sơ">
+            {% for row in bundle.manifest.problems if row.status == 'INCLUDED' %}
+                <li>{{ row.problem_code }} · Bài nộp #{{ row.submission_id }}</li>
+            {% endfor %}
+        </ul>
+        {% if acknowledgement %}
+            <p>Nhân chứng <strong>{{ acknowledgement.witness.get_username() }}</strong> đã xác nhận vào
+                <time datetime="{{ acknowledgement.event.timestamp.isoformat() }}">{{ acknowledgement.event.timestamp|date('d/m/Y H:i T') }}</time>.</p>
+            <p>{{ acknowledgement.note }}</p>
+        {% endif %}
+        {% if confirmation %}
+            <h2>Đã xác nhận có hỗ trợ</h2>
+            <p>Hồ sơ đang chờ quy trình ký số. Mã biên nhận <code>{{ confirmation.pk }}</code>.</p>
+        {% elif unavailable %}
+            <p>Hồ sơ này đã được thay thế hoặc đã được xác nhận theo một yêu cầu khác.</p>
+        {% elif proctor and not acknowledgement %}
+            <h2>Đang chờ nhân chứng</h2>
+            <p>Gửi liên kết hồ sơ cho nhân chứng đã được phân công. Nhân chứng cần dùng tài khoản và phiên đăng nhập riêng.</p>
+            <p><a href="{{ witness_url }}">Liên kết dành cho nhân chứng</a></p>
+        {% elif proctor or not acknowledgement %}
+            <form method="post" class="assistance-form">
+                {% csrf_token %}
+                <input type="hidden" name="selection_digest" value="{{ assistance.selection_digest }}">
+                {% if proctor %}
+                    <input type="hidden" name="action" value="finalize">
+                    <label class="review-consent">
+                        <input type="checkbox" name="observed" value="yes" required>
+                        <span>Tôi xác nhận biên bản hỗ trợ và lời xác nhận của nhân chứng gắn với hồ sơ này.</span>
+                    </label>
+                    <button class="review-primary" type="submit">Hoàn tất xác nhận có hỗ trợ</button>
+                {% else %}
+                    <input type="hidden" name="action" value="witness">
+                    <label for="witness-note">Ghi chú quan sát trực tiếp</label>
+                    <textarea id="witness-note" name="note" rows="3" minlength="5" maxlength="1000" required></textarea>
+                    <label class="review-consent">
+                        <input type="checkbox" name="observed" value="yes" required>
+                        <span>Tôi đã trực tiếp chứng kiến việc hỗ trợ thí sinh theo phương thức đã ghi.</span>
+                    </label>
+                    <button class="review-primary" type="submit">Ghi xác nhận của nhân chứng</button>
+                {% endif %}
+            </form>
+        {% endif %}
+    {% elif bundle %}
+        <p>Bạn đang thao tác với tư cách giám thị.</p>
+        {% if not manifest %}
+            <p>Chốt danh sách bài nộp để xem hồ sơ trước khi ghi biên bản hỗ trợ.</p>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="prepare">
+                <button class="review-primary" type="submit">Chốt và mở bản xem trước</button>
+            </form>
+        {% else %}
+            {% if pdf_preview_url %}
+                <p><a href="{{ pdf_preview_url }}" target="_blank" rel="noopener">Mở PDF xem trước chưa ký số</a></p>
+            {% endif %}
+            <dl class="review-meta">
+                <div><dt>Thí sinh</dt><dd>{{ manifest.identity_value }}</dd></div>
+                <div><dt>Số báo danh</dt><dd>{{ manifest.exam_number }}</dd></div>
+                <div><dt>Phòng thi</dt><dd>{{ manifest.room_code }}</dd></div>
+                <div><dt>Phiên bản mẫu</dt><dd>{{ manifest.template_version }}</dd></div>
+            </dl>
+            <dl class="assistance-details">
+                <dt>Mã kiểm tra hồ sơ</dt><dd><code>{{ bundle.selection_digest }}</code></dd>
+            </dl>
+            <section aria-labelledby="assisted-source-heading">
+                <h2 id="assisted-source-heading">Mã nguồn bài nộp</h2>
+                {% for row in manifest.problems %}
+                    {% if row.status == 'INCLUDED' %}
+                        <details class="review-source">
+                            <summary id="assisted-problem-{{ row.ordinal }}">
+                                <strong>{{ row.problem_code }}</strong> · Bài nộp #{{ row.submission_id }}
+                            </summary>
+                            <div class="review-source-scroll" tabindex="0" role="region"
+                                 aria-labelledby="assisted-problem-{{ row.ordinal }}"><pre><code>{{ sources[row.ordinal] }}</code></pre></div>
+                        </details>
+                    {% else %}
+                        <p class="review-missing"><strong>{{ row.problem_code }}</strong> ·
+                            {{ 'Không nộp bài' if row.status == 'NO_SUBMISSION' else 'Không được chọn' }}</p>
+                    {% endif %}
+                {% endfor %}
+            </section>
+            <section aria-labelledby="assisted-form-heading">
+                <h2 id="assisted-form-heading">Biên bản hỗ trợ</h2>
+                <form method="post" class="assistance-form" data-assistance-form>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="request">
+                    <input type="hidden" name="selection_digest" value="{{ bundle.selection_digest }}">
+                    <input type="hidden" name="signature_strokes" data-strokes>
+                    <label for="assistance-method">Phương thức hỗ trợ</label>
+                    <select id="assistance-method" name="method" required data-method data-device-method="{{ device_method }}">
+                        <option value="" disabled selected>Chọn phương thức</option>
+                        {% for method, label in methods.items() %}
+                            <option value="{{ method }}"{% if method == device_method %} disabled{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="assistance-reason">Lý do cần hỗ trợ</label>
+                    <textarea id="assistance-reason" name="reason" rows="3" minlength="5" maxlength="1000" required></textarea>
+                    <label for="assistance-presence">Ghi nhận việc kiểm tra danh tính và sự có mặt của thí sinh</label>
+                    <textarea id="assistance-presence" name="candidate_presence_description" rows="3"
+                              minlength="5" maxlength="1000" required></textarea>
+                    <div data-assistance-ink hidden>
+                        <h3>Ô ký dành cho thí sinh</h3>
+                        <p id="assistance-pad-help">Mời thí sinh tự vẽ chữ ký trên thiết bị này.</p>
+                        <canvas width="640" height="240" data-assistance-pad aria-label="Ô chữ ký của thí sinh"
+                                aria-describedby="assistance-pad-help">Ô ký cần trình duyệt hỗ trợ canvas.</canvas>
+                        <div class="review-ink-controls">
+                            <button type="button" data-clear-assistance>Xóa nét ký</button>
+                        </div>
+                    </div>
+                    <p data-assistance-status role="status"></p>
+                    <label class="review-consent">
+                        <input type="checkbox" name="observed" value="yes" required>
+                        <span>Tôi đã kiểm tra danh tính và ghi nhận đúng phương thức hỗ trợ thực tế.</span>
+                    </label>
+                    <button class="review-primary" type="submit">Ghi biên bản và chờ nhân chứng</button>
+                </form>
+            </section>
+        {% endif %}
+    {% else %}
+        <div class="assistance-entry">
+            <form method="get" class="assistance-form">
+                <h2>Giám thị</h2>
+                <label for="assistance-bundle">Mã hồ sơ bài thi</label>
+                <input id="assistance-bundle" type="text" name="bundle" maxlength="36" required>
+                <button class="review-primary" type="submit">Mở hồ sơ</button>
+            </form>
+            <form method="get" class="assistance-form">
+                <h2>Nhân chứng</h2>
+                <label for="assistance-request">Mã yêu cầu hỗ trợ</label>
+                <input id="assistance-request" type="text" name="request" maxlength="36" required>
+                <button class="review-primary" type="submit">Mở biên bản</button>
+            </form>
+        </div>
+    {% endif %}
+</main>
+</body>
+</html>

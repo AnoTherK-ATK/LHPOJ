@@ -1,0 +1,56 @@
+@font-face {
+    font-family: "Archive Sans";
+    src: url("https://archive.invalid/fonts/DejaVuSans.ttf");
+}
+
+@font-face {
+    font-family: "Archive Mono";
+    src: url("https://archive.invalid/fonts/DejaVuSansMono.ttf");
+}
+
+@page {
+    size: A4;
+    margin: 17mm 16mm 18mm;
+    @bottom-left {
+        content: string(archive-id) "  ·  " string(archive-digest);
+        font: 8pt "Archive Sans";
+    }
+    @bottom-right {
+        content: "Trang " counter(page) " / " counter(pages);
+        font: 8pt "Archive Sans";
+    }
+}
+
+body { margin: 0; font: 9.5pt/1.4 "Archive Sans"; color: #182437; }
+h1 { font-size: 20pt; margin: 2mm 0 5mm; line-height: 1.18; }
+h2 { font-size: 12pt; margin: 5mm 0 2mm; break-after: avoid; }
+p, dl, ul { margin: 2mm 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 1mm 4mm; }
+dt { font-weight: bold; }
+dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.stage { color: #29456d; font-weight: bold; }
+.digest { font-family: "Archive Mono"; }
+.cover { border-bottom: .5pt solid #384d68; padding-bottom: 3mm; }
+.page-bundle { string-set: archive-id content(); }
+.page-digest { string-set: archive-digest content(); }
+.page-bundle, .page-digest { color: #384d68; font-size: 8pt; }
+.source-block + .source-block { margin-top: 4mm; }
+.source-line {
+    display: flex;
+    break-inside: avoid;
+    min-height: 1.3em;
+    font: 8.5pt/1.3 "Archive Mono";
+}
+.line-number { flex: 0 0 6ch; color: #526079; }
+.source-line code {
+    font: inherit;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+    border-left: .45pt solid #c5cddd;
+    padding-left: .9ch;
+}
+.confirmation { break-before: page; }
+figure { margin: 3mm 0; break-inside: avoid; }
+.ink { width: 70mm; height: auto; border: .5pt solid #384d68; }

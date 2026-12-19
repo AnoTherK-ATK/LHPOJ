@@ -15,6 +15,7 @@ from django.urls import Resolver404, resolve, reverse
 from django.utils.encoding import force_bytes
 from requests.exceptions import HTTPError
 
+from examintegrity.confirmation_auth import ArchiveAuthError, is_archive_path
 from judge.ip_auth import IPBasedAuthBackend
 from judge.models import MiscConfig, Organization
 
@@ -155,6 +156,8 @@ class APIMiddleware(object):
         full_token = request.headers.get('authorization', '')
         if not full_token:
             return self.get_response(request)
+        if is_archive_path(request.path_info):
+            return ArchiveAuthError('AUTHENTICATION_REQUIRED').as_response()
 
         token = self.header_pattern.match(full_token)
         if not token:

@@ -94,3 +94,8 @@ resources/blog-modern.css
 resources/blog-post.css
 resources/theme-toggle.css
 .review/
+
+# Local agent instructions and planning documents
+/AGENTS.md
+/.agents/
+/.codex/

@@ -17,6 +17,7 @@ from django.views.generic import FormView, View
 from django.views.generic.base import ContextMixin
 from django.views.generic.detail import SingleObjectMixin
 
+from examintegrity.confirmation_auth import record_second_factor
 from judge.forms import TOTPEnableForm, TOTPForm, TwoFactorLoginForm
 from judge.jinja2.gravatar import gravatar
 from judge.models import WebAuthnCredential
@@ -88,6 +89,7 @@ class TOTPEnableView(TOTPView):
         self.profile.save(update_fields=['is_totp_enabled', 'totp_key'])
         # Make sure users don't get prompted to enter code right after enabling
         self.request.session['2fa_passed'] = True
+        record_second_factor(self.request)
         del self.request.session['totp_enable_key']
         return self.next_page()
 
@@ -253,6 +255,7 @@ class TwoFactorLoginView(RedirectURLMixin, TOTPView, ContextMixin):
 
     def form_valid(self, form):
         self.request.session['2fa_passed'] = True
+        record_second_factor(self.request)
         return self.next_page()
 
     def get_context_data(self, **kwargs):

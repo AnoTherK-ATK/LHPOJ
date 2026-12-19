@@ -1,0 +1,27 @@
+# Fill-later archive settings. Copy only the groups needed by this process role.
+# Merge into the existing dmoj/local_settings.py and restart the intended processes.
+# Keep private credentials in operator-managed files outside the checkout.
+
+# Approved PDF interpreter (absolute path, empty disables PDF generation)
+EXAM_ARCHIVE_PDF_PYTHON = ""
+
+# TEST signing path (TEST mode only, never produces production VERIFIED state)
+EXAM_ARCHIVE_TEST_SIGNING_ENABLED = False
+EXAM_ARCHIVE_TEST_SIGNING_ALLOW_SAME_UID = False
+EXAM_ARCHIVE_SIGNER_SOCKET = ""
+EXAM_ARCHIVE_SIGNER_UID = None
+EXAM_ARCHIVE_VERIFIER_PYTHON = ""
+EXAM_ARCHIVE_TEST_SIGNING_POLICIES = {}
+
+# Audit verification path (public metadata only, private material stays under EXAM_ARCHIVE_AUDIT_UID)
+EXAM_ARCHIVE_AUDIT_SOCKET = ""
+EXAM_ARCHIVE_AUDIT_UID = None
+EXAM_ARCHIVE_AUDIT_NAMESPACE = ""
+EXAM_ARCHIVE_AUDIT_PUBLIC_KEY = ""
+EXAM_ARCHIVE_AUDIT_ALLOW_SAME_UID = False
+
+# Production verification and print packaging (requires separate approved adapter)
+EXAM_ARCHIVE_PRODUCTION_VERIFIER = ""
+EXAM_ARCHIVE_PRINT_PACKAGING_ENABLED = False
+EXAM_ARCHIVE_PRINT_PACKAGE_ADAPTER = ""
+EXAM_ARCHIVE_PRINT_MANIFEST_PUBLIC_KEY = ""

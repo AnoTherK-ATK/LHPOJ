@@ -1,0 +1,147 @@
+{% extends "common-content.html" %}
+
+{% block title_ruler %}{% endblock %}
+{% block title_row %}
+    {% set tab = 'exam_archive' %}
+    {% include "contest/contest-tabs.html" %}
+{% endblock %}
+
+{% block content_media %}
+    <link rel="stylesheet" href="{{ static('examintegrity/archive.css') }}">
+{% endblock %}
+
+{% block content_js_media %}
+    <script src="{{ static('examintegrity/archive.js') }}" defer></script>
+{% endblock %}
+
+{% block bodyend %}{% endblock %}
+
+{% block body %}
+<div class="exam-archive">
+    <p>{{ contest.name }} · {{ archive_phase }}</p>
+    {% if print_jobs_url %}
+        <p><a href="{{ print_jobs_url }}">{{ _('Print packages') }}</a></p>
+    {% endif %}
+
+    {% if is_archive_candidate %}
+        <section aria-labelledby="archive-own-title">
+            <h3 id="archive-own-title">{{ _('My exam bundles') }}</h3>
+            {% if candidate_bundles %}
+                <ul class="archive-bundles">
+                    {% for bundle in candidate_bundles %}
+                        <li>
+                            <strong>{{ _('Bundle version %(version)s', version=bundle.version) }}</strong>
+                            · {{ _('All selected problems') if bundle.mode == 'PER_CANDIDATE' else _('One submission') }}
+                            {% if bundle.short_digest %} · <code>{{ bundle.short_digest }}</code>{% endif %}
+                            {% if bundle.superseded %} · {{ _('Superseded') }}{% endif %}
+                            {% if bundle.link %}
+                                · <a href="{{ bundle.link }}">{{ _('View receipt') if bundle.confirmed else _('Review bundle') }}</a>
+                            {% else %}
+                                · {{ _('Waiting for review to open') }}
+                            {% endif %}
+                            <ul>
+                                {% for item in bundle.problems %}
+                                    <li>{{ item.problem_code }} ·
+                                        {% if item.status == 'INCLUDED' %}#{{ item.submission_id }}
+                                        {% elif item.status == 'NO_SUBMISSION' %}{{ _('No submission') }}
+                                        {% else %}{{ _('No selection') }}{% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if candidate_previous_url or candidate_has_next %}
+                    <nav class="archive-pagination" aria-label="{{ _('Bundle pages') }}">
+                        {% if candidate_previous_url %}<a href="{{ candidate_previous_url }}">{{ _('Previous page') }}</a>{% endif %}
+                        {% if candidate_has_next %}<a href="{{ candidate_next_url }}">{{ _('Next page') }}</a>{% endif %}
+                    </nav>
+                {% endif %}
+            {% else %}
+                <p>{{ _('Your exam bundles will appear here when they are prepared.') }}</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if show_matrix %}
+        <section aria-labelledby="archive-matrix-title" data-archive-matrix="{{ selection_matrix_url }}"
+                 data-loading="{{ _('Loading submissions…') }}"
+                 data-empty="{{ _('No candidates match these filters.') }}"
+                 data-error="{{ _('Could not load the archive. Try again.') }}"
+                 data-save-error="{{ _('Could not save the selection. Try again.') }}"
+                 data-review-again="{{ _('The selection changed. Review the latest revisions before saving.') }}"
+                 data-retry-save="{{ _('The save result is unknown. Retry to check the same request.') }}"
+                 data-saved="{{ _('Selection saved.') }}"
+                 data-candidate="{{ _('Candidate') }}"
+                 data-revisions="{{ _('Eligible revisions') }}"
+                 data-received="{{ _('Received') }}"
+                 data-verdict="{{ _('Verdict') }}"
+                 data-score="{{ _('Current score') }}"
+                 data-score-version="{{ _('Score revision') }}"
+                 data-digest="{{ _('Source digest') }}"
+                 data-selected="{{ _('Selected') }}"
+                 data-manage="{{ _('Manage exam bundles') }}"
+                 data-no-revisions="{{ _('No eligible submissions.') }}"
+                 data-none="{{ _('No selection') }}"
+                 data-missing="{{ _('No submission') }}"
+                 data-draft="{{ _('Draft selection') }}"
+                 data-frozen="{{ _('Frozen') }}"
+                 data-confirmed="{{ _('Confirmed') }}">
+            <h3 id="archive-matrix-title">{{ _('Selection matrix') }}</h3>
+            <form class="archive-filters">
+                <label>{{ _('Room') }} <input name="room_code" maxlength="64"></label>
+                <label>{{ _('Exam number') }} <input name="exam_number" maxlength="64"></label>
+                <label>{{ _('Candidate name') }} <input name="display_name" maxlength="255"></label>
+                <label>{{ _('Problem code') }} <input name="problem_code" maxlength="64"></label>
+                <label>{{ _('Selection state') }}
+                    <select name="selection_state">
+                        <option value="">{{ _('All states') }}</option>
+                        <option value="NONE">{{ _('No selection') }}</option>
+                        <option value="DRAFT">{{ _('Draft selection') }}</option>
+                        <option value="FROZEN">{{ _('Frozen') }}</option>
+                        <option value="CONFIRMED">{{ _('Confirmed') }}</option>
+                    </select>
+                </label>
+                <button type="submit">{{ _('Filter') }}</button>
+            </form>
+            <noscript><p>{{ _('Enable JavaScript to use the selection matrix.') }}</p></noscript>
+            <p role="status" data-matrix-status></p>
+            <button type="button" data-matrix-retry hidden>{{ _('Retry loading') }}</button>
+            <div class="archive-table-wrap" tabindex="0" role="region" aria-labelledby="archive-matrix-title" hidden>
+                <table class="archive-table">
+                    <thead><tr></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <nav class="archive-pagination" aria-label="{{ _('Matrix pages') }}" hidden>
+                <button type="button" data-previous>{{ _('Previous page') }}</button>
+                <button type="button" data-next>{{ _('Next page') }}</button>
+            </nav>
+
+            <section class="archive-panel" aria-labelledby="archive-revision-title" hidden>
+                <div class="archive-panel-actions">
+                    <h4 id="archive-revision-title" tabindex="-1">{{ _('Eligible revisions') }}</h4>
+                    <button type="button" data-close-panel>{{ _('Close revisions') }}</button>
+                </div>
+                <p role="status" data-revision-status></p>
+                <button type="button" data-revision-retry hidden>{{ _('Retry loading') }}</button>
+                <ul class="archive-revisions" data-revision-list></ul>
+                <form class="archive-selection-form" hidden>
+                    {% csrf_token %}
+                    <label>{{ _('Selection method') }}
+                        <select name="selection_policy">
+                            <option value="MANUAL">{{ _('Manual selection') }}</option>
+                            <option value="LAST_BEFORE_DEADLINE">{{ _('Last before the deadline') }}</option>
+                            <option value="HIGHEST_SCORE">{{ _('Highest score') }}</option>
+                        </select>
+                    </label>
+                    <label>{{ _('Submission') }} <select name="submission_id" required></select></label>
+                    <label>{{ _('Reason') }} <textarea name="reason" maxlength="1000" rows="2"></textarea></label>
+                    <button type="submit" data-save-label="{{ _('Save selection') }}"
+                            data-retry-label="{{ _('Retry save') }}">{{ _('Save selection') }}</button>
+                </form>
+            </section>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

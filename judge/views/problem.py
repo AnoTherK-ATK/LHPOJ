@@ -26,6 +26,8 @@ from django.views.generic.base import TemplateResponseMixin
 from django.views.generic.detail import SingleObjectMixin
 from reversion import revisions
 
+from examintegrity.ingestion import archive_enabled, archive_enrollment, capture_source
+from examintegrity.tasks import dispatch_exam_submission
 from judge.comments import CommentedDetailView
 from judge.forms import LanguageLimitFormSet, ProblemCloneForm, ProblemEditForm, ProblemEditTypeGroupForm, \
     ProblemImportPolygonForm, ProblemImportPolygonStatementFormSet, ProblemSubmitForm, ProposeProblemSolutionFormSet
@@ -392,27 +394,35 @@ class ProblemSubmitMixin:
                         % org_name,
                     ), None
 
-        # Create submission
+        snapshot = None
+        contest_problem = self.contest_problem
+        participation = request.profile.current_contest if contest_problem is not None else None
+        submission_file = form.files.get('submission_file')
+        preferred_judge = form.cleaned_data['judge']
         with transaction.atomic():
             new_submission = form.save(commit=False)
+            archive = archive_enabled(participation)
+            if archive and (new_submission.language.file_only or submission_file is not None):
+                return HttpResponse('UNSUPPORTED_LANGUAGE_TYPE', content_type='text/plain', status=422), None
+            enrollment = archive_enrollment(participation) if archive else None
+            if archive and enrollment is None:
+                return HttpResponseForbidden(_('You are not enrolled in this exam archive.')), None
 
-            contest_problem = self.contest_problem
             if contest_problem is not None:
                 # Use the contest object from current_contest.contest because we already use it
                 # in profile.update_contest().
-                new_submission.contest_object = request.profile.current_contest.contest
-                if request.profile.current_contest.live:
+                new_submission.contest_object = participation.contest
+                if participation.live:
                     new_submission.locked_after = new_submission.contest_object.locked_after
                 new_submission.save()
-                ContestSubmission(
+                contest_submission = ContestSubmission.objects.create(
                     submission=new_submission,
                     problem=contest_problem,
-                    participation=request.profile.current_contest,
-                ).save()
+                    participation=participation,
+                )
             else:
                 new_submission.save()
 
-            submission_file = form.files.get('submission_file', None)
             source_url = submission_uploader(
                 submission_file=submission_file,
                 problem_code=new_submission.problem.code,
@@ -421,10 +431,15 @@ class ProblemSubmitMixin:
 
             source = SubmissionSource(submission=new_submission, source=form.cleaned_data['source'] + source_url)
             source.save()
+            if archive:
+                snapshot, dispatch = capture_source(contest_submission, source, enrollment, request.user.pk,
+                                                    preferred_judge)
+                transaction.on_commit(lambda: dispatch_exam_submission.delay(str(dispatch.pk)), robust=True)
 
-        # Save a query.
-        new_submission.source = source
-        new_submission.judge(force_judge=True, judge_id=form.cleaned_data['judge'])
+        if snapshot is None:
+            # Save a query.
+            new_submission.source = source
+            new_submission.judge(force_judge=True, judge_id=preferred_judge)
 
         # In contest mode, we should log the ip
         if settings.VNOJ_OFFICIAL_CONTEST_MODE:
@@ -438,7 +453,12 @@ class ProblemSubmitMixin:
                 new_submission.problem.code,
             )
 
-        return HttpResponseRedirect(reverse('submission_status', args=(new_submission.id,))), None
+        response = HttpResponseRedirect(reverse('submission_status', args=(new_submission.id,)))
+        if snapshot is not None:
+            response['X-Exam-Source-Id'] = str(snapshot.pk)
+            response['X-Exam-Source-SHA256'] = snapshot.source_sha256
+            response['Cache-Control'] = 'no-store'
+        return response, None
 
 
 class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin, ProblemSubmitMixin,

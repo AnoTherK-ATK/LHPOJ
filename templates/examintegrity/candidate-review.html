@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="same-origin">
+    <title>{{ title }} · {{ SITE_LONG_NAME }}</title>
+    <link rel="stylesheet" href="{{ static('source_sans_pro.css') }}">
+    <link rel="stylesheet" href="{{ static('examintegrity/candidate-review.css') }}">
+    {% if manifest %}
+        <script type="module" src="{{ static('examintegrity/candidate-review.js') }}"></script>
+    {% endif %}
+</head>
+<body class="candidate-review">
+<main class="candidate-review-main">
+    {% if contest %}
+        <a href="{{ url('contest_view', contest.key) }}">Quay lại kỳ thi</a>
+        <p class="review-contest">{{ contest.name }}</p>
+    {% endif %}
+    <h1>{{ title }}</h1>
+    {% if error %}
+        <p>{{ error }}</p>
+        {% if not request.user.is_authenticated %}
+            <a href="{{ url('auth_login') }}?next={{ request.get_full_path()|urlencode }}">Đăng nhập</a>
+        {% endif %}
+    {% elif receipt %}
+        <h2>{{ 'Đã xác nhận có hỗ trợ' if assisted else 'Đã xác nhận hồ sơ' }}</h2>
+        {% if assisted_method == 'CANDIDATE_UNABLE_TO_SIGN' %}
+            <p>Biên bản ghi nhận thí sinh không thể ký tay.</p>
+        {% elif assisted_method == 'CANDIDATE_SIGNS_ON_PROCTOR_DEVICE' %}
+            <p>Biên bản ghi nhận thí sinh tự ký trên thiết bị của giám thị.</p>
+        {% endif %}
+        <p>Đã ghi nhận xác nhận. Hồ sơ đang chờ quy trình ký số.</p>
+        <dl class="review-meta">
+            <div><dt>Mã biên nhận</dt><dd><code>{{ receipt.confirmation_id }}</code></dd></div>
+            <div><dt>Mã kiểm tra</dt><dd><code>{{ selection_digest }}</code></dd></div>
+        </dl>
+    {% elif not manifest %}
+        <p>Mở bản xem trước để chốt danh sách bài nộp và kiểm tra mã nguồn trước khi ký.</p>
+        <form method="post">
+            {% csrf_token %}
+            <button class="review-primary" type="submit">Mở bản xem trước</button>
+        </form>
+    {% else %}
+        <dl class="review-meta">
+            <div><dt>Thí sinh</dt><dd>{{ manifest.identity_value }}</dd></div>
+            <div><dt>Số báo danh</dt><dd>{{ manifest.exam_number }}</dd></div>
+            <div><dt>Phòng thi</dt><dd>{{ manifest.room_code }}</dd></div>
+            <div><dt>Kỳ thi kết thúc</dt><dd>
+                <time datetime="{{ effective_end.isoformat() }}">{{ effective_end.strftime('%d/%m/%Y %H:%M %Z') }}</time>
+            </dd></div>
+            <div><dt>Phiên bản mẫu</dt><dd>{{ manifest.template_version }}</dd></div>
+        </dl>
+        <details class="review-digest">
+            <summary>Mã kiểm tra <code>{{ selection_digest[:12] }}</code></summary>
+            <code>{{ selection_digest }}</code>
+        </details>
+
+        {% if pdf_preview_url %}
+            <p><a href="{{ pdf_preview_url }}" target="_blank" rel="noopener">Mở PDF xem trước chưa ký số</a>
+            {% if preview_pages %} · {{ preview_pages }} trang{% endif %}</p>
+        {% endif %}
+        <section aria-labelledby="review-source-title">
+            <h2 id="review-source-title">Mã nguồn bài nộp</h2>
+            <p>Mở từng bài để đối chiếu mã bài, mã bài nộp và toàn bộ mã nguồn.</p>
+            {% for row in manifest.problems %}
+                {% if row.status == 'INCLUDED' %}
+                    <details class="review-source">
+                        <summary id="review-problem-{{ row.ordinal }}">
+                            <strong>{{ row.problem_code }}</strong> · Bài nộp #{{ row.submission_id }}
+                        </summary>
+                        <p>ID bài {{ row.problem_id }} · Ngôn ngữ <code>{{ row.language }}</code> ·
+                            Tiếp nhận <time datetime="{{ row.accepted_at }}">{{ row.accepted_at }}</time>
+                            {% if row.score_snapshot is not none %} · Điểm {{ row.score_snapshot }}{% endif %}
+                        </p>
+                        <div class="review-source-scroll" tabindex="0" role="region"
+                             aria-labelledby="review-problem-{{ row.ordinal }}"><pre><code>{{ sources[row.ordinal] }}</code></pre></div>
+                    </details>
+                {% else %}
+                    <p class="review-missing"><strong>{{ row.problem_code }}</strong> ·
+                        {{ 'Không nộp bài' if row.status == 'NO_SUBMISSION' else 'Không được chọn' }}</p>
+                {% endif %}
+            {% endfor %}
+        </section>
+
+        <section aria-labelledby="review-consent-title" data-candidate-review
+                 data-digest="{{ selection_digest }}" data-template-version="{{ manifest.template_version }}"
+                 data-consent-version="{{ consent_text_version }}" data-challenge-url="{{ challenge_url }}"
+                 data-confirm-url="{{ confirm_url }}"
+                 data-preview-url="{{ preview_url }}">
+            <h2 id="review-consent-title">Xác nhận của thí sinh</h2>
+            <p>
+                {% if manifest.mode == 'PER_SUBMISSION' %}
+                    Chữ ký áp dụng cho đúng một bài nộp dưới đây.
+                {% else %}
+                    Chữ ký áp dụng cho toàn bộ các bài nộp dưới đây.
+                {% endif %}
+            </p>
+            <ul id="review-consent-scope">
+                {% for row in manifest.problems if row.status == 'INCLUDED' %}
+                    <li>{{ row.problem_code }} · Bài nộp #{{ row.submission_id }}</li>
+                {% endfor %}
+            </ul>
+            <input type="hidden" data-csrf value="{{ csrf_token }}">
+            <label class="review-consent">
+                <input type="checkbox" data-consent autocomplete="off" aria-describedby="review-consent-scope">
+                <span>Tôi xác nhận đã kiểm tra mã nguồn và đồng ý ký xác nhận các bài nộp được liệt kê trong hồ sơ này.</span>
+            </label>
+            <button class="review-primary" type="button" data-start-ink disabled>Mở ô ký</button>
+            <noscript><p>Hãy bật JavaScript để mở ô ký, hoặc báo giám thị để được hỗ trợ.</p></noscript>
+            <div data-ink hidden>
+                <h3 tabindex="-1">Chữ ký tay</h3>
+                <p id="review-ink-help">Dùng chuột, bút hoặc ngón tay để ký, rồi gửi xác nhận hồ sơ.</p>
+                <canvas data-pad width="640" height="240" aria-label="Ô chữ ký tay" aria-describedby="review-ink-help">
+                    Ô ký cần trình duyệt hỗ trợ canvas.
+                </canvas>
+                <div class="review-ink-controls">
+                    <button type="button" data-undo-ink disabled>Hoàn tác nét</button>
+                    <button type="button" data-redo-ink disabled>Khôi phục nét</button>
+                    <button type="button" data-clear-ink disabled>Xóa chữ ký</button>
+                </div>
+                <p><button class="review-primary" type="button" data-submit-confirmation disabled>Gửi xác nhận</button></p>
+            </div>
+            <p data-review-status role="status" tabindex="-1"></p>
+            <p>Nếu bạn không thể tự ký, hãy báo giám thị để được hỗ trợ.</p>
+        </section>
+    {% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,213 @@
+{% extends "examintegrity/contest-archive.html" %}
+
+{% block content_js_media %}
+    <script src="{{ static('examintegrity/print-jobs.js') }}" defer></script>
+{% endblock %}
+
+{% block body %}
+<div class="exam-archive archive-print"
+     data-print-workspace
+     data-jobs-url="{{ url('examintegrity:create_print_job', contest.key) }}"
+     data-seals-url="{{ url('examintegrity:print_artifacts', contest.key) }}"
+     data-preview-url="{{ url('examintegrity:preview_print_job', contest.key) }}"
+     data-job-page="{{ url('exam_archive_print_jobs', contest.key) }}"
+     data-initial-job="{{ initial_print_job }}"
+     data-loading="{{ _('Loading print packages…') }}"
+     data-empty-jobs="{{ _('No print packages match this room.') }}"
+     data-empty-seals="{{ _('No signed PDFs match these filters.') }}"
+     data-load-error="{{ _('Could not load the print archive. Try again.') }}"
+     data-preview-loading="{{ _('Preparing preview…') }}"
+     data-preview-error="{{ _('Could not preview this selection. Check the selected PDFs.') }}"
+     data-stale-preview="{{ _('Preview expired or selection changed. Preview the PDFs again.') }}"
+     data-scope-mismatch="{{ _('Choose a signed PDF that contains only the selected problem.') }}"
+     data-scope-overlap="{{ _('The same candidate and problem appear in multiple selected PDFs.') }}"
+     data-not-verified="{{ _('One or more PDFs could not be verified for printing. Reload the list.') }}"
+     data-full-bundle="{{ _('PDFs that contain other problems will be included in full.') }}"
+     data-retry-create="{{ _('The creation result is unknown. Retry with the same selection.') }}"
+     data-create-error="{{ _('Could not create the print package. Preview the PDFs again.') }}"
+     data-handoff-error="{{ _('Could not record the acknowledgement. Check the package status.') }}"
+     data-handoff-saved="{{ _('Acknowledgement recorded.') }}"
+     data-show-job="{{ _('Open') }}"
+     data-status-created="{{ _('Queued') }}"
+     data-status-preparing="{{ _('Preparing ZIP') }}"
+     data-status-ready="{{ _('Ready for handoff') }}"
+     data-status-failed="{{ _('Failed') }}"
+     data-status-cancelled="{{ _('Cancelled') }}"
+     data-status-verified="{{ _('Verified') }}"
+     data-status-unavailable="{{ _('Unavailable') }}"
+     data-status-revoked="{{ _('Revoked') }}"
+     data-status-held="{{ _('On hold') }}"
+     data-status-superseded="{{ _('Superseded') }}"
+     data-per-candidate="{{ _('Per candidate') }}"
+     data-per-submission="{{ _('Per submission') }}"
+     data-reprint-loading="{{ _('Preparing reprint preview…') }}"
+     data-reprint-preview-error="{{ _('Could not preview the reprint.') }}"
+     data-reprint-create-error="{{ _('Could not create the reprint package. Preview the reprint again.') }}"
+     data-reprint-reason-error="{{ _('Enter a reprint reason between 5 and 1000 characters.') }}"
+     data-reprint-stale="{{ _('Reprint preview expired or reason changed. Preview the reprint again.') }}"
+     data-varies="{{ _('Varies') }}">
+    <div class="archive-pagination" role="navigation" aria-label="{{ _('Exam Archive') }}">
+        <a href="{{ url('exam_archive_contest', contest.key) }}">{{ _('Back to exam archive') }}</a>
+        {% if show_wizard %}
+            <a href="{{ url('exam_archive_print_jobs', contest.key) }}">{{ _('Print packages') }}</a>
+        {% elif can_create_print_job %}
+            <a href="{{ url('exam_archive_new_print_job', contest.key) }}">{{ _('New print package') }}</a>
+        {% endif %}
+    </div>
+    <input type="hidden" data-print-csrf value="{{ csrf_token }}">
+    <noscript><p>{{ _('Enable JavaScript to prepare and track print packages.') }}</p></noscript>
+
+    {% if show_wizard %}
+        <section aria-labelledby="print-selection-title" data-print-wizard>
+            <h2 id="print-selection-title">{{ _('Select signed PDFs') }}</h2>
+            <form class="archive-filters" data-print-filters>
+                <label>{{ _('Room') }}
+                    <select name="room_code" required>
+                        {% for room in rooms %}<option value="{{ room.room_code }}">{{ room.room_code }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label>{{ _('Problem scope') }}
+                    <select name="selection_mode">
+                        <option value="ALL_PROBLEMS">{{ _('All problems') }}</option>
+                        <option value="SINGLE_PROBLEM">{{ _('One problem only') }}</option>
+                        <option value="FILTER_CANDIDATES_WITH_PROBLEM">{{ _('Candidates with a problem') }}</option>
+                    </select>
+                </label>
+                <label data-print-problem hidden>{{ _('Problem code') }}
+                    <select name="problem_code" required disabled>
+                        <option value="">{{ _('Choose a problem') }}</option>
+                        {% for row in print_problems %}
+                            <option value="{{ row.problem.code }}">{{ row.problem.code }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>{{ _('Exam number or name') }}
+                    <input type="search" name="candidate" maxlength="128">
+                </label>
+                <label>{{ _('PDF mode') }}
+                    <select name="mode">
+                        <option value="">{{ _('All modes') }}</option>
+                        <option value="PER_CANDIDATE">{{ _('Per candidate') }}</option>
+                        <option value="PER_SUBMISSION">{{ _('Per submission') }}</option>
+                    </select>
+                </label>
+                <label>{{ _('Verification') }}
+                    <select name="eligibility">
+                        <option value="printable">{{ _('Eligible for printing') }}</option>
+                        <option value="all">{{ _('All statuses') }}</option>
+                    </select>
+                </label>
+                <label>{{ _('Copies per PDF') }} <input type="number" name="copies_per_item" min="1" max="10" value="1" required></label>
+                <label>{{ _('Sort by') }}
+                    <select name="sort_by">
+                        <option value="EXAM_NUMBER">{{ _('Exam number') }}</option>
+                        <option value="CANDIDATE_NAME">{{ _('Candidate name') }}</option>
+                    </select>
+                </label>
+                <button type="submit">{{ _('Load PDFs') }}</button>
+            </form>
+            <p role="status" data-print-selection-status></p>
+            <p class="archive-print-warning" data-print-filter-warning hidden>{{ _('PDFs that contain other problems will be included in full.') }}</p>
+            <div class="archive-table-wrap" tabindex="0" role="region" aria-labelledby="print-selection-title" data-print-seals hidden>
+                <table class="archive-table">
+                    <thead><tr>
+                        <th scope="col">{{ _('Candidate') }}</th><th scope="col">{{ _('Problems') }}</th>
+                        <th scope="col">{{ _('Signed version') }}</th><th scope="col">{{ _('Pages') }}</th>
+                        <th scope="col">{{ _('Verification') }}</th>
+                    </tr></thead>
+                    <tbody data-print-seal-rows></tbody>
+                </table>
+            </div>
+            <div class="archive-pagination">
+                <button type="button" data-print-more-seals hidden>{{ _('Load more PDFs') }}</button>
+                <button type="button" data-print-select-visible disabled>{{ _('Select visible PDFs') }}</button>
+                <button type="button" data-print-clear-seals>{{ _('Clear selection') }}</button>
+                <span aria-live="polite">{{ _('Selected PDFs') }} <strong data-print-selected-count>0</strong></span>
+                <button type="button" data-print-preview disabled>{{ _('Preview selected PDFs') }}</button>
+            </div>
+            <section class="archive-panel" data-print-preview-panel hidden aria-labelledby="print-preview-title">
+                <h3 id="print-preview-title" tabindex="-1">{{ _('Review print package') }}</h3>
+                <p data-print-preview-warning class="archive-print-warning" hidden></p>
+                <dl class="archive-print-summary">
+                    <div><dt>{{ _('Room') }}</dt><dd data-print-summary-room></dd></div>
+                    <div><dt>{{ _('PDF files') }}</dt><dd data-print-summary-files></dd></div>
+                    <div><dt>{{ _('Copies per PDF') }}</dt><dd data-print-summary-copies></dd></div>
+                    <div><dt>{{ _('Total pages') }}</dt><dd data-print-summary-pages></dd></div>
+                </dl>
+                <ol data-print-summary-items></ol>
+                <button type="button" data-print-create>{{ _('Create ZIP package') }}</button>
+            </section>
+        </section>
+    {% else %}
+        <section aria-labelledby="print-history-title" data-print-history>
+            <h2 id="print-history-title">{{ _('Print packages') }}</h2>
+            <form class="archive-filters" data-print-history-filters>
+                <label>{{ _('Room') }}
+                    <select name="room_code">
+                        <option value="">{{ _('All assigned rooms') }}</option>
+                        {% for room in rooms %}<option value="{{ room.room_code }}">{{ room.room_code }}</option>{% endfor %}
+                    </select>
+                </label>
+                <button type="submit">{{ _('Filter') }}</button>
+            </form>
+            <p data-print-history-status role="status"></p>
+            <ul class="archive-print-history" data-print-history-rows></ul>
+            <button type="button" data-print-more-jobs hidden>{{ _('Load more packages') }}</button>
+        </section>
+    {% endif %}
+
+    <section class="archive-panel" data-print-job-panel hidden aria-labelledby="print-job-title">
+        <h3 id="print-job-title" tabindex="-1">{{ _('Package status') }}</h3>
+        <p role="status" data-print-job-status></p>
+        <dl class="archive-print-summary">
+            <div><dt>{{ _('Room') }}</dt><dd data-print-job-room></dd></div>
+            <div><dt>{{ _('PDF files') }}</dt><dd data-print-job-items></dd></div>
+            <div><dt>{{ _('ZIP checksum') }}</dt><dd><code data-print-job-sha></code></dd></div>
+        </dl>
+        <div class="archive-pagination">
+            <a data-print-download hidden>{{ _('Download signed ZIP') }}</a>
+            <a data-print-job-link hidden>{{ _('Open package page') }}</a>
+            <a data-print-original-job hidden>{{ _('Open original package') }}</a>
+            <button type="button" data-print-refresh hidden>{{ _('Refresh status') }}</button>
+            <button type="button" data-print-open-reprint aria-expanded="false"
+                    aria-controls="print-reprint-panel" hidden>{{ _('Reprint') }}</button>
+        </div>
+        <section id="print-reprint-panel" class="archive-panel" data-print-reprint-panel hidden
+                 aria-labelledby="print-reprint-title">
+            <h4 id="print-reprint-title">{{ _('Reprint package') }}</h4>
+            <form class="archive-management-form" data-print-reprint-form>
+                <label>{{ _('Reason') }}
+                    <textarea name="reason" rows="2" minlength="5" maxlength="1000" required></textarea>
+                </label>
+                <div class="archive-pagination">
+                    <button type="submit" data-print-reprint-preview>{{ _('Preview reprint') }}</button>
+                    <button type="button" data-print-reprint-cancel>{{ _('Cancel') }}</button>
+                </div>
+            </form>
+            <p role="status" data-print-reprint-status></p>
+            <div data-print-reprint-review hidden>
+                <h5 tabindex="-1" data-print-reprint-review-heading>{{ _('Review reprint package') }}</h5>
+                <p data-print-reprint-warning class="archive-print-warning" hidden></p>
+                <dl class="archive-print-summary">
+                    <div><dt>{{ _('Room') }}</dt><dd data-print-reprint-room></dd></div>
+                    <div><dt>{{ _('PDF files') }}</dt><dd data-print-reprint-files></dd></div>
+                    <div><dt>{{ _('Copies per PDF') }}</dt><dd data-print-reprint-copies></dd></div>
+                    <div><dt>{{ _('Total pages') }}</dt><dd data-print-reprint-pages></dd></div>
+                </dl>
+                <ol data-print-reprint-items></ol>
+                <button type="button" data-print-reprint-create>{{ _('Create reprint package') }}</button>
+            </div>
+        </section>
+        <form class="archive-management-form" data-print-handoff hidden>
+            <label>{{ _('Acknowledgement') }}
+                <select name="event_type">
+                    <option value="HANDOFF_RECEIVED">{{ _('Package received') }}</option>
+                    <option value="PHYSICAL_PRINT_REPORTED">{{ _('Physical printing reported') }}</option>
+                </select>
+            </label>
+            <label>{{ _('Note') }} <textarea name="note" rows="2" maxlength="1000" required></textarea></label>
+            <button type="submit">{{ _('Record acknowledgement') }}</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

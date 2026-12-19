@@ -4767,7 +4767,6 @@ msgstr "Tính lại điểm cho %s..."
 msgid "Successfully scheduled %d submission for rejudging."
 msgid_plural "Successfully scheduled %d submissions for rejudging."
 msgstr[0] "Đã lên lịch chấm lại %d bài giải"
-msgstr[1] "Đã lên lịch chấm lại %d bài giải"
 
 #: judge/views/ranked_submission.py:67 judge/views/ranked_submission.py:70
 #, python-format
@@ -7345,7 +7344,6 @@ msgstr ""
 msgid "Author:"
 msgid_plural "Authors:"
 msgstr[0] "Tác giả:"
-msgstr[1] "Các tác giả:"
 
 #: templates/problem/import-polygon.html:95
 msgid "Not valid Polygon package"
@@ -7512,7 +7510,6 @@ msgstr "Gửi bài giải"
 msgid "%(counter)s submission left"
 msgid_plural "%(counter)s submissions left"
 msgstr[0] "Còn %(counter)s lần nộp"
-msgstr[1] "Còn %(counter)s lần nộp"
 
 #: templates/problem/problem.html:171
 msgid "0 submissions left"
@@ -7579,7 +7576,6 @@ msgstr "Nguồn bài:"
 msgid "Problem type"
 msgid_plural "Problem types"
 msgstr[0] "Dạng bài"
-msgstr[1] "Dạng bài"
 
 #: templates/problem/problem.html:338
 msgid "Allowed languages"
@@ -7594,7 +7590,6 @@ msgstr "Không có máy chấm %(lang)s đang online"
 msgid "Judge:"
 msgid_plural "Judges:"
 msgstr[0] "Máy chấm"
-msgstr[1] "Các máy chấm"
 
 #: templates/problem/problem.html:375
 msgid "none available"
@@ -9263,3 +9258,471 @@ msgstr "URL rút gọn này không hoạt động."
 
 #~ msgid "Maximum single-case runtime:"
 #~ msgstr "Thời gian chạy test lâu nhất:"
+
+msgid "Exam Archive"
+msgstr "Lưu trữ bài thi"
+
+msgid "On hold"
+msgstr "Tạm dừng"
+
+msgid "Exam closed"
+msgstr "Kỳ thi đã kết thúc"
+
+msgid "Confirmation open"
+msgstr "Đang mở xác nhận"
+
+msgid "My exam bundles"
+msgstr "Hồ sơ bài thi của tôi"
+
+msgid "Bundle version %(version)s"
+msgstr "Hồ sơ phiên bản %(version)s"
+
+msgid "All selected problems"
+msgstr "Tất cả bài đã chọn"
+
+msgid "One submission"
+msgstr "Một bài nộp"
+
+msgid "Superseded"
+msgstr "Đã được thay thế"
+
+msgid "View receipt"
+msgstr "Xem biên nhận"
+
+msgid "Review bundle"
+msgstr "Xem hồ sơ"
+
+msgid "Waiting for review to open"
+msgstr "Chờ mở xem hồ sơ"
+
+msgid "Bundle pages"
+msgstr "Trang hồ sơ"
+
+msgid "Previous page"
+msgstr "Trang trước"
+
+msgid "Next page"
+msgstr "Trang sau"
+
+msgid "Your exam bundles will appear here when they are prepared."
+msgstr "Hồ sơ bài thi sẽ xuất hiện tại đây sau khi được chuẩn bị."
+
+msgid "Loading submissions…"
+msgstr "Đang tải bài nộp…"
+
+msgid "No candidates match these filters."
+msgstr "Không có thí sinh khớp bộ lọc."
+
+msgid "Could not load the archive. Try again."
+msgstr "Không tải được dữ liệu lưu trữ. Hãy thử lại."
+
+msgid "Could not save the selection. Try again."
+msgstr "Không lưu được lựa chọn. Hãy thử lại."
+
+msgid "The selection changed. Review the latest revisions before saving."
+msgstr "Lựa chọn đã thay đổi. Hãy xem các phiên bản mới nhất trước khi lưu."
+
+msgid "The save result is unknown. Retry to check the same request."
+msgstr "Chưa biết kết quả lưu. Hãy gửi lại yêu cầu đã dùng để kiểm tra."
+
+msgid "Selection saved."
+msgstr "Đã lưu lựa chọn."
+
+msgid "Candidate"
+msgstr "Thí sinh"
+
+msgid "Eligible revisions"
+msgstr "Phiên bản đủ điều kiện"
+
+msgid "Received"
+msgstr "Tiếp nhận"
+
+msgid "Verdict"
+msgstr "Kết quả chấm"
+
+msgid "Current score"
+msgstr "Điểm hiện tại"
+
+msgid "Score revision"
+msgstr "Phiên bản điểm"
+
+msgid "Source digest"
+msgstr "Mã băm mã nguồn"
+
+msgid "Selected"
+msgstr "Đã chọn"
+
+msgid "No eligible submissions."
+msgstr "Không có bài nộp đủ điều kiện."
+
+msgid "No selection"
+msgstr "Chưa chọn"
+
+msgid "No submission"
+msgstr "Không nộp bài"
+
+msgid "Draft selection"
+msgstr "Lựa chọn nháp"
+
+msgid "Frozen"
+msgstr "Đã chốt"
+
+msgid "Confirmed"
+msgstr "Đã xác nhận"
+
+msgid "Selection matrix"
+msgstr "Ma trận chọn bài nộp"
+
+msgid "Room"
+msgstr "Phòng"
+
+msgid "Exam number"
+msgstr "Số báo danh"
+
+msgid "Candidate name"
+msgstr "Tên thí sinh"
+
+msgid "Selection state"
+msgstr "Trạng thái lựa chọn"
+
+msgid "All states"
+msgstr "Mọi trạng thái"
+
+msgid "Enable JavaScript to use the selection matrix."
+msgstr "Bật JavaScript để dùng ma trận chọn bài."
+
+msgid "Matrix pages"
+msgstr "Trang ma trận"
+
+msgid "Close revisions"
+msgstr "Đóng danh sách phiên bản"
+
+msgid "Selection method"
+msgstr "Cách chọn"
+
+msgid "Manual selection"
+msgstr "Chọn thủ công"
+
+msgid "Last before the deadline"
+msgstr "Bài cuối trước hạn"
+
+msgid "Highest score"
+msgstr "Điểm cao nhất"
+
+msgid "Save selection"
+msgstr "Lưu lựa chọn"
+
+msgid "Retry save"
+msgstr "Thử lưu lại"
+
+msgid "Retry loading"
+msgstr "Thử tải lại"
+
+msgid "Manage exam bundles"
+msgstr "Quản lý hồ sơ bài thi"
+
+msgid "Back to exam archive"
+msgstr "Về trang lưu trữ bài thi"
+
+msgid "Bundle changes are available after the exam closes."
+msgstr "Có thể thay đổi hồ sơ sau khi kỳ thi kết thúc."
+
+msgid "Replace bundle %(version)s"
+msgstr "Thay thế hồ sơ phiên bản %(version)s"
+
+msgid "The candidate must confirm the new bundle."
+msgstr "Thí sinh cần xác nhận hồ sơ mới."
+
+msgid "Create replacement draft"
+msgstr "Tạo bản nháp thay thế"
+
+msgid "Saved selections"
+msgstr "Lựa chọn đã lưu"
+
+msgid "Create bundle draft"
+msgstr "Tạo hồ sơ nháp"
+
+msgid "Save an eligible selection in the matrix to prepare a bundle."
+msgstr "Lưu lựa chọn đủ điều kiện trong ma trận để chuẩn bị hồ sơ."
+
+msgid "Bundle history"
+msgstr "Lịch sử hồ sơ"
+
+msgid "Selection digest"
+msgstr "Mã băm lựa chọn"
+
+msgid "Freeze this bundle"
+msgstr "Chốt hồ sơ này"
+
+msgid "Prepare replacement"
+msgstr "Chuẩn bị hồ sơ thay thế"
+
+msgid "No bundles have been prepared."
+msgstr "Chưa có hồ sơ nào được chuẩn bị."
+
+msgid "Scheduled"
+msgstr "Đã lên lịch"
+
+msgid "Running"
+msgstr "Đang diễn ra"
+
+msgid "Archived"
+msgstr "Đã lưu trữ"
+
+msgid "The selection has changed."
+msgstr "Lựa chọn đã thay đổi. Hãy tải lại ma trận."
+
+msgid "The requested selection is invalid."
+msgstr "Lựa chọn không hợp lệ."
+
+msgid "This selection is frozen. Create a successor bundle to change it."
+msgstr "Lựa chọn đã được chốt. Hãy tạo hồ sơ thay thế nếu cần thay đổi."
+
+msgid "The bundle already has a successor."
+msgstr "Hồ sơ đã có bản thay thế."
+
+msgid "The exam is not closed."
+msgstr "Kỳ thi chưa kết thúc."
+
+msgid "Archive permission denied."
+msgstr "Bạn không có quyền thao tác với hồ sơ này."
+
+msgid "The idempotency key was already used for a different request."
+msgstr "Yêu cầu này đã được dùng cho thao tác khác. Hãy tải lại trang."
+
+msgid "Sign in again to obtain a fresh confirmation session."
+msgstr "Hãy đăng nhập lại để có phiên xác nhận mới."
+
+msgid "Submission"
+msgstr "Bài nộp"
+
+msgid "Check the listed submission IDs before freezing. Matrix edits do not change a prepared bundle."
+msgstr "Đối chiếu các mã bài nộp trong danh sách trước khi chốt. Sửa lựa chọn trong ma trận không thay đổi hồ sơ đã chuẩn bị."
+
+msgid "Print packages"
+msgstr "Gói in"
+
+msgid "Loading print packages…"
+msgstr "Đang tải gói in…"
+
+msgid "No print packages match this room."
+msgstr "Phòng này chưa có gói in."
+
+msgid "No signed PDFs match these filters."
+msgstr "Không có PDF đã ký khớp với bộ lọc."
+
+msgid "Could not load the print archive. Try again."
+msgstr "Không tải được danh sách gói in. Hãy thử lại."
+
+msgid "Could not preview this selection. Check the selected PDFs."
+msgstr "Không xem trước được. Hãy kiểm tra các PDF đã chọn."
+
+msgid "Preview expired or selection changed. Preview the PDFs again."
+msgstr "Bản xem trước đã hết hạn hoặc lựa chọn đã thay đổi. Hãy xem trước lại."
+
+msgid "Choose a signed PDF that contains only the selected problem."
+msgstr "Chọn PDF đã ký chỉ chứa đúng bài đã chọn."
+
+msgid "The same candidate and problem appear in multiple selected PDFs."
+msgstr "Cùng thí sinh và bài xuất hiện trong nhiều PDF đã chọn."
+
+msgid "One or more PDFs could not be verified for printing. Reload the list."
+msgstr "Có PDF chưa đủ điều kiện in. Hãy tải lại danh sách."
+
+msgid "PDFs that contain other problems will be included in full."
+msgstr "PDF có các bài khác vẫn được đưa vào gói in nguyên bản."
+
+msgid "The creation result is unknown. Retry with the same selection."
+msgstr "Chưa xác định được kết quả tạo gói. Hãy thử lại với cùng lựa chọn."
+
+msgid "Could not create the print package. Preview the PDFs again."
+msgstr "Không tạo được gói in. Hãy xem trước các PDF lại."
+
+msgid "Could not record the acknowledgement. Check the package status."
+msgstr "Không ghi được xác nhận. Hãy kiểm tra trạng thái gói in."
+
+msgid "Acknowledgement recorded."
+msgstr "Đã ghi nhận xác nhận."
+
+msgid "Open"
+msgstr "Mở"
+
+msgid "Preparing ZIP"
+msgstr "Đang chuẩn bị ZIP"
+
+msgid "Ready for handoff"
+msgstr "Sẵn sàng bàn giao"
+
+msgid "Failed"
+msgstr "Thất bại"
+
+msgid "Cancelled"
+msgstr "Đã hủy"
+
+msgid "Verified"
+msgstr "Đã xác minh"
+
+msgid "Unavailable"
+msgstr "Chưa sẵn sàng"
+
+msgid "Revoked"
+msgstr "Đã thu hồi"
+
+msgid "Per candidate"
+msgstr "Theo thí sinh"
+
+msgid "Per submission"
+msgstr "Theo bài nộp"
+
+msgid "New print package"
+msgstr "Tạo gói in"
+
+msgid "Enable JavaScript to prepare and track print packages."
+msgstr "Bật JavaScript để chuẩn bị và theo dõi gói in."
+
+msgid "Select signed PDFs"
+msgstr "Chọn các PDF đã ký"
+
+msgid "Problem scope"
+msgstr "Phạm vi bài"
+
+msgid "One problem only"
+msgstr "Chỉ một bài"
+
+msgid "Candidates with a problem"
+msgstr "Thí sinh có bài đã chọn"
+
+msgid "Choose a problem"
+msgstr "Chọn bài"
+
+msgid "Exam number or name"
+msgstr "Số báo danh hoặc tên"
+
+msgid "PDF mode"
+msgstr "Kiểu PDF"
+
+msgid "All modes"
+msgstr "Tất cả kiểu PDF"
+
+msgid "Verification"
+msgstr "Xác minh"
+
+msgid "Eligible for printing"
+msgstr "Đủ điều kiện in"
+
+msgid "All statuses"
+msgstr "Tất cả trạng thái"
+
+msgid "Copies per PDF"
+msgstr "Số bản mỗi PDF"
+
+msgid "Load PDFs"
+msgstr "Tải danh sách PDF"
+
+msgid "Signed version"
+msgstr "Phiên bản đã ký"
+
+msgid "Pages"
+msgstr "Số trang"
+
+msgid "Load more PDFs"
+msgstr "Tải thêm PDF"
+
+msgid "Preview selected PDFs"
+msgstr "Xem trước các PDF đã chọn"
+
+msgid "Review print package"
+msgstr "Kiểm tra gói in"
+
+msgid "PDF files"
+msgstr "Số tệp PDF"
+
+msgid "Total pages"
+msgstr "Tổng số trang"
+
+msgid "Create ZIP package"
+msgstr "Tạo gói ZIP"
+
+msgid "All assigned rooms"
+msgstr "Tất cả phòng được phân công"
+
+msgid "Load more packages"
+msgstr "Tải thêm gói in"
+
+msgid "Package status"
+msgstr "Trạng thái gói in"
+
+msgid "ZIP checksum"
+msgstr "Mã kiểm tra ZIP"
+
+msgid "Download signed ZIP"
+msgstr "Tải gói ZIP đã ký"
+
+msgid "Open package page"
+msgstr "Mở trang gói in"
+
+msgid "Refresh status"
+msgstr "Tải lại trạng thái"
+
+msgid "Acknowledgement"
+msgstr "Xác nhận bàn giao"
+
+msgid "Package received"
+msgstr "Đã nhận gói in"
+
+msgid "Physical printing reported"
+msgstr "Đã in trên giấy"
+
+msgid "Note"
+msgstr "Ghi chú"
+
+msgid "Record acknowledgement"
+msgstr "Ghi nhận xác nhận"
+
+msgid "Preparing preview…"
+msgstr "Đang chuẩn bị bản xem trước…"
+
+msgid "Select visible PDFs"
+msgstr "Chọn các PDF đang hiển thị"
+
+msgid "Clear selection"
+msgstr "Bỏ chọn tất cả"
+
+msgid "Selected PDFs"
+msgstr "PDF đã chọn"
+
+msgid "Preparing reprint preview…"
+msgstr "Đang chuẩn bị bản xem trước khi in lại…"
+
+msgid "Could not preview the reprint."
+msgstr "Không thể xem trước gói in lại."
+
+msgid "Could not create the reprint package. Preview the reprint again."
+msgstr "Không thể tạo gói in lại. Hãy xem trước lại."
+
+msgid "Enter a reprint reason between 5 and 1000 characters."
+msgstr "Nhập lý do in lại từ 5 đến 1.000 ký tự."
+
+msgid "Reprint preview expired or reason changed. Preview the reprint again."
+msgstr "Bản xem trước đã hết hạn hoặc lý do đã thay đổi. Hãy xem trước lại."
+
+msgid "Varies"
+msgstr "Theo từng PDF"
+
+msgid "Open original package"
+msgstr "Mở gói in gốc"
+
+msgid "Reprint"
+msgstr "In lại"
+
+msgid "Reprint package"
+msgstr "Gói in lại"
+
+msgid "Preview reprint"
+msgstr "Xem trước gói in lại"
+
+msgid "Review reprint package"
+msgstr "Kiểm tra gói in lại"
+
+msgid "Create reprint package"
+msgstr "Tạo gói in lại"

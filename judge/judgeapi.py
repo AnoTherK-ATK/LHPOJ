@@ -26,34 +26,28 @@ def _post_update_submission(submission, done=False):
                                    })
 
 
-def judge_request(packet, reply=True):
-    sock = socket.create_connection(settings.BRIDGED_DJANGO_CONNECT or
-                                    settings.BRIDGED_DJANGO_ADDRESS[0])
-
-    output = json.dumps(packet, separators=(',', ':'))
-    output = zlib.compress(output.encode('utf-8'))
-    writer = sock.makefile('wb')
-    writer.write(size_pack.pack(len(output)))
-    writer.write(output)
-    writer.close()
-
-    if reply:
-        reader = sock.makefile('rb', -1)
-        input = reader.read(size_pack.size)
-        if not input:
-            raise ValueError('Judge did not respond')
-        length = size_pack.unpack(input)[0]
-        input = reader.read(length)
-        if not input:
-            raise ValueError('Judge did not respond')
-        reader.close()
-        sock.close()
-
-        result = json.loads(zlib.decompress(input).decode('utf-8'))
-        return result
+def judge_request(packet, reply=True, *, timeout=None):
+    address = settings.BRIDGED_DJANGO_CONNECT or settings.BRIDGED_DJANGO_ADDRESS[0]
+    options = {} if timeout is None else {'timeout': timeout}
+    with socket.create_connection(address, **options) as sock:
+        output = zlib.compress(json.dumps(packet, separators=(',', ':')).encode('utf-8'))
+        with sock.makefile('wb') as writer:
+            writer.write(size_pack.pack(len(output)))
+            writer.write(output)
+        if not reply:
+            return None
+        with sock.makefile('rb', -1) as reader:
+            header = reader.read(size_pack.size)
+            if len(header) != size_pack.size:
+                raise ValueError('Judge did not respond')
+            length = size_pack.unpack(header)[0]
+            payload = reader.read(length)
+            if len(payload) != length:
+                raise ValueError('Judge response was incomplete')
+    return json.loads(zlib.decompress(payload).decode('utf-8'))
 
 
-def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=None):
+def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=None, *, initial_source=None):
     from .models import ContestSubmission, Submission, SubmissionTestCase
 
     updates = {'time': None, 'memory': None, 'points': None, 'result': None, 'case_points': 0, 'case_total': 0,
@@ -76,7 +70,12 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
     # as that would prevent people from knowing a submission is being scheduled for rejudging.
     # It is worth noting that this mechanism does not prevent a new rejudge from being scheduled
     # while already queued, but that does not lead to data corruption.
-    if not Submission.objects.filter(id=submission.id).exclude(status__in=('P', 'G')).update(**updates):
+    submissions = Submission.objects.filter(id=submission.id)
+    if initial_source is None:
+        submissions = submissions.exclude(status__in=('P', 'G'))
+    else:
+        submissions = submissions.filter(status='QU', rejudged_date__isnull=True)
+    if not submissions.update(**updates):
         return False
 
     SubmissionTestCase.objects.filter(submission_id=submission.id).delete()
@@ -91,22 +90,26 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
             banned_judges = list(participation.contest.banned_judges.values_list('name', flat=True))
 
     try:
-        response = judge_request({
+        packet = {
             'name': 'submission-request',
             'submission-id': submission.id,
             'problem-id': submission.problem.code,
             'language': submission.language.key,
-            'source': submission.source.source,
+            'source': submission.source.source if initial_source is None else initial_source,
             'judge-id': judge_id,
             'banned-judges': banned_judges,
             'priority': BATCH_REJUDGE_PRIORITY if batch_rejudge else (REJUDGE_PRIORITY if rejudge else priority),
-        })
+        }
+        response = judge_request(packet) if initial_source is None else judge_request(packet, timeout=8)
     except BaseException:
         logger.exception('Failed to send request to judge')
-        Submission.objects.filter(id=submission.id).update(status='IE', result='IE')
+        if initial_source is None:
+            Submission.objects.filter(id=submission.id).update(status='IE', result='IE')
         success = False
     else:
-        if response['name'] != 'submission-received' or response['submission-id'] != submission.id:
+        if response.get('name') != 'submission-received' or response.get('submission-id') != submission.id:
+            if initial_source is not None:
+                return False
             Submission.objects.filter(id=submission.id).update(status='IE', result='IE')
         _post_update_submission(submission)
         success = True

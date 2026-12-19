@@ -23,6 +23,10 @@ logger = logging.getLogger('judge.celery')
 
 # Load periodic tasks
 app.conf.beat_schedule = {
+    'recover-exam-judge-dispatch': {
+        'task': 'examintegrity.tasks.enqueue_pending_exam_submissions',
+        'schedule': 60.0,
+    },
     'daily-queue-time-stats': {
         'task': 'judge.tasks.webhook.queue_time_stats',
         'schedule': crontab(minute=0, hour=0),
@@ -45,6 +49,37 @@ app.conf.beat_schedule = {
         },
     },
 }
+if getattr(settings, 'EXAM_ARCHIVE_PDF_PYTHON', ''):
+    app.conf.beat_schedule['process-exam-pdf-jobs'] = {
+        'task': 'examintegrity.tasks.enqueue_pending_exam_pdfs',
+        'schedule': 30.0,
+        'options': {'queue': 'exam_pdf', 'expires': 30},
+    }
+if getattr(settings, 'EXAM_ARCHIVE_TEST_SIGNING_ENABLED', False):
+    app.conf.beat_schedule['process-exam-signing-jobs'] = {
+        'task': 'examintegrity.tasks.enqueue_pending_exam_signatures',
+        'schedule': 30.0,
+        'options': {'queue': 'exam_signing', 'expires': 30},
+    }
+if getattr(settings, 'EXAM_ARCHIVE_PRINT_PACKAGING_ENABLED', False):
+    app.conf.beat_schedule['process-exam-print-jobs'] = {
+        'task': 'examintegrity.tasks.enqueue_pending_print_jobs',
+        'schedule': 30.0,
+        'options': {'queue': 'exam_print_pack', 'expires': 30},
+    }
+if getattr(settings, 'EXAM_ARCHIVE_AUDIT_SOCKET', ''):
+    app.conf.beat_schedule.update({
+        'deliver-exam-audit': {
+            'task': 'examintegrity.tasks.deliver_exam_archive_audit',
+            'schedule': 30.0,
+            'options': {'queue': 'exam_audit', 'expires': 30},
+        },
+        'verify-exam-integrity': {
+            'task': 'examintegrity.tasks.verify_exam_archive_integrity',
+            'schedule': crontab(hour=2, minute=20),
+            'options': {'queue': 'exam_audit', 'expires': 3600},
+        },
+    })
 
 
 @task_failure.connect()

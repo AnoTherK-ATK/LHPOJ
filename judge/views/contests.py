@@ -36,6 +36,7 @@ from icalendar import Calendar as ICalendar, Event
 from reversion import revisions
 
 
+from examintegrity.policy import selection_enrollments
 from judge.comments import CommentedDetailView
 from judge.contest_format import ICPCContestFormat
 from judge.forms import ContestAnnouncementForm, ContestCloneForm, ContestDownloadDataForm, ContestForm, \
@@ -172,6 +173,16 @@ class ContestMixin(object):
     slug_url_kwarg = 'contest'
 
     @cached_property
+    def exam_archive_roster(self):
+        actor = self.request.user
+        if not actor.is_authenticated or not actor.is_active or getattr(actor, 'is_impersonate', False):
+            return None
+        config = getattr(self.object, 'exam_settings', None)
+        if config is None or not config.enabled:
+            return None
+        return selection_enrollments(actor, self.object)
+
+    @cached_property
     def is_in_contest(self):
         return self.object.is_in_contest(self.request.user)
 
@@ -220,6 +231,7 @@ class ContestMixin(object):
         context['is_editor'] = self.is_editor
         context['is_tester'] = self.is_tester
         context['can_edit'] = self.can_edit
+        context['has_exam_archive'] = self.exam_archive_roster is not None
 
         if not self.object.og_image or not self.object.summary:
             metadata = generate_opengraph('generated-meta-contest:%d' % self.object.id,

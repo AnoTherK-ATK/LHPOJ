@@ -1,0 +1,128 @@
+{% extends "examintegrity/contest-archive.html" %}
+
+{% block content_js_media %}{% endblock %}
+
+{% block body %}
+<div class="exam-archive">
+    <p><a href="{{ url('exam_archive_contest', contest.key) }}">{{ _('Back to exam archive') }}</a></p>
+    <p>{{ _('Exam number') }} {{ enrollment.exam_number }} · {{ _('Room') }} {{ enrollment.room.room_code }}</p>
+    {% if error %}<p class="archive-error" role="alert">{{ _(error.message) }}</p>{% endif %}
+    {% if not can_write %}<p>{{ _('Bundle changes are available after the exam closes.') }}</p>{% endif %}
+
+    {% if replacement %}
+        <section class="archive-panel">
+            <h3>{{ _('Replace bundle %(version)s', version=replacement.bundle_version) }}</h3>
+            <p>{{ _('The candidate must confirm the new bundle.') }}</p>
+            <form method="post" class="archive-management-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="supersede">
+                <input type="hidden" name="bundle_id" value="{{ replacement.pk }}">
+                <input type="hidden" name="selection_key" value="{{ selection_key }}">
+                {% for problem_code, revisions, selected_id in replacement_choices %}
+                    <label>{{ problem_code }}
+                        <select name="submission_id" {% if replacement.mode == 'PER_SUBMISSION' %}required{% endif %}>
+                            <option value="">{{ _('No selection') }}</option>
+                            {% for revision in revisions %}
+                                {% set is_selected = (revision.submission_id|string in replacement_ids) if replacement_ids is not none else (revision.submission_id == selected_id) %}
+                                <option value="{{ revision.submission_id }}" {% if is_selected %}selected{% endif %}>
+                                    #{{ revision.submission_id }} · {{ revision.submission.language.key }}
+                                    · {{ revision.received_at.isoformat() }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endfor %}
+                <label>{{ _('Reason') }}
+                    <textarea name="reason" required minlength="5" maxlength="1000" rows="3">{{ replacement_reason }}</textarea>
+                </label>
+                <button type="submit">{{ _('Create replacement draft') }}</button>
+            </form>
+        </section>
+    {% endif %}
+
+    <section class="archive-panel">
+        <h3>{{ _('Saved selections') }}</h3>
+        {% if choices and pdf_mode == 'PER_CANDIDATE' %}
+            <form method="post" class="archive-management-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create">
+                <input type="hidden" name="selection_key" value="{{ selection_key }}">
+                <ul>
+                    {% for code, submission_id, choice_key in choices %}
+                        <li>{{ code }} · #{{ submission_id }}
+                            <input type="hidden" name="submission_id" value="{{ submission_id }}">
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if can_write %}<button type="submit">{{ _('Create bundle draft') }}</button>{% endif %}
+            </form>
+        {% elif choices %}
+            <ul>
+                {% for code, submission_id, choice_key in choices %}
+                    <li>
+                        <form method="post" class="archive-panel-actions">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="create">
+                            <input type="hidden" name="selection_key" value="{{ choice_key }}">
+                            <input type="hidden" name="submission_id" value="{{ submission_id }}">
+                            <span>{{ code }} · #{{ submission_id }}</span>
+                            {% if can_write %}<button type="submit">{{ _('Create bundle draft') }}</button>{% endif %}
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>{{ _('Save an eligible selection in the matrix to prepare a bundle.') }}</p>
+        {% endif %}
+    </section>
+
+    <section class="archive-panel">
+        <h3>{{ _('Bundle history') }}</h3>
+        {% for bundle in bundle_page %}
+            <section>
+                <h4>{{ _('Bundle version %(version)s', version=bundle.bundle_version) }}</h4>
+                <p>
+                    {{ _('All selected problems') if bundle.mode == 'PER_CANDIDATE' else _('One submission') }}
+                    · {% if bundle.superseded %}{{ _('Superseded') }}
+                      {% elif bundle.status == 'FROZEN' %}{{ _('Frozen') }}
+                      {% elif bundle.status == 'CONFIRMED' %}{{ _('Confirmed') }}
+                      {% else %}{{ _('Draft selection') }}{% endif %}
+                </p>
+                {% if bundle.selection_digest %}
+                    <p>{{ _('Selection digest') }} <code class="archive-meta">{{ bundle.selection_digest }}</code></p>
+                {% endif %}
+                <ul>
+                    {% for item in bundle.manifest.problems %}
+                        <li>{{ item.problem_code }} ·
+                            {% if item.status == 'INCLUDED' %}#{{ item.submission_id }}
+                            {% elif item.status == 'NO_SUBMISSION' %}{{ _('No submission') }}
+                            {% else %}{{ _('No selection') }}{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if can_write and not bundle.superseded and bundle.mode == pdf_mode %}
+                    {% if bundle.status == 'DRAFT' %}
+                        <p>{{ _('Check the listed submission IDs before freezing. Matrix edits do not change a prepared bundle.') }}</p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="freeze">
+                            <input type="hidden" name="bundle_id" value="{{ bundle.pk }}">
+                            <button type="submit">{{ _('Freeze this bundle') }}</button>
+                        </form>
+                    {% else %}
+                        <a href="?replace={{ bundle.pk }}">{{ _('Prepare replacement') }}</a>
+                    {% endif %}
+                {% endif %}
+            </section>
+        {% else %}
+            <p>{{ _('No bundles have been prepared.') }}</p>
+        {% endfor %}
+        {% if bundle_page.has_other_pages() %}
+            <nav class="archive-pagination" aria-label="{{ _('Bundle pages') }}">
+                {% if bundle_page.has_previous() %}<a href="?page={{ bundle_page.previous_page_number() }}">{{ _('Previous page') }}</a>{% endif %}
+                {% if bundle_page.has_next() %}<a href="?page={{ bundle_page.next_page_number() }}">{{ _('Next page') }}</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
