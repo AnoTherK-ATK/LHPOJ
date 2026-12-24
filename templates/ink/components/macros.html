@@ -1,0 +1,44 @@
+{% macro pagination(page_obj, page_prefix, first_page_href) %}
+    {% if page_obj.has_other_pages() %}
+        <nav class="pagination" aria-label="{{ _('Pagination') }}" data-ink-get hx-boost="true">
+            {% if page_obj.has_previous() %}
+                {% set previous = page_obj.previous_page_number() %}
+                <a rel="prev" href="{{ first_page_href if previous == 1 else page_prefix ~ previous }}">{{ _('Previous') }}</a>
+            {% endif %}
+            {% for page in page_obj.page_range %}
+                {% if not page %}
+                    <span aria-hidden="true">…</span>
+                {% elif page == page_obj.number %}
+                    <span aria-current="page">{{ page }}</span>
+                {% else %}
+                    <a href="{{ first_page_href if page == 1 else page_prefix ~ page }}">{{ page }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next() %}
+                <a rel="next" href="{{ page_prefix }}{{ page_obj.next_page_number() }}">{{ _('Next') }}</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endmacro %}
+
+{% macro display_handle(username, classes, rating_label='') %}
+    {% set ranks = classes.split() %}
+    {% set role = 'admin' if 'admin' in ranks else ('contributor' if 'staff' in ranks or 'contributor' in ranks else '') %}
+    {% if role %}
+        {% set role_label = _('Admin') if role == 'admin' else _('Contributor') %}
+        <span class="role-handle role-handle--{{ role }}" title="{{ role_label }}">
+            <span class="role-handle-icon" aria-hidden="true">{% if role == 'contributor' %}🔥{% endif %}</span>
+            <span class="role-handle-name">{{ username }}</span><span class="sr-only"> ({{ role_label }})</span>
+        </span>
+    {% else %}
+        <span class="handle {{ classes|trim }}"{% if rating_label %} title="{{ rating_label }}"{% endif %}>{{ username }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro handle(username, rating, display_rank='') %}
+    {{ display_handle(username, rating_class(rating) ~ ' ' ~ display_rank, _(rating_name(rating))) }}
+{% endmacro %}
+
+{% macro verdict(code, description) %}
+    <abbr class="verdict" data-verdict="{{ code }}" title="{{ description }}">{{ code }}</abbr>
+{% endmacro %}

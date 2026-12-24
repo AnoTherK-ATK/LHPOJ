@@ -1,0 +1,7 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    {% include 'ink/community/status/nav.html' %}
+    <div class="link-bar"><a href="https://heyzine.com/flip-book/454b2a495c.html">{{ _('Open magazine in a new page') }}</a></div>
+    <iframe class="community-magazine" loading="lazy" title="{{ title }}" allowfullscreen
+            src="https://heyzine.com/flip-book/454b2a495c.html"></iframe>
+{% endblock %}

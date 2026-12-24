@@ -1,0 +1,76 @@
+<form method="post" enctype="multipart/form-data" id="ink-submit" class="solve-form"
+      action="{{ request.get_full_path() }}" data-ink-submit
+      {% if ink_old_submission and ink_old_submission.user_id != request.profile.id %}data-other-source="1"{% endif %}
+      data-return-url="{{ url('user_submissions', problem.code, request.user.username) }}"
+      data-login-url="{{ url('auth_login') }}"
+      data-submitting="{{ _('Submitting…') }}"
+      data-unknown="{{ _('The submission could not be confirmed. Check My submissions before submitting again.') }}"
+      data-rejected="{{ _('The server rejected this submission. Your code is still here.') }}"
+      data-theme-failed="{{ _('Could not save your theme. Your code is still here.') }}"
+      data-template-in-use="{{ _('Clear the source field before loading a language template.') }}"
+      data-expired="{{ _('Your session changed. Sign in again in another tab before continuing.') }}"
+      data-file-invalid="{{ _('Check the file type and size for this language.') }}"
+      data-source-long="{{ _('Your source code must contain at most 65536 characters.') }}"
+      data-template-saved="{{ _('Language template saved on this device.') }}"
+      data-template-unavailable="{{ _('Could not load the language template.') }}"
+      data-template-url="{{ url('language_template_ajax') }}">
+    {% csrf_token %}
+    <input type="hidden" name="ink_practice" value="1">
+    <p class="form-note">{{ _('Practice submission') }}</p>
+    <p data-theme-notice class="notice" role="status" hidden></p>
+    <div class="form-errors" data-submit-errors{% if not form.errors %} hidden{% endif %} tabindex="-1">
+        {{ form.non_field_errors() }}
+        {% for field in form if field.errors %}
+            <div>{{ field.label }}{{ field.errors }}</div>
+        {% endfor %}
+    </div>
+    <div class="submit-feedback" data-submit-feedback hidden tabindex="-1">
+        <p role="status"></p>
+        <a href="{{ url('user_submissions', problem.code, request.user.username) }}" data-check-submissions target="_blank" rel="noopener" hidden>{{ _('Check My submissions') }}</a>
+        <a href="{{ url('auth_login') }}?next={{ request.path|urlencode }}" target="_blank" rel="noopener" data-sign-in-again hidden>{{ _('Sign in again') }}</a>
+        <button type="button" data-resume-submit hidden>{{ _('Back to editing') }}</button>
+    </div>
+
+    {% if no_judges %}
+        <p class="notice">{{ _('No judge is available for this problem.') }}</p>
+    {% else %}
+        <label for="id_language">{{ _('Language') }}</label>
+        <select name="language" id="id_language" required>
+            {% for lang in form.fields.language.queryset %}
+                <option value="{{ lang.id }}" data-language="{{ lang.ace }}" data-file-only="{{ '1' if lang.file_only else '0' }}"
+                        data-extension="{{ lang.extension }}" data-file-limit="{{ lang.file_size_limit }}"
+                        {% if form.language.value()|string == lang.id|string %}selected{% endif %}>
+                    {{ lang.display_name }}
+                </option>
+            {% endfor %}
+        </select>
+    {% endif %}
+    <div class="source-input" data-source-input>
+        <label for="id_source">{{ _('Source code') }}</label>
+        {{ form.source }}
+        <div class="source-actions">
+            <label data-import-source hidden>{{ _('Open source file') }} <input type="file" data-import-file></label>
+            <button type="button" data-load-template hidden>{{ _('Load language template') }}</button>
+        </div>
+    </div>
+    <div data-upload-input>
+        <label for="id_submission_file">{{ _('Source file') }}</label>
+        {{ form.submission_file }}
+        <p class="form-note">{{ _('Attach a file only for a language that requires one.') }}</p>
+        <small data-file-requirements></small>
+    </div>
+    {% if form.fields.judge.choices %}
+        <label for="id_judge">{{ _('Judge') }}</label>
+        <select name="judge" id="id_judge">
+            <option value="">{{ _('Any judge') }}</option>
+            {% for value, label in form.fields.judge.choices %}
+                <option value="{{ value }}"{% if form.judge.value() == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    {% else %}
+        {{ form.judge }}
+    {% endif %}
+    {% if not no_judges %}
+        <div><button type="submit" class="primary">{{ _('Submit!') }}</button></div>
+    {% endif %}
+</form>

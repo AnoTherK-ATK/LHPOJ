@@ -1,0 +1,53 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/macros.html' import pagination with context %}
+{% macro contest_rows(contests) %}
+    <ul class="ink-link-list contest-list">
+        {% for contest in contests %}
+            <li><a href="{{ url('contest_view', contest.key) }}">{{ contest.name }}</a>
+                {% if contest.is_private or contest.is_organization_private %}<span>{{ _('Private') }}</span>{% endif %}
+                <time datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
+                <time datetime="{{ contest.end_time.isoformat() }}">{{ contest.end_time|date('d/m/Y H:i T') }}</time>
+                {% for tag in contest.tags.all() %}<a href="{{ url('contest_tag', tag.name) }}">{{ tag.name }}</a>{% endfor %}
+            </li>
+        {% else %}<li>{{ _('No contests') }}</li>{% endfor %}
+    </ul>
+{% endmacro %}
+{% block body %}
+    <nav class="link-bar">
+        <a href="{{ url('contest_calendar', now.year, now.month) }}">{{ _('Calendar') }}</a>
+        <a href="{{ url('contest_ical') }}">{{ _('iCal') }}</a>
+        <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
+        {% if perms.judge.add_contest %}<a href="{{ url('contest_new') }}">{{ _('New contest') }}</a>{% endif %}
+    </nav>
+    {% if active_participations %}
+        <section class="ink-panel"><h2>{{ _('My active contests') }}</h2>
+            {{ contest_rows(active_participations|map(attribute='contest')|list) }}
+        </section>
+    {% endif %}
+    <section class="ink-panel"><h2>{{ _('Current contests') }}</h2>{{ contest_rows(current_contests) }}</section>
+    <section class="ink-panel"><h2>{{ _('Upcoming contests') }}</h2>{{ contest_rows(future_contests) }}</section>
+    <section class="ink-panel" id="past-contests">
+        <h2>{{ _('Past contests') }}</h2>
+        <form method="get" class="link-bar" action="{{ ink_list_url }}#past-contests">
+            <label for="contest-search">{{ _('Search contests') }}</label>
+            <input name="search" id="contest-search" type="search" value="{{ search_query or '' }}">
+            {% if request.resolver_match.url_name == 'contest_list' %}
+                <label>{{ _('Private contests') }}
+                    <select name="hide_private_contests">
+                        <option value="false"{% if not hide_private_contests %} selected{% endif %}>{{ _('Include') }}</option>
+                        <option value="true"{% if hide_private_contests %} selected{% endif %}>{{ _('Hide') }}</option>
+                    </select>
+                </label>
+            {% endif %}
+            <button type="submit" class="primary">{{ _('Search') }}</button>
+        </form>
+        {{ contest_rows(past_contests) }}
+        {% if page_obj.has_other_pages() %}
+            <nav class="pagination" aria-label="{{ _('Pagination') }}">
+                {% if page_obj.has_previous() %}<a rel="prev" href="{{ page_prefix }}{{ page_obj.previous_page_number() }}#past-contests">{{ _('Previous') }}</a>{% endif %}
+                <span aria-current="page">{{ page_obj.number }}</span>
+                {% if page_obj.has_next() %}<a rel="next" href="{{ page_prefix }}{{ page_obj.next_page_number() }}#past-contests">{{ _('Next') }}</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

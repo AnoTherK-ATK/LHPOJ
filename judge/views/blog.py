@@ -26,7 +26,8 @@ from judge.utils.diggpaginator import DiggPaginator
 from judge.utils.opengraph import generate_opengraph
 from judge.utils.tickets import filter_visible_tickets
 from judge.utils.unicode import remove_accents
-from judge.utils.views import TitleMixin, generic_message
+from judge.utils.ink_tools import InkToolFormMixin
+from judge.utils.views import InkTemplateMixin, TitleMixin, generic_message
 
 
 @login_required
@@ -59,6 +60,9 @@ def vote_blog(request, delta):
     except BlogPost.DoesNotExist:
         return HttpResponseNotFound(_('Blog post not found.'), content_type='text/plain')
 
+    if not blog.can_see(request.user):
+        return HttpResponseNotFound(_('No such blog post'), content_type='text/plain')
+
     if blog.authors.filter(id=request.profile.id).exists():
         return HttpResponseBadRequest(_('You cannot vote your own blog'), content_type='text/plain')
 
@@ -81,6 +85,8 @@ def vote_blog(request, delta):
         else:
             BlogPost.objects.get(id=blog_id).vote(delta)
         break
+    if request.POST.get('ink_vote') == '1':
+        return HttpResponseRedirect(blog.get_absolute_url())
     return HttpResponse('success', content_type='text/plain')
 
 
@@ -141,10 +147,16 @@ class PostListBase(ListView):
                    .filter(page__in=['b:%d' % post.id for post in context['posts']], hidden=False)
                    .values_list('page').annotate(count=Count('page')).order_by()
         }
+        if getattr(self, 'uses_ink', lambda: False)():
+            match = self.request.resolver_match
+            kwargs = {key: value for key, value in match.kwargs.items() if key != 'page'}
+            context['ink_blog_path'] = reverse(match.url_name, kwargs=kwargs)
+            context['ink_query_suffix'] = ('?' + self.request.GET.urlencode()) if self.request.GET else ''
         return context
 
 
-class ModernBlogList(PostListBase):
+class ModernBlogList(InkTemplateMixin, PostListBase):
+    ink_template_name = 'ink/community/blog-list.html'
     template_name = 'blog/modern-list.html'
     title = _('Blog')
 
@@ -154,7 +166,7 @@ class ModernBlogList(PostListBase):
 
     def get_queryset(self):
         queryset = super(ModernBlogList, self).get_queryset()
-        queryset = queryset.prefetch_related('tags').filter(global_post=True)
+        queryset = queryset.prefetch_related('tags').filter(global_post=True, organization=None)
 
         # Search functionality
         search_query = self.request.GET.get('q', '').strip()
@@ -167,9 +179,10 @@ class ModernBlogList(PostListBase):
 
         # Tag filter
         tag_slug = self.request.GET.get('tag', '').strip()
-        if not tag_slug and settings.VNOJ_MAGAZINE_TAG_SLUG:
+        if 'tag' not in self.request.GET and settings.VNOJ_MAGAZINE_TAG_SLUG:
             tag_slug = settings.VNOJ_MAGAZINE_TAG_SLUG
-        queryset = queryset.filter(tags__slug=tag_slug)
+        if tag_slug:
+            queryset = queryset.filter(tags__slug=tag_slug)
 
         # Sort functionality
         sort_by = self.request.GET.get('sort', 'latest').strip()
@@ -190,15 +203,14 @@ class ModernBlogList(PostListBase):
         context['current_sort'] = self.request.GET.get('sort', 'latest')
         context['current_tag'] = self.request.GET.get('tag', '')
 
-        if settings.VNOJ_MAGAZINE_TAG_SLUG:
-            context['tags'] = BlogPostTag.objects.exclude(slug=settings.VNOJ_MAGAZINE_TAG_SLUG)
-        else:
-            context['tags'] = []
+        context['tags'] = BlogPostTag.objects.all()
+        context['current_tag'] = self.request.GET.get('tag', settings.VNOJ_MAGAZINE_TAG_SLUG or '')
         return context
 
 
-class PostList(PostListBase):
+class PostList(InkTemplateMixin, PostListBase):
     template_name = 'blog/list.html'
+    ink_template_name = 'ink/home.html'
     show_all_blogs = False
     tab = 'home'
 
@@ -273,6 +285,11 @@ class PostList(PostListBase):
 
         return context
 
+    def get_template_names(self):
+        if self.uses_ink() and self.request.resolver_match.url_name != 'home':
+            return ['ink/community/blog-list.html']
+        return super().get_template_names()
+
     def get_top_rated_users(self):
         return (Profile.objects.filter(rating__isnull=False, is_unlisted=False)
                 .order_by('-rating')
@@ -289,7 +306,12 @@ class PostList(PostListBase):
                 [:settings.VNOJ_HOMEPAGE_TOP_USERS_COUNT])
 
 
-class PostView(TitleMixin, CommentedDetailView):
+class PostView(InkTemplateMixin, TitleMixin, CommentedDetailView):
+    ink_template_name = 'ink/community/post.html'
+    ink_comment_list = True
+
+    def get_ink_thread_urls(self):
+        return self.object.get_absolute_url(), reverse('blog_post_comments', args=[self.object.id, self.object.slug])
     model = BlogPost
     pk_url_kwarg = 'id'
     context_object_name = 'post'
@@ -317,6 +339,7 @@ class PostView(TitleMixin, CommentedDetailView):
                                       self.object.summary or self.object.content, 'blog')
         context['meta_description'] = metadata[0]
         context['og_image'] = self.object.og_image or metadata[1]
+        context['ink_now'] = timezone.now()
 
         return context
 
@@ -331,7 +354,15 @@ class PostModernView(PostView):
     template_name = 'blog/modern-content.html'
 
 
-class PostComments(CommentedDetailView):
+class PostComments(InkTemplateMixin, CommentedDetailView):
+    ink_template_name = 'ink/community/thread.html'
+    ink_comment_list = True
+
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and super().uses_ink()
+
+    def get_ink_thread_urls(self):
+        return self.object.get_absolute_url(), reverse('blog_post_comments', args=[self.object.id, self.object.slug])
     model = BlogPost
     pk_url_kwarg = 'id'
     context_object_name = 'post'
@@ -348,7 +379,7 @@ class PostComments(CommentedDetailView):
         return post
 
 
-class BlogPostCreate(TitleMixin, CreateView):
+class BlogPostCreate(InkToolFormMixin, TitleMixin, CreateView):
     template_name = 'blog/edit.html'
     model = BlogPost
     form_class = BlogPostForm
@@ -398,7 +429,7 @@ class BlogPostCreate(TitleMixin, CreateView):
         return super().dispatch(request, *args, **kwargs)
 
 
-class BlogPostEdit(BlogPostMixin, TitleMixin, UpdateView):
+class BlogPostEdit(InkToolFormMixin, BlogPostMixin, TitleMixin, UpdateView):
     template_name = 'blog/edit.html'
     model = BlogPost
     form_class = BlogPostForm

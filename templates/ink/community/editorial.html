@@ -1,0 +1,14 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person with context %}
+{% block body %}
+    <div class="community-reading">
+        <nav class="link-bar">
+            <a href="{{ url('problem_detail', problem.code) }}">{{ _('Read the problem') }}</a>
+            {% if problem.is_editable_by(request.user) %}<a href="{{ url('admin:judge_problem_change', problem.id) }}">{{ _('Edit') }}</a>{% endif %}
+        </nav>
+        {% if not has_solved_problem %}<p class="notice">{{ _('Use this editorial when stuck. Write your own solution before submitting.') }}</p>{% endif %}
+        <div class="community-meta">{% for author in solution.authors.all() %}{{ person(author) }}{% endfor %}</div>
+        <article class="prose-ink" data-ink-math>{{ solution.content|markdown('solution', MATH_ENGINE)|reference }}</article>
+        {% include 'ink/community/thread.html' %}
+    </div>
+{% endblock %}

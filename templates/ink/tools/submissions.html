@@ -1,0 +1,46 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <div class="community-reading">
+        <nav class="link-bar"><a href="{{ problem.get_absolute_url() }}">{{ _('Back to problem') }}</a></nav>
+        {% if messages %}<ul class="ink-link-list" role="status">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+        {% if perms.judge.rejudge_submission_lot %}
+            <section class="ink-panel community-section">
+                <h2>{{ _('Rejudge Submissions') }}</h2>
+                <form method="post" action="{{ url('problem_submissions_rejudge_preview', problem.code) }}" class="community-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="ink_manage" value="1">
+                    <label><input type="checkbox" name="use_range" value="on"> {{ _('Filter by ID:') }}</label>
+                    <div class="community-filters">
+                        <label>{{ _('Starting ID:') }} <input type="number" min="1" name="start"></label>
+                        <label>{{ _('Ending ID:') }} <input type="number" min="1" name="end"></label>
+                    </div>
+                    <label>{{ _('Filter by language:') }}
+                        <select name="language" multiple>{% for key, name in languages %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select>
+                    </label>
+                    <label>{{ _('Filter by result:') }}
+                        <select name="result" multiple>{% for result in results %}<option>{{ result }}</option>{% endfor %}</select>
+                    </label>
+                    <button type="submit" class="primary">{{ _('Preview') }}</button>
+                </form>
+            </section>
+        {% endif %}
+        <details class="ink-panel community-section">
+            <summary>{{ _('Rescore all submissions') }}</summary>
+            <p>{{ _('Submissions') }} · {{ submission_count }}</p>
+            <form method="post" action="{{ url('problem_submissions_rescore_all', problem.code) }}">
+                {% csrf_token %}<input type="hidden" name="expected_count" value="{{ submission_count }}">
+                <button type="submit">{{ _('Rescore all submissions') }}</button>
+            </form>
+        </details>
+        {% if problem.is_editable_by(request.user) %}
+            <section class="ink-panel community-section">
+                <h2>{{ _('Compare submissions') }}</h2>
+                <form method="get" action="{{ url('problem_submission_diff', problem.code) }}" class="community-form">
+                    <label>{{ _('Submission ID') }} <input name="id" type="number" min="1" required></label>
+                    <label>{{ _('Submission ID') }} <input name="id" type="number" min="1"></label>
+                    <button type="submit">{{ _('Compare') }}</button>
+                </form>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

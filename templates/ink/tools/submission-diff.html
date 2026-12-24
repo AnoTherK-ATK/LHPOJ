@@ -1,0 +1,24 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person with context %}
+{% block body %}
+    <nav class="link-bar">
+        <a href="{{ url('problem_manage_submissions', problem.code) }}">{{ _('Back') }}</a>
+        <a href="{{ request.get_full_path() }}{{ '&' if request.GET else '?' }}ui=classic">{{ _('Detailed case comparison') }}</a>
+    </nav>
+    <form method="get" action="{{ url('diff_submissions') }}" class="community-form community-reading">
+        <fieldset class="ink-panel">
+            <legend>{{ _('Compare submissions') }}</legend>
+            <ul class="tool-comparison">
+                {% for submission in submissions %}
+                    <li>
+                        <a href="{{ url('submission_status', submission.id) }}">#{{ submission.id }}</a>
+                        {{ person(submission.user) }} · {{ submission.result or submission.status }}
+                        <label><input type="radio" name="first_id" value="{{ submission.id }}" required> {{ _('First submission') }}</label>
+                        <label><input type="radio" name="second_id" value="{{ submission.id }}" required> {{ _('Second submission') }}</label>
+                    </li>
+                {% endfor %}
+            </ul>
+            <button type="submit">{{ _('Compare') }}</button>
+        </fieldset>
+    </form>
+{% endblock %}

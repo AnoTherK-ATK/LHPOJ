@@ -145,7 +145,6 @@ class ICPCContestFormat(DefaultContestFormat):
         return {
             'points': entry.get('frozen_points', 0),
             'tries': entry.get('frozen_tries', 0),
-            'time': entry.get('time', 0),
             'is_frozen': True,
         }
 

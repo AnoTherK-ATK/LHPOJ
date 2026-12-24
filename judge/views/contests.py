@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 from calendar import Calendar, SUNDAY
@@ -5,6 +6,7 @@ from collections import defaultdict, namedtuple
 from datetime import date, datetime, time, timedelta
 from functools import partial
 from operator import attrgetter, itemgetter
+from tempfile import NamedTemporaryFile
 
 from django import forms
 from django.conf import settings
@@ -12,12 +14,13 @@ from django.contrib.auth.context_processors import PermWrapper
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist, PermissionDenied
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import BooleanField, Case, Count, F, FloatField, IntegerField, Max, Min, OuterRef, Q, Subquery, \
     Sum, Value, When
 from django.db.models.expressions import CombinedExpression
 from django.db.models.query import Prefetch
-from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, HttpResponseRedirect, \
+    JsonResponse
 from django.shortcuts import redirect, render
 from django.template.defaultfilters import date as date_filter, floatformat
 from django.template.loader import get_template
@@ -50,8 +53,9 @@ from judge.utils.infinite_paginator import InfinitePaginationMixin
 from judge.utils.opengraph import generate_opengraph
 from judge.utils.problems import _get_result_data, user_attempted_ids, user_completed_ids
 from judge.utils.stats import get_bar_chart, get_pie_chart, get_stacked_bar_chart
-from judge.utils.views import SingleObjectFormView, TitleMixin, \
-    add_file_response, generic_message, paginate_query_context
+from judge.utils.ink_tools import InkToolFormMixin
+from judge.utils.views import InkTemplateMixin, SingleObjectFormView, TitleMixin, \
+    add_file_response, generic_message, ink_enabled, paginate_query_context
 
 __all__ = ['ContestList', 'ContestDetail', 'ContestRanking', 'ContestJoin', 'ContestLeave', 'ContestCalendar',
            'ContestClone', 'ContestStats', 'ContestMossView', 'ContestMossDelete',
@@ -93,7 +97,9 @@ class ContestListMixin(object):
         return context
 
 
-class ContestList(InfinitePaginationMixin, TitleMixin, ContestListMixin, ListView):
+class ContestList(InkTemplateMixin, InfinitePaginationMixin, TitleMixin, ContestListMixin, ListView):
+    ink_template_name = 'ink/contest/list.html'
+    ink_in_active_contest = True
     model = Contest
     paginate_by = 20
     template_name = 'contest/list.html'
@@ -154,6 +160,10 @@ class ContestList(InfinitePaginationMixin, TitleMixin, ContestListMixin, ListVie
         context['page_suffix'] = '#past-contests'
         context['search_query'] = self.search_query
         context.update(paginate_query_context(self.request))
+        if self.uses_ink():
+            match = self.request.resolver_match
+            base_kwargs = {key: value for key, value in match.kwargs.items() if key != self.page_kwarg}
+            context['ink_list_url'] = reverse(match.url_name, kwargs=base_kwargs)
         return context
 
 
@@ -256,6 +266,9 @@ class ContestMixin(object):
         try:
             return super(ContestMixin, self).dispatch(request, *args, **kwargs)
         except Http404:
+            if 'data' in request.GET or 'csv' in request.GET or request.resolver_match and \
+                    request.resolver_match.url_name == 'contest_replay_data':
+                return HttpResponse(status=404, headers={'Cache-Control': 'private, no-store'})
             key = kwargs.get(self.slug_url_kwarg, None)
             if key:
                 return generic_message(request, _('No such contest'),
@@ -264,6 +277,8 @@ class ContestMixin(object):
                 return generic_message(request, _('No such contest'),
                                        _('Could not find such contest.'))
         except PrivateContestError as e:
+            if ink_enabled(request, allow_active_contest=True) or 'data' in request.GET or 'csv' in request.GET:
+                return generic_message(request, _('Permission denied'), _('This contest is private.'), status=403)
             return render(request, 'contest/private.html', {
                 'error': e, 'title': _('Access to contest "%s" denied') % e.name,
             }, status=403)
@@ -272,7 +287,9 @@ class ContestMixin(object):
 
     def show_entry_form(self, form=None):
         contest = self.object
-        return render(self.request, 'contest/access_code.html', {
+        template = ('ink/contest/entry.html' if ink_enabled(self.request, allow_active_contest=True)
+                    else 'contest/access_code.html')
+        return render(self.request, template, {
             'form': form or ContestEntryForm(),
             'contest': contest,
             'title': contest.name,
@@ -295,7 +312,12 @@ class ContestMixin(object):
         return action(request)
 
 
-class ContestDetail(ContestMixin, TitleMixin, CommentedDetailView):
+class ContestDetail(InkTemplateMixin, ContestMixin, TitleMixin, CommentedDetailView):
+    ink_template_name = 'ink/contest/detail.html'
+    ink_in_active_contest = True
+
+    def uses_ink(self):
+        return self.request.GET.get('discussion') != '1' and super().uses_ink()
     template_name = 'contest/contest.html'
 
     def is_comment_locked(self):
@@ -381,7 +403,9 @@ class ContestComments(ContestMixin, CommentedDetailView):
         return 'c:%s' % self.object.key
 
 
-class ContestAllProblems(ContestMixin, TitleMixin, DetailView):
+class ContestAllProblems(InkTemplateMixin, ContestMixin, TitleMixin, DetailView):
+    ink_template_name = 'ink/contest/all-problems.html'
+    ink_in_active_contest = True
     template_name = 'contest/contest-all-problems.html'
 
     def get_title(self):
@@ -410,7 +434,7 @@ class ContestAllProblems(ContestMixin, TitleMixin, DetailView):
         return context
 
 
-class ContestClone(ContestMixin, PermissionRequiredMixin, TitleMixin, SingleObjectFormView):
+class ContestClone(InkToolFormMixin, ContestMixin, PermissionRequiredMixin, TitleMixin, SingleObjectFormView):
     title = gettext_lazy('Clone Contest')
     template_name = 'contest/clone.html'
     form_class = ContestCloneForm
@@ -459,7 +483,7 @@ class ContestClone(ContestMixin, PermissionRequiredMixin, TitleMixin, SingleObje
         return HttpResponseRedirect(reverse('contest_edit', args=(contest.key,)))
 
 
-class ContestAnnounce(ContestMixin, TitleMixin, SingleObjectFormView):
+class ContestAnnounce(InkToolFormMixin, ContestMixin, TitleMixin, SingleObjectFormView):
     title = gettext_lazy('Create contest announcement')
     template_name = 'contest/create-announcement.html'
     form_class = ContestAnnouncementForm
@@ -647,7 +671,9 @@ class ContestLeave(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
 ContestDay = namedtuple('ContestDay', 'date is_pad is_today starts ends oneday')
 
 
-class ContestCalendar(TitleMixin, ContestListMixin, TemplateView):
+class ContestCalendar(InkTemplateMixin, TitleMixin, ContestListMixin, TemplateView):
+    ink_template_name = 'ink/contest/calendar.html'
+    ink_in_active_contest = True
     firstweekday = SUNDAY
     template_name = 'contest/calendar.html'
 
@@ -833,7 +859,7 @@ def base_contest_frozen_ranking_queryset(contest):
         .prefetch_related(Prefetch('user__organizations',
                                    queryset=Organization.objects.filter(is_unlisted=False))) \
         .annotate(submission_count=Count('submission')) \
-        .order_by('is_disqualified', '-frozen_score', 'frozen_cumtime', 'frozen_tiebreaker', '-submission_count')
+        .order_by('is_disqualified', '-frozen_score', 'frozen_cumtime', 'frozen_tiebreaker', 'pk')
 
 
 def _serialize_user(row, user_url_tpl, org_url_tpl):
@@ -929,7 +955,8 @@ def _add_ranks_to_participation_json(participations):
         last_key = key
 
 
-class ContestRankingBase(ContestMixin, TitleMixin, DetailView):
+class ContestRankingBase(InkTemplateMixin, ContestMixin, TitleMixin, DetailView):
+    ink_in_active_contest = True
     template_name = 'contest/ranking.html'
     tab = None
 
@@ -944,7 +971,8 @@ class ContestRankingBase(ContestMixin, TitleMixin, DetailView):
         return False
 
     def check_can_see_own_scoreboard(self):
-        if not self.object.can_see_own_scoreboard(self.request.user):
+        if (self.object.start_time > self.object._now and not self.can_edit or
+                not self.object.can_see_own_scoreboard(self.request.user)):
             raise Http404()
 
     def _build_json_base(self):
@@ -1006,6 +1034,7 @@ class ContestRankingBase(ContestMixin, TitleMixin, DetailView):
 
 
 class ContestRanking(ContestRankingBase):
+    ink_template_name = 'ink/contest/ranking.html'
     tab = 'ranking'
     show_virtual = False
 
@@ -1056,8 +1085,8 @@ class ContestRanking(ContestRankingBase):
 
     @property
     def json_cache_key(self):
-        return f'contest_ranking_json_{self.object.key}_{self.show_virtual}_{self.is_frozen}_' \
-               f'{self.request.LANGUAGE_CODE}'
+        return (f'contest_ranking_json_v2_{self.object.key}_{self.object.format_name}_{self.show_virtual}_'
+                f'{self.is_frozen}_{self.object.frozen_last_minutes}_{self.object.ended}_{self.request.LANGUAGE_CODE}')
 
     def _build_ranking_json_data(self):
         contest = self.object
@@ -1147,12 +1176,70 @@ class ContestRanking(ContestRankingBase):
         }
 
     def get(self, request, *args, **kwargs):
-        if 'data' in request.GET:
+        if 'data' in request.GET or 'csv' in request.GET:
             self.object = self.get_object()
             self._resolve_show_virtual()
             self.check_can_see_own_scoreboard()
-            return JsonResponse(self._inject_replay_url(self.get_cached_json_ranking_data()))
+            data = self.ranking_snapshot()
+            if 'csv' in request.GET:
+                response = self.export_snapshot(data)
+            else:
+                response = JsonResponse(data)
+            response['Cache-Control'] = 'private, no-store'
+            return response
         return super().get(request, *args, **kwargs)
+
+    def ranking_snapshot(self):
+        data = self._inject_replay_url(self.get_cached_json_ranking_data())
+        contest = dict(data['contest'])
+        contest['has_ghosts'] = self.object.csv_ranking == Contest.HAS_GHOST_PARTICIPATION
+        contest['freeze_at'] = (self.object.frozen_time.isoformat()
+                                if self.object.format_name in ('icpc', 'vnoj') and self.object.frozen_last_minutes
+                                else None)
+        if not self.object.can_see_full_submission_list(self.request.user):
+            contest['url_templates'] = None
+        if not self.can_view_all_problems:
+            public_codes = set(self.object.problems.filter(is_public=True).values_list('code', flat=True))
+            problems = [
+                item if item['code'] in public_codes else {**item, 'code': '', 'name': '', 'url': ''}
+                for item in data['problems']
+            ]
+        else:
+            problems = data['problems']
+        result = {**data, 'contest': contest, 'problems': problems}
+        if self.uses_ink() and self._virtual_participation:
+            queryset = self.object.users.filter(pk=self._virtual_participation.pk)
+            own_row = make_contest_ranking_json(self.object, self.object.contest_problems.all(), queryset)[0]
+            result['own_row'] = {**own_row, 'rank': '—'}
+        return result
+
+    def export_snapshot(self, data):
+        def safe_text(value):
+            return "'" + value if value.lstrip().startswith(('=', '+', '-', '@')) or value.startswith(
+                ('\t', '\r', '\n'),
+            ) else value
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = f'attachment; filename="{self.object.key}-standings.csv"'
+        writer = csv.writer(response)
+        problems = data['problems']
+        writer.writerow(['Rank', 'Handle', 'Score', 'Time', 'Tie-breaker',
+                         *[safe_text(str(problem['label'])) for problem in problems]])
+        rows = data.get('participations') or ([data['own_row']] if 'own_row' in data else [])
+        organization = self.request.GET.get('org')
+        for row in rows:
+            if organization and (row['user']['organization'] or {}).get('short_name') != organization:
+                continue
+            cells = []
+            for problem in problems:
+                entry = row['format_data'].get(str(problem['id'])) or {}
+                if entry.get('is_frozen') or entry.get('pending'):
+                    cells.append(f"{entry.get('points', 0)} (pending)")
+                else:
+                    cells.append(entry.get('points', ''))
+            writer.writerow([row['rank'], safe_text(row['user']['display_name']), row['score'], row['cumtime'],
+                             row['tiebreaker'], *cells])
+        return response
 
     def get_context_data(self, **kwargs):
         self._resolve_show_virtual()
@@ -1163,16 +1250,25 @@ class ContestRanking(ContestRankingBase):
         context['is_frozen'] = self.is_frozen
         context['cache_timeout'] = 0 if self.bypass_cache_ranking else self.object.scoreboard_cache_timeout
         context['can_see_full_submission_list'] = self.object.can_see_full_submission_list(self.request.user)
-        context['ranking_json'] = json.dumps(
-            self._inject_replay_url(self.get_cached_json_ranking_data()),
-        ).translate(_json_script_escapes)
+        snapshot = self.ranking_snapshot()
+        context['ranking_snapshot'] = snapshot
+        context['ranking_json'] = json.dumps(snapshot).translate(_json_script_escapes)
+        query = self.request.GET.copy()
+        query.pop('data', None)
+        query.pop('csv', None)
+        query['show_virtual'] = 'true' if self.show_virtual else 'false'
+        visible_query = query.urlencode()
+        query['show_virtual'] = 'false' if self.show_virtual else 'true'
+        context['virtual_toggle_url'] = self.request.path + '?' + query.urlencode()
+        context['ranking_data_url'] = self.request.path + '?' + visible_query + '&data=1'
+        context['ranking_csv_url'] = self.request.path + '?' + visible_query + '&csv=1'
         return context
 
 
 class ContestPublicRanking(ContestRanking):
     def check_can_see_own_scoreboard(self):
-        # ignore this check, we want to show the scoreboard to everyone
-        pass
+        if self.object.start_time > self.object._now and not self.can_edit:
+            raise Http404()
 
     @property
     def _show_full_ranking(self):
@@ -1182,13 +1278,25 @@ class ContestPublicRanking(ContestRanking):
         self.object = self.get_object()
         ranking_access_code = self.object.ranking_access_code
         if not ranking_access_code or ranking_access_code != request.GET.get('code'):
-            return generic_message(request, _('Ranking access code required'),
-                                   _('You need to provide a valid ranking access code to access this page.'))
+            if self.uses_ink() and 'data' not in request.GET and 'csv' not in request.GET:
+                response = render(request, 'ink/contest/public-access.html', {
+                    'title': _('Public Rankings'), 'contest': self.object,
+                })
+            else:
+                response = generic_message(request, _('Ranking access code required'),
+                                           _('You need to provide a valid ranking access code to access this page.'))
+            response['Cache-Control'] = 'private, no-store'
+            response['Referrer-Policy'] = 'no-referrer'
+            return response
 
-        return super().get(request, *args, **kwargs)
+        response = super().get(request, *args, **kwargs)
+        response['Cache-Control'] = 'private, no-store'
+        response['Referrer-Policy'] = 'no-referrer'
+        return response
 
 
 class ContestOfficialRanking(ContestRankingBase):
+    ink_template_name = 'ink/contest/official.html'
     template_name = 'contest/official-ranking.html'
     ranking_table_template = get_template('contest/official-ranking-table.html')
     tab = 'official_ranking'
@@ -1236,6 +1344,9 @@ class ContestOfficialRanking(ContestRankingBase):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+        if not self.object.can_see_official_ranking(request.user):
+            return generic_message(request, _('Official rankings'), _('The official standings are not available.'),
+                                   status=403)
         # HAS_GHOST_PARTICIPATION is a sentinel for the ghost-participations toggle, not real CSV data.
         if not self.object.csv_ranking or self.object.csv_ranking == Contest.HAS_GHOST_PARTICIPATION:
             raise Http404()
@@ -1243,7 +1354,9 @@ class ContestOfficialRanking(ContestRankingBase):
         # If the csv_ranking is an url, redirect to it
         # (the check is not perfect, but it's good enough)
         if self.object.csv_ranking.startswith('http'):
-            return redirect(self.object.csv_ranking)
+            response = redirect(self.object.csv_ranking)
+            response['Cache-Control'] = 'private, no-store'
+            return response
 
         return super().get(request, *args, **kwargs)
 
@@ -1256,14 +1369,24 @@ class ContestParticipationDisqualify(ContestMixin, SingleObjectMixin, View):
         return contest
 
     def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
+        try:
+            self.object = self.get_object()
+        except Http404:
+            return HttpResponse(status=404)
 
         try:
-            participation = self.object.users.get(pk=request.POST.get('participation'))
-        except ObjectDoesNotExist:
-            pass
-        else:
-            participation.set_disqualified(not participation.is_disqualified)
+            participation_id = int(request.POST.get('participation', ''))
+        except ValueError:
+            return HttpResponseBadRequest()
+        desired = request.POST.get('disqualified')
+        if desired not in (None, '0', '1'):
+            return HttpResponseBadRequest()
+        with transaction.atomic():
+            participation = self.object.users.select_for_update().filter(pk=participation_id).first()
+            if participation is not None:
+                disqualified = (desired == '1') if desired is not None else not participation.is_disqualified
+                if disqualified != participation.is_disqualified:
+                    participation.set_disqualified(disqualified)
         return HttpResponseRedirect(reverse('contest_ranking', args=(self.object.key,)))
 
 
@@ -1316,10 +1439,14 @@ def build_contest_replay_data(contest):
 def write_contest_replay_data(contest, data):
     filepath, filename = contest_replay_data_path(contest)
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
-    tmp = filepath + '.tmp'
-    with open(tmp, 'w') as f:
-        json.dump(data, f, separators=(',', ':'))
-    os.replace(tmp, filepath)
+    with NamedTemporaryFile(mode='w', encoding='utf-8', dir=os.path.dirname(filepath), delete=False) as temp:
+        try:
+            json.dump(data, temp, separators=(',', ':'))
+            temp.close()
+            os.replace(temp.name, filepath)
+        finally:
+            if os.path.exists(temp.name):
+                os.unlink(temp.name)
     return filepath, filename
 
 
@@ -1327,12 +1454,8 @@ class ContestReplayData(ContestMixin, SingleObjectMixin, View):
     def get(self, request, *args, **kwargs):
         contest = self.get_object()
 
-        if not contest.can_replay:
-            raise Http404()
-
-        version = kwargs['version']
-        if version != contest.replay_version:
-            raise Http404()
+        if not contest.can_replay or kwargs['version'] != contest.replay_version:
+            return HttpResponse(status=404, headers={'Cache-Control': 'private, no-store'})
 
         filepath, filename = self.prepare_replay_data(contest)
 
@@ -1342,7 +1465,7 @@ class ContestReplayData(ContestMixin, SingleObjectMixin, View):
             url_path = None
 
         response = HttpResponse(content_type='application/json')
-        response['Cache-Control'] = 'public, max-age=31536000, immutable'
+        response['Cache-Control'] = 'private, no-store'
         add_file_response(request, response, url_path, filepath)
         return response
 
@@ -1364,7 +1487,8 @@ class ContestMossMixin(ContestMixin, PermissionRequiredMixin):
         return contest
 
 
-class ContestMossView(ContestMossMixin, TitleMixin, DetailView):
+class ContestMossView(InkTemplateMixin, ContestMossMixin, TitleMixin, DetailView):
+    ink_template_name = 'ink/tools/moss.html'
     template_name = 'contest/moss.html'
 
     def get_title(self):
@@ -1397,6 +1521,7 @@ class ContestMossView(ContestMossMixin, TitleMixin, DetailView):
         return redirect_to_task_status(
             status, message=_('Running MOSS for %s...') % (self.object.name,),
             redirect=reverse('contest_moss', args=(self.object.key,)),
+            back=reverse('contest_moss', args=(self.object.key,)),
         )
 
 
@@ -1421,7 +1546,8 @@ class ContestTagDetail(TitleMixin, ContestTagDetailAjax):
         return _('Contest tag: %s') % self.object.name
 
 
-class CreateContest(PermissionRequiredMixin, TitleMixin, CreateView):
+class CreateContest(InkToolFormMixin, PermissionRequiredMixin, TitleMixin, CreateView):
+    ink_formsets = (('contest_problem_formset', gettext_lazy('Problems'), True),)
     template_name = 'contest/create.html'
     model = Contest
     form_class = ContestForm
@@ -1446,7 +1572,8 @@ class CreateContest(PermissionRequiredMixin, TitleMixin, CreateView):
 
     def get_context_data(self, **kwargs):
         data = super().get_context_data(**kwargs)
-        data['contest_problem_formset'] = self.get_contest_problem_formset()
+        if 'contest_problem_formset' not in data:
+            data['contest_problem_formset'] = self.get_contest_problem_formset()
         return data
 
     def save_contest_form(self, form):
@@ -1456,7 +1583,7 @@ class CreateContest(PermissionRequiredMixin, TitleMixin, CreateView):
 
     def post(self, request, *args, **kwargs):
         self.object = None
-        form = ContestForm(request.POST or None)
+        form = self.get_form()
         form_set = self.get_contest_problem_formset()
         if form.is_valid() and form_set.is_valid():
             with revisions.create_revision(atomic=True):
@@ -1470,7 +1597,7 @@ class CreateContest(PermissionRequiredMixin, TitleMixin, CreateView):
             on_new_contest.delay(self.object.key)
             return HttpResponseRedirect(self.get_success_url())
         else:
-            return self.render_to_response(self.get_context_data(*args, **kwargs))
+            return self.render_to_response(self.get_context_data(form=form, contest_problem_formset=form_set))
 
     def dispatch(self, request, *args, **kwargs):
         try:
@@ -1479,7 +1606,8 @@ class CreateContest(PermissionRequiredMixin, TitleMixin, CreateView):
             return generic_message(request, _('Permission denied'), e)
 
 
-class EditContest(ContestMixin, LoginRequiredMixin, TitleMixin, UpdateView):
+class EditContest(InkToolFormMixin, ContestMixin, LoginRequiredMixin, TitleMixin, UpdateView):
+    ink_formsets = CreateContest.ink_formsets
     template_name = 'contest/edit.html'
     model = Contest
     form_class = ContestForm
@@ -1514,7 +1642,8 @@ class EditContest(ContestMixin, LoginRequiredMixin, TitleMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         data = super().get_context_data(**kwargs)
-        data['contest_problem_formset'] = self.get_contest_problem_formset()
+        if 'contest_problem_formset' not in data:
+            data['contest_problem_formset'] = self.get_contest_problem_formset()
         data['contest_org'] = self.object.organization
         return data
 
@@ -1540,7 +1669,7 @@ class EditContest(ContestMixin, LoginRequiredMixin, TitleMixin, UpdateView):
 
             return HttpResponseRedirect(self.get_success_url())
         else:
-            return self.render_to_response(self.get_context_data(object=self.object))
+            return self.render_to_response(self.get_context_data(form=form, contest_problem_formset=form_set))
 
 
 class ContestDataMixin(ContestMixin, LoginRequiredMixin):
@@ -1559,7 +1688,8 @@ class ContestDataMixin(ContestMixin, LoginRequiredMixin):
         return contest
 
 
-class ContestPrepareData(ContestDataMixin, TitleMixin, SingleObjectMixin, FormView):
+class ContestPrepareData(InkToolFormMixin, ContestDataMixin, TitleMixin, SingleObjectMixin, FormView):
+    ink_template_name = 'ink/tools/contest-export.html'
     title = gettext_lazy('Download contest data')
     template_name = 'contest/prepare-data.html'
     form_class = ContestDownloadDataForm
@@ -1595,6 +1725,7 @@ class ContestPrepareData(ContestDataMixin, TitleMixin, SingleObjectMixin, FormVi
             status_id,
             message=_('Preparing data for %s...') % (self.object.name,),
             redirect=reverse('contest_prepare_data', args=(self.object.key,)),
+            back=reverse('contest_prepare_data', args=(self.object.key,)),
         )
 
     def form_valid(self, form):

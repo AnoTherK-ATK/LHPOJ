@@ -1,0 +1,71 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person, post_list, page_links with context %}
+{% block body %}
+    <section id="home-start" class="community-intro">
+        <div>
+            <p>{{ _('Practice with the problem archive and follow contests from the LHPOJ community.') }}</p>
+            <div class="link-bar">
+                <a class="button primary" href="{{ url('problem_list') }}">{{ _('Browse problems') }}</a>
+                <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
+                {% if request.user.is_authenticated %}
+                    <a href="{{ url('all_user_submissions', request.user.username) }}">{{ _('My submissions') }}</a>
+                {% endif %}
+            </div>
+        </div>
+        {% if request.participation %}
+            <a class="button" href="{{ url('contest_view', request.participation.contest.key) }}">{{ _('Return to contest') }}</a>
+        {% elif current_contests %}
+            <div>
+                <h2>{{ _('Current contests') }}</h2>
+                <ul>{% for contest in current_contests[:3] %}
+                    <li><a href="{{ url('contest_view', contest.key) }}">{{ contest.name }}</a></li>
+                {% endfor %}</ul>
+            </div>
+        {% endif %}
+    </section>
+    <div class="home-columns community-home">
+        <section class="community-section">
+            <div class="community-heading"><h2>{{ _('News and events') }}</h2><a href="{{ url('blog_modern_list') }}">{{ _('Blog') }}</a></div>
+            {{ post_list(posts, post_comment_counts) }}
+            {{ page_links(page_obj, url('blog_post_list'), url('home'), ink_query_suffix) }}
+            {% if comments %}
+                <section class="community-section recent-comments">
+                    <div class="community-heading"><h2>{{ _('Recent comments') }}</h2></div>
+                    <ul class="ink-link-list">
+                    {% for comment in comments if comment.link and comment.link != 'invalid' %}
+                        <li>{{ person(comment.author) }} · <a href="{{ comment.get_ink_url() }}">{{ comment.page_title }}</a>
+                            <small>{{ comment.time|date('d/m H:i') }}</small>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        </section>
+        <aside class="community-aside">
+            {% if top_rated_users %}
+                <section class="ink-panel">
+                    <div class="community-heading"><h2>{{ _('Top rated users') }}</h2><a href="{{ url('user_list') }}">{{ _('Leaderboard') }}</a></div>
+                    <ol class="community-scores">{% for profile in top_rated_users %}
+                        <li>{{ person(profile) }} <span class="number">{{ profile.rating }}</span></li>
+                    {% endfor %}</ol>
+                </section>
+            {% endif %}
+            {% if new_problems %}
+                <section class="ink-panel">
+                    <h2>{{ _('New problems') }}</h2>
+                    <ul class="ink-link-list">{% for problem in new_problems %}
+                        <li><a href="{{ url('problem_detail', problem.code) }}">{{ problem.name }}</a></li>
+                    {% endfor %}</ul>
+                </section>
+            {% endif %}
+            {% if top_contrib %}
+                <section class="ink-panel">
+                    <div class="community-heading"><h2>{{ _('Top contributors') }}</h2><a href="{{ url('contributors_list') }}">{{ _('Contributors') }}</a></div>
+                    <ol class="community-scores">{% for profile in top_contrib %}
+                        <li>{{ person(profile) }} <span class="number">{{ profile.contribution_points }}</span></li>
+                    {% endfor %}</ol>
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

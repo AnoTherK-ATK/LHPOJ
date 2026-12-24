@@ -1,0 +1,21 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <section class="ink-panel standalone-solve">
+        <p><a href="{{ url('contest_view', contest.key) }}">{{ _('Contest room') }}</a></p>
+        <form method="post" class="auth-form" data-contest-entry>
+            {% csrf_token %}
+            {{ form.non_field_errors() }}
+            {% if needs_terms %}
+                <article class="prose-ink" data-ink-math>{{ contest.terms|markdown('contest', MATH_ENGINE)|reference }}</article>
+                <label class="check">{{ form.terms_agreed }} {{ form.terms_agreed.label }}</label>
+                {{ form.terms_agreed.errors }}
+            {% endif %}
+            {% if needs_access_code %}
+                <label for="{{ form.access_code.id_for_label }}">{{ _('Contest access code') }}</label>
+                {{ form.access_code }}
+                {{ form.access_code.errors }}
+            {% endif %}
+            <button type="submit" class="primary">{{ _('Register') if request.resolver_match.url_name == 'contest_register' else _('Join contest') }}</button>
+        </form>
+    </section>
+{% endblock %}

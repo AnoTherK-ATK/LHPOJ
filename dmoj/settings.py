@@ -805,6 +805,40 @@ STATICFILES_DIRS = [
 ]
 STATIC_URL = '/static/'
 
+LHPOJ_INK_ENABLED = os.environ.get('LHPOJ_INK_ENABLED') == '1'
+# Override in dmoj/local_settings.py to use solid rating and role colors.
+LHPOJ_INK_RATING_EFFECTS = True
+LHPOJ_INK_VIEWS = (
+    'home', 'problem_list', 'problem_detail', 'problem_submit', 'auth_login', 'registration_register',
+    'all_submissions', 'all_user_submissions', 'chronological_submissions', 'user_submissions', 'submission_status',
+    'contest_list', 'contest_calendar', 'contest_view', 'contest_all_problems', 'contest_register', 'contest_join',
+    'contest_ranking', 'contest_public_ranking', 'contest_official_ranking', 'contest_list_organization',
+    'contest_all_submissions', 'contest_all_user_submissions', 'contest_user_submissions', 'organization_list',
+    'blog_post_list', 'blog_modern_list', 'blog_post', 'blog_post_modern', 'blog_post_comments',
+    'problem_editorial', 'problem_editorial_comments', 'user_list', 'contributors_list',
+    'user_page', 'user_blog', 'user_comment', 'user_problems', 'comment_edit', 'comment_revision_ajax',
+    'ticket_list', 'problem_ticket_list', 'ticket', 'new_issue_ticket', 'new_problem_ticket', 'ticket_notes',
+    'notification_list', 'status_all', 'version_matrix', 'runtime_list', 'license', 'magazine',
+    'flatpage', 'tagproblem_list', 'tagproblem_detail', 'tagproblem_comments',
+    'problem_create', 'problem_edit', 'problem_edit_type_group', 'problem_clone', 'problem_delete',
+    'blog_post_new', 'blog_post_edit', 'contest_new', 'contest_edit', 'contest_clone', 'contest_announce',
+    'problem_manage_submissions', 'problem_submissions_rejudge_preview', 'problem_data', 'problem_submission_diff',
+    'contest_moss', 'contest_prepare_data', 'problem_import_polygon', 'problem_update_polygon', 'task_status',
+    'problem_create_organization', 'contest_create_organization', 'blog_post_create_organization',
+    'problem_data_init', 'diff_submissions',
+)
+if os.path.isdir(os.path.join(BASE_DIR, 'static_vite')):
+    STATICFILES_DIRS.append(os.path.join(BASE_DIR, 'static_vite'))
+DJANGO_VITE = {
+    'ink': {
+        'dev_mode': os.environ.get('LHPOJ_INK_HMR') == '1',
+        'static_url_prefix': 'ink',
+        'dev_server_host': '127.0.0.1',
+        'manifest_path': os.path.join(BASE_DIR, 'static_vite', 'ink', 'manifest.json'),
+    },
+}
+
+
 # Define a cache
 CACHES = {}
 
@@ -874,3 +908,6 @@ try:
         exec(f.read(), globals())
 except IOError:
     pass
+
+if not DEBUG:
+    DJANGO_VITE['ink']['dev_mode'] = False

@@ -1,0 +1,44 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person, page_links with context %}
+{% block body %}
+    <div class="link-bar">
+        <a class="button primary" href="{{ url('new_issue_ticket') }}">{{ _('Open new issue') }}</a>
+        <a href="{{ url('ticket_list') }}">{{ _('All tickets') }}</a>
+        {% if problem is defined %}<a href="{{ url('new_problem_ticket', problem.code) }}">{{ _('Report an issue') }}</a>{% endif %}
+    </div>
+    <p class="form-note">{{ _('Tickets are visible to their author and the people handling them.') }}</p>
+    <form class="filter-panel community-filters" method="get" action="{{ request.path }}">
+        <label class="check"><input name="open" type="checkbox" value="1"{% if filter_status.open %} checked{% endif %}>{{ _('Open tickets only') }}</label>
+        <label class="check"><input name="own" type="checkbox" value="1"{% if filter_status.own %} checked{% endif %}>{{ _('My tickets') }}</label>
+        <input type="hidden" name="filter" value="1">
+        <label>{{ _('Author') }}
+            {% for value in filter_status.user or [''] %}<input name="user" value="{{ value }}">{% endfor %}
+        </label>
+        <label>{{ _('Assignee') }}
+            {% for value in filter_status.assignee or [''] %}<input name="assignee" value="{{ value }}">{% endfor %}
+        </label>
+        <button class="primary" type="submit">{{ _('Filter') }}</button>
+    </form>
+    <details><summary>{{ _('Default ticket filters') }}</summary>
+        <form method="post" class="link-bar" action="{{ request.get_full_path() }}">
+            {% csrf_token %}<input type="hidden" name="ink_preferences" value="1">
+            <label class="check"><input name="open" type="checkbox" value="1"{% if filter_status.open %} checked{% endif %}>{{ _('Open tickets only') }}</label>
+            <label class="check"><input name="own" type="checkbox" value="1"{% if filter_status.own %} checked{% endif %}>{{ _('My tickets') }}</label>
+            <button type="submit">{{ _('Save defaults') }}</button>
+        </form>
+    </details>
+    <ul class="community-posts">
+        {% for ticket in tickets %}
+            <li>
+                <span class="community-label">{{ _('Open') if ticket.is_open else _('Closed') }}</span>
+                <h3><a href="{{ url('ticket', ticket.id) }}">{{ ticket.title }}</a> <small>#{{ ticket.id }}</small></h3>
+                <div class="community-meta">
+                    {{ person(ticket.user) }}
+                    <time datetime="{{ ticket.time.isoformat() }}">{{ ticket.time|date('d/m/Y H:i T') }}</time>
+                    {% for assignee in ticket.assignees.all() %}{{ person(assignee) }}{% endfor %}
+                </div>
+            </li>
+        {% else %}<li>{{ _('No matching tickets.') }}</li>{% endfor %}
+    </ul>
+    {{ page_links(page_obj, page_prefix, first_page_href) }}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% from 'ink/components/macros.html' import handle with context %}
+
+{% macro person(profile) %}
+    <a class="community-handle" href="{{ url('user_page', profile.user.username) }}">
+        {{ handle(profile.display_name, profile.rating, profile.display_rank) }}
+    </a>
+{% endmacro %}
+
+{% macro page_links(page, prefix, first, suffix='') %}
+    {% if page and page.has_other_pages() %}
+        <nav class="pagination" aria-label="{{ _('Pagination') }}">
+            {% if page.has_previous() %}
+                {% set prev = page.previous_page_number() %}
+                <a rel="prev" href="{{ (first if prev == 1 else prefix ~ prev) ~ suffix }}">{{ _('Previous') }}</a>
+            {% endif %}
+            {% for number in page.page_range %}
+                {% if not number %}<span aria-hidden="true">…</span>
+                {% elif number == page.number %}<span aria-current="page">{{ number }}</span>
+                {% else %}<a href="{{ (first if number == 1 else prefix ~ number) ~ suffix }}">{{ number }}</a>{% endif %}
+            {% endfor %}
+            {% if page.has_next() %}<a rel="next" href="{{ prefix ~ page.next_page_number() ~ suffix }}">{{ _('Next') }}</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endmacro %}
+
+{% macro post_list(posts, counts) %}
+    <ul class="community-posts">
+        {% for post in posts %}
+            <li>
+                {% if post.sticky %}<span class="community-label">{{ _('Pinned') }}</span>{% endif %}
+                <h3><a href="{{ post.get_absolute_url() }}">{{ post.title }}</a></h3>
+                <div class="community-meta">
+                    <time datetime="{{ post.publish_on.isoformat() }}">{{ post.publish_on|date('d/m/Y') }}</time>
+                    {% for author in post.authors.all() %}{{ person(author) }}{% endfor %}
+                    {% if post.id in counts %}
+                        <a href="{{ post.get_absolute_url() }}#comments">{{ counts[post.id] }} {{ _('Comments')|lower }}</a>
+                    {% endif %}
+                </div>
+                {% if post.summary %}<p>{{ post.summary|striptags|truncate(240) }}</p>{% endif %}
+            </li>
+        {% else %}<li>{{ _('No posts yet.') }}</li>{% endfor %}
+    </ul>
+{% endmacro %}
+
+{% macro markdown_preview(field, endpoint) %}
+    <div class="community-preview" data-community-preview data-preview-url="{{ endpoint }}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+        <button type="button" data-preview-start hidden>{{ _('Preview') }}</button>
+        <div class="prose-ink" data-preview-content hidden></div>
+        <p role="status" data-preview-status hidden data-preview-failed="{{ _('Could not load the preview.') }}"></p>
+    </div>
+{% endmacro %}

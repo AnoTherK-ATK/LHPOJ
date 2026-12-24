@@ -1,0 +1,8 @@
+{% if oauth.has_google_auth or oauth.has_facebook_auth or oauth.has_github_auth %}
+    <div class="link-bar">
+        {% set return_to = next|default('')|urlencode %}
+        {% if oauth.has_google_auth %}<a class="button" href="{{ url('social:begin', 'google-oauth2') }}?next={{ return_to }}">Google</a>{% endif %}
+        {% if oauth.has_facebook_auth %}<a class="button" href="{{ url('social:begin', 'facebook') }}?next={{ return_to }}">Facebook</a>{% endif %}
+        {% if oauth.has_github_auth %}<a class="button" href="{{ url('social:begin', 'github-secure') }}?next={{ return_to }}">GitHub</a>{% endif %}
+    </div>
+{% endif %}

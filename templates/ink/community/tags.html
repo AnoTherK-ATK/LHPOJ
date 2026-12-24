@@ -1,0 +1,31 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import page_links with context %}
+{% block body %}
+    {% include 'ink/community/status/nav.html' %}
+    <form method="get" class="filter-panel community-filters">
+        <label>{{ _('Search problems') }}<input name="search" type="search" value="{{ search_query or '' }}"></label>
+        <label>{{ _('Tag') }}<select name="tag_id">
+            <option value="">{{ _('All') }}</option>
+            {% for group in groups %}<optgroup label="{{ group.name }}">
+                {% for tag in group.tags.all() %}
+                    <option value="{{ tag.code }}"{% if tag.code|string == selected_tag %} selected{% endif %}>{{ tag.name }}</option>
+                {% endfor %}
+            </optgroup>{% endfor %}
+        </select></label>
+        <label>{{ _('OJ') }}<select name="judge" multiple size="3">
+            {% for key in judges %}<option value="{{ key }}"{% if key in selected_judges %} selected{% endif %}>{{ key }}</option>{% endfor %}
+        </select></label>
+        <button type="submit" class="primary">{{ _('Search') }}</button>
+    </form>
+    <ul class="community-posts">
+        {% for problem in tagproblems %}
+            <li><h3><a href="{{ problem.get_absolute_url() }}">{{ problem.name }}</a></h3>
+                <span class="code-label">{{ problem.code }} · {{ problem.judge }}</span>
+            </li>
+        {% else %}<li>{{ _('No matching problems.') }}</li>{% endfor %}
+    </ul>
+    <aside class="link-bar"><a href="{{ url('tagproblem_random') }}?{{ request.GET.urlencode() }}">{{ _('Random') }}</a>
+        {% if request.user.is_authenticated and request.profile.can_tag_problems %}<a href="{{ url('tagproblem_create') }}">{{ _('Add a tagged problem') }}</a>{% endif %}
+    </aside>
+    {{ page_links(page_obj, page_prefix, first_page_href) }}
+{% endblock %}

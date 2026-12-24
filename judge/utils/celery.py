@@ -52,24 +52,26 @@ class Progress:
             self.done = self._total
 
 
-def task_status_url_by_id(result_id, message=None, redirect=None):
+def task_status_url_by_id(result_id, message=None, redirect=None, back=None):
     args = {}
     if message:
         args['message'] = message
     if redirect:
         args['redirect'] = redirect
+    if back:
+        args['back'] = back
     url = reverse('task_status', args=[result_id])
     if args:
         url += '?' + urlencode(args)
     return url
 
 
-def task_status_url(result, message=None, redirect=None):
-    return task_status_url_by_id(result.id, message, redirect)
+def task_status_url(result, message=None, redirect=None, back=None):
+    return task_status_url_by_id(result.id, message, redirect, back)
 
 
-def redirect_to_task_status(result, message=None, redirect=None):
-    return HttpResponseRedirect(task_status_url(result, message, redirect))
+def redirect_to_task_status(result, message=None, redirect=None, back=None):
+    return HttpResponseRedirect(task_status_url(result, message, redirect, back))
 
 
 def task_status_by_id(result_id):

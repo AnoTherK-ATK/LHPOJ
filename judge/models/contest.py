@@ -301,6 +301,9 @@ class Contest(models.Model):
             return True
         return False
 
+    def can_see_official_ranking(self, user):
+        return self.is_editable_by(user) or (self.ended and not self.is_frozen and self.can_see_full_scoreboard(user))
+
     def can_see_full_submission_list(self, user):
         """Logic:
             - If scoreboard is not visible -> False

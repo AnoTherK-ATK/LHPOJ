@@ -5,6 +5,7 @@ import re
 from datetime import timedelta
 from operator import itemgetter
 from random import randrange
+from zipfile import BadZipFile
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
@@ -12,6 +13,7 @@ from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.db import transaction
 from django.db.models import BooleanField, Case, Prefetch, Q, When
 from django.db.utils import ProgrammingError
+from django.forms import Textarea
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import get_template
@@ -19,11 +21,13 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.functional import cached_property
 from django.utils.html import escape, format_html
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView, View
 from django.views.generic.base import TemplateResponseMixin
 from django.views.generic.detail import SingleObjectMixin
+from lxml.etree import XMLSyntaxError
 from reversion import revisions
 
 from judge.comments import CommentedDetailView
@@ -40,7 +44,9 @@ from judge.utils.problems import hot_problems, user_attempted_ids, \
     user_completed_ids
 from judge.utils.strings import safe_float_or_none, safe_int_or_none
 from judge.utils.tickets import own_ticket_filter
-from judge.utils.views import QueryStringSortMixin, SingleObjectFormView, TitleMixin, add_file_response, generic_message
+from judge.utils.ink_tools import InkToolFormMixin
+from judge.utils.views import InkTemplateMixin, QueryStringSortMixin, SingleObjectFormView, TitleMixin, \
+    add_file_response, generic_message
 from judge.views.widgets import pdf_statement_uploader, submission_uploader
 
 recjk = re.compile(r'[\u2E80-\u2E99\u2E9B-\u2EF3\u2F00-\u2FD5\u3005\u3007\u3021-\u3029\u3038-\u303A\u303B\u3400-\u4DB5'
@@ -129,9 +135,24 @@ class SolvedProblemMixin(object):
         return self.request.profile
 
 
-class ProblemSolution(SolvedProblemMixin, ProblemMixin, TitleMixin, CommentedDetailView):
+class EditorialCommentsMixin:
+    ink_comment_list = True
+
+    def get_object(self, queryset=None):
+        problem = super().get_object(queryset)
+        self.solution = get_accessible_solution(problem, self.request)
+        return problem
+
+    def get_ink_thread_urls(self):
+        code = self.object.code
+        return reverse('problem_editorial', args=[code]), reverse('problem_editorial_comments', args=[code])
+
+
+class ProblemSolution(EditorialCommentsMixin, InkTemplateMixin, SolvedProblemMixin, ProblemMixin, TitleMixin,
+                      CommentedDetailView):
     context_object_name = 'problem'
     template_name = 'problem/editorial.html'
+    ink_template_name = 'ink/community/editorial.html'
 
     def get_title(self):
         return _('Editorial for {0}').format(self.object.name)
@@ -144,7 +165,7 @@ class ProblemSolution(SolvedProblemMixin, ProblemMixin, TitleMixin, CommentedDet
     def get_context_data(self, **kwargs):
         context = super(ProblemSolution, self).get_context_data(**kwargs)
 
-        context['solution'] = get_accessible_solution(self.object, self.request)
+        context['solution'] = self.solution
         context['has_solved_problem'] = self.object.id in self.get_completed_problems()
         return context
 
@@ -157,19 +178,17 @@ class ProblemSolution(SolvedProblemMixin, ProblemMixin, TitleMixin, CommentedDet
                                _('Could not find an editorial with the code "%s".') % code, status=404)
 
 
-class ProblemSolutionComments(ProblemMixin, CommentedDetailView):
+class ProblemSolutionComments(EditorialCommentsMixin, InkTemplateMixin, ProblemMixin, CommentedDetailView):
     context_object_name = 'problem'
     template_name = 'problem/editorial-comments-tab.html'
+    ink_template_name = 'ink/community/thread.html'
     skip_comment_list = False
 
     def get_comment_page(self):
         return 's:' + self.object.code
 
-    def get_context_data(self, **kwargs):
-        # Enforce the same access rule as the editorial page itself, so this AJAX
-        # endpoint can't leak editorial comments to someone who can't see it.
-        get_accessible_solution(self.object, self.request)
-        return super(ProblemSolutionComments, self).get_context_data(**kwargs)
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and super().uses_ink()
 
 
 class ProblemClarificationsMixin(object):
@@ -247,7 +266,7 @@ user_logger = logging.getLogger('judge.user')
 user_submit_ip_logger = logging.getLogger('judge.user_submit_ip_logger')
 
 
-class ProblemSubmitMixin:
+class ProblemSubmitMixin(InkTemplateMixin):
     @cached_property
     def contest_problem(self):
         if not self.request.user.is_authenticated or self.request.profile.current_contest is None:
@@ -317,6 +336,10 @@ class ProblemSubmitMixin:
             .prefetch_related(Prefetch('runtimeversion_set', RuntimeVersion.objects.order_by('priority')))
         )
 
+        if self.uses_ink():
+            form.fields['source'].widget = Textarea(attrs={'rows': 16, 'spellcheck': 'false'})
+            return form
+
         # Set ACE editor settings
         form_data = getattr(form, 'cleaned_data', form.initial)
         if 'language' in form_data and form_data['language']:
@@ -333,10 +356,16 @@ class ProblemSubmitMixin:
             'submission_limit': self.contest_problem and self.contest_problem.max_submissions,
             'submissions_left': self.remaining_submission_count,
             'ACE_URL': settings.ACE_URL,
+            'ink_old_submission': getattr(self, 'old_submission', None) if self.uses_ink() else None,
             'default_lang': self.default_language,
         }
 
     def handle_submission_post(self, request):
+        if request.POST.get('ink_practice') == '1' and (request.in_contest or request.official_contest_mode):
+            return generic_message(request, _('Practice submission'),
+                                   _('Your contest session changed. Reopen the problem before submitting.'),
+                                   status=409), None
+
         form = self.get_submit_form()
 
         if not form.is_valid():
@@ -445,6 +474,10 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
                     CommentedDetailView):
     context_object_name = 'problem'
     template_name = 'problem/problem.html'
+    ink_template_name = 'ink/problem/detail.html'
+
+    def uses_ink(self):
+        return self.request.GET.get('discussion') != '1' and super().uses_ink()
 
     def get_context_data(self, **kwargs):
         context = super(ProblemDetail, self).get_context_data(**kwargs)
@@ -503,6 +536,8 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         if user.is_authenticated:
             submit_context = self.get_submit_context()
             context.update(submit_context)
+            if 'ink_bound_submit_form' in kwargs:
+                context['form'] = kwargs['ink_bound_submit_form']
             context['no_judges'] = not context['form'].fields['language'].queryset if context.get('form') else True
 
         return context
@@ -511,7 +546,7 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         self.object = self.get_object()
 
         # Check if this is a submission (not a comment)
-        if 'source' in request.POST or 'submission_file' in request.FILES:
+        if 'source' in request.POST or 'submission_file' in request.FILES or 'ink_practice' in request.POST:
             if not request.user.is_authenticated:
                 return HttpResponseForbidden()
 
@@ -521,6 +556,7 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
                 return self.render_to_response(self.get_context_data(
                     object=self.object,
                     comment_form=self.get_comment_form(request),
+                    **({'ink_bound_submit_form': failed_form} if self.uses_ink() else {}),
                 ))
             return response
 
@@ -589,12 +625,15 @@ class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
         return response
 
 
-class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, InfinitePaginationMixin, ListView):
+class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProblemMixin,
+                  InfinitePaginationMixin, ListView):
     model = Problem
     title = gettext_lazy('Problem list')
     context_object_name = 'problems'
     template_name = 'problem/list.html'
+    ink_template_name = 'ink/problem/list.html'
     paginate_by = 50
+    preference_keys = ('hide_solved', 'show_types', 'has_public_editorial', 'full_text')
     sql_sort = frozenset(('points', 'ac_rate', 'user_count', 'code', 'date'))
     manual_sort = frozenset(('name', 'group', 'solved', 'type', 'editorial'))
     all_sorts = sql_sort | manual_sort
@@ -722,7 +761,57 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, Infinite
         context['point_start'], context['point_end'], context['point_values'] = self.get_noui_slider_points()
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
+        if self.uses_ink():
+            filters = self.request.GET.copy()
+            filters.pop('page', None)
+            context['ink_random_query'] = filters.urlencode()
+            for key in self.preference_keys:
+                filters.pop(key, None)
+            context['ink_preference_query'] = filters.urlencode()
+            context['ink_order'] = self.order
+            context['ink_point_start'] = self.point_start
+            context['ink_point_end'] = self.point_end
+            context['ink_filter_chips'] = self.get_ink_filter_chips(context)
         return context
+
+    def get_ink_filter_chips(self, context):
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        if not self.request.GET:
+            for name in self.preference_keys:
+                if getattr(self, name):
+                    params[name] = '1'
+        base = reverse('problem_list')
+        chips = []
+
+        def add(label, name, value=None):
+            retained = params.copy()
+            if value is None:
+                retained.pop(name, None)
+            else:
+                retained.setlist(name, [item for item in params.getlist(name) if item != value])
+            chips.append((label, base + '?' + (retained.urlencode() or 'search=') + '#result-summary'))
+
+        if self.search_query:
+            add(self.search_query, 'search')
+        if self.category:
+            for group in context['categories']:
+                if group.pk == self.category:
+                    add(group.full_name, 'category')
+                    break
+        if self.selected_types:
+            for problem_type in context['problem_types']:
+                if problem_type.pk in self.selected_types:
+                    add(problem_type.full_name, 'type', str(problem_type.pk))
+        if self.point_start is not None:
+            add(_('Minimum points: %(points)s') % {'points': self.point_start}, 'point_start')
+        if self.point_end is not None:
+            add(_('Maximum points: %(points)s') % {'points': self.point_end}, 'point_end')
+        if self.hide_solved and self.request.user.is_authenticated:
+            add(_('Hide solved problems'), 'hide_solved')
+        if self.has_public_editorial:
+            add(_('Has editorial'), 'has_public_editorial')
+        return chips
 
     def get_noui_slider_points(self):
         points = sorted(self.prepoint_queryset.values_list('points', flat=True).distinct())
@@ -783,14 +872,25 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, Infinite
             return generic_message(request, 'FTS syntax error', e.args[1], status=400)
 
     def post(self, request, *args, **kwargs):
-        to_update = ('hide_solved', 'show_types', 'has_public_editorial', 'full_text')
-        for key in to_update:
-            if key in request.GET:
-                val = request.GET.get(key) == '1'
-                request.session[key] = val
+        if self.uses_ink() and request.POST.get('ink_preferences') == '1':
+            filters = request.GET.copy()
+            filters.pop('page', None)
+            for key in self.preference_keys:
+                filters.pop(key, None)
+                if request.POST.get(key) == '1':
+                    filters[key] = '1'
+            query = filters.urlencode()
+            redirect_url = request.path + ('?' + query if query else '')
+        else:
+            filters = request.GET
+            redirect_url = request.get_full_path()
+
+        for key in self.preference_keys:
+            if key in filters:
+                request.session[key] = filters.get(key) == '1'
             else:
                 request.session.pop(key, None)
-        return HttpResponseRedirect(request.get_full_path())
+        return HttpResponseRedirect(redirect_url)
 
 
 class LanguageTemplateAjax(View):
@@ -818,6 +918,7 @@ class RandomProblem(ProblemList):
 
 class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, ProblemSubmitMixin, SingleObjectFormView):
     template_name = 'problem/submit.html'
+    ink_template_name = 'ink/problem/submit.html'
     form_class = ProblemSubmitForm
 
     def get_content_title(self):
@@ -882,7 +983,7 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, ProblemSubmitM
         return super().dispatch(request, *args, **kwargs)
 
 
-class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObjectFormView):
+class ProblemClone(InkToolFormMixin, ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObjectFormView):
     title = gettext_lazy('Clone Problem')
     template_name = 'problem/clone.html'
     form_class = ProblemCloneForm
@@ -892,7 +993,7 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
         problem = self.object
 
         languages = problem.allowed_languages.all()
-        language_limits = problem.language_limits.all()
+        language_limits = list(problem.language_limits.all())
         organization = problem.organization
         types = problem.types.all()
         old_code = problem.code
@@ -907,7 +1008,10 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
             problem.save(is_clone=True)
             problem.curators.add(self.request.profile)
             problem.allowed_languages.set(languages)
-            problem.language_limits.set(language_limits)
+            for limit in language_limits:
+                limit.pk = None
+                limit.problem = problem
+                limit.save()
             problem.organization = organization
             problem.types.set(types)
             revisions.set_user(self.request.user)
@@ -922,7 +1026,7 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
         return super().dispatch(request, *args, **kwargs)
 
 
-class ProblemCreate(PermissionRequiredMixin, TitleMixin, CreateView):
+class ProblemCreate(InkToolFormMixin, PermissionRequiredMixin, TitleMixin, CreateView):
     template_name = 'problem/create.html'
     model = Problem
     form_class = ProblemEditForm
@@ -967,15 +1071,17 @@ class ProblemCreate(PermissionRequiredMixin, TitleMixin, CreateView):
         try:
             initial['group'] = ProblemGroup.objects.get(name='Uncategorized').pk
         except ProblemGroup.DoesNotExist:
-            initial['group'] = ProblemGroup.objects.order_by('id').first().pk
+            initial['group'] = ProblemGroup.objects.order_by('id').values_list('pk', flat=True).first()
         try:
             initial['types'] = ProblemType.objects.get(name='uncategorized').pk
         except ProblemType.DoesNotExist:
-            initial['types'] = ProblemType.objects.order_by('id').first().pk
+            initial['types'] = ProblemType.objects.order_by('id').values_list('pk', flat=True).first()
         return initial
 
 
-class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
+class ProblemImportPolygon(InkToolFormMixin, PermissionRequiredMixin, TitleMixin, FormView):
+    ink_template_name = 'ink/tools/polygon.html'
+    ink_formsets = (('formset', gettext_lazy('Statement languages'), True),)
     title = gettext_lazy('Import problem from Codeforces Polygon package')
     template_name = 'problem/import-polygon.html'
     model = Problem
@@ -989,8 +1095,9 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
         )
 
     def get_context_data(self, **kwargs):
+        if 'formset' not in kwargs:
+            kwargs['formset'] = self.get_formset()
         context = super().get_context_data(**kwargs)
-        context['formset'] = self.get_formset()
         context['site_languages_json'] = mark_safe(json.dumps({code: str(name) for code, name in settings.LANGUAGES}))
         return context
 
@@ -1009,15 +1116,17 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
                 'main_statement_language': None,
                 'polygon_to_site_language_map': {},
             }
-            if len(formset) > 1:
-                for statement in formset:
-                    polygon_language = statement.cleaned_data['polygon_language']
-                    site_language = statement.cleaned_data['site_language']
-
-                    if site_language == settings.LANGUAGE_CODE:
-                        config['main_statement_language'] = polygon_language
-                    else:
-                        config['polygon_to_site_language_map'][polygon_language] = site_language
+            mappings = [statement.cleaned_data for statement in formset if statement.cleaned_data]
+            if len({row['site_language'] for row in mappings}) != len(mappings):
+                form.add_error(None, _('Choose a different site language for each statement.'))
+                return self.render_to_response(self.get_context_data(form=form, formset=formset))
+            for statement in mappings:
+                polygon_language = statement['polygon_language']
+                site_language = statement['site_language']
+                if site_language == settings.LANGUAGE_CODE:
+                    config['main_statement_language'] = polygon_language
+                else:
+                    config['polygon_to_site_language_map'][polygon_language] = site_language
 
             try:
                 importer = PolygonImporter(
@@ -1030,12 +1139,18 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
                     config=config,
                 )
                 importer.run()
+            except (BadZipFile, XMLSyntaxError):
+                form.add_error('package', _('Not valid Polygon package'))
+                return self.render_to_response(self.get_context_data(form=form, formset=formset), status=400)
             except ImportPolygonError as e:
-                return generic_message(request, _('Failed to import problem'), str(e), status=400)
+                if not self.uses_ink():
+                    return generic_message(request, _('Failed to import problem'), str(e), status=400)
+                form.add_error(None, str(e))
+                return self.render_to_response(self.get_context_data(form=form, formset=formset), status=400)
 
             return HttpResponseRedirect(reverse('problem_detail', args=[code]))
 
-        return self.render_to_response(self.get_context_data())
+        return self.render_to_response(self.get_context_data(form=form, formset=formset))
 
 
 class ProblemUpdatePolygon(ProblemImportPolygon, ProblemMixin, SingleObjectMixin):
@@ -1057,7 +1172,11 @@ class ProblemUpdatePolygon(ProblemImportPolygon, ProblemMixin, SingleObjectMixin
         return super().dispatch(request, *args, **kwargs)
 
 
-class ProblemEdit(ProblemMixin, TitleMixin, UpdateView):
+class ProblemEdit(InkToolFormMixin, ProblemMixin, TitleMixin, UpdateView):
+    ink_formsets = (
+        ('lang_limit_formset', gettext_lazy('Language-specific resource limit'), True),
+        ('solution_formset', gettext_lazy('Editorial'), False),
+    )
     template_name = 'problem/editor.html'
     model = Problem
     form_class = ProblemEditForm
@@ -1089,8 +1208,10 @@ class ProblemEdit(ProblemMixin, TitleMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         data = super().get_context_data(**kwargs)
-        data['lang_limit_formset'] = self.get_language_limit_formset()
-        data['solution_formset'] = self.get_solution_formset()
+        if 'lang_limit_formset' not in data:
+            data['lang_limit_formset'] = self.get_language_limit_formset()
+        if 'solution_formset' not in data:
+            data['solution_formset'] = self.get_solution_formset()
         return data
 
     def get_form_kwargs(self):
@@ -1124,7 +1245,8 @@ class ProblemEdit(ProblemMixin, TitleMixin, UpdateView):
 
             return HttpResponseRedirect(reverse('problem_detail', args=[self.object.code]))
 
-        return self.render_to_response(self.get_context_data(object=self.object))
+        return self.render_to_response(self.get_context_data(form=form, lang_limit_formset=form_lang_limit,
+                                                             solution_formset=form_edit))
 
     def dispatch(self, request, *args, **kwargs):
         try:
@@ -1134,7 +1256,7 @@ class ProblemEdit(ProblemMixin, TitleMixin, UpdateView):
                                    _('You are not allowed to edit this problem.'), status=403)
 
 
-class ProblemEditTypeGroup(PermissionRequiredMixin, ProblemMixin, TitleMixin, UpdateView):
+class ProblemEditTypeGroup(InkToolFormMixin, PermissionRequiredMixin, ProblemMixin, TitleMixin, UpdateView):
     template_name = 'problem/type-group-editor.html'
     model = Problem
     form_class = ProblemEditTypeGroupForm
@@ -1159,7 +1281,8 @@ class ProblemEditTypeGroup(PermissionRequiredMixin, ProblemMixin, TitleMixin, Up
         return self.render_to_response(self.get_context_data(object=self.object))
 
 
-class ProblemDelete(ProblemMixin, TitleMixin, DetailView):
+class ProblemDelete(InkTemplateMixin, ProblemMixin, TitleMixin, DetailView):
+    ink_template_name = 'ink/tools/problem-delete.html'
     template_name = 'problem/confirm_delete.html'
 
     def get_object(self, queryset=None):
@@ -1176,6 +1299,10 @@ class ProblemDelete(ProblemMixin, TitleMixin, DetailView):
         context['affected_contests'] = Contest.objects.filter(
             contest_problems__problem=self.object,
         ).distinct()
+        if self.uses_ink():
+            context['affected_contests'] = context['affected_contests'].filter(
+                pk__in=Contest.get_visible_contests(self.request.user).values('pk'),
+            )
         context['next'] = self.request.GET.get('next', reverse('problem_list'))
         return context
 
@@ -1185,8 +1312,10 @@ class ProblemDelete(ProblemMixin, TitleMixin, DetailView):
             self.object.mark_as_deleted()
             revisions.set_user(self.request.user)
             revisions.set_comment(_('Marked as deleted'))
-            next_url = request.POST.get('next', reverse('problem_list'))
-            return HttpResponseRedirect(next_url)
+        next_url = request.POST.get('next', '')
+        if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+            next_url = reverse('problem_list')
+        return HttpResponseRedirect(next_url)
 
     def dispatch(self, request, *args, **kwargs):
         try:

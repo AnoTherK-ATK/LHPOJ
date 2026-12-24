@@ -1,0 +1,28 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <section id="tool-task-status" class="community-reading" aria-live="polite"
+             {% if status.code in ('PROGRESS', 'WORKING') %}
+                hx-get="{{ request.get_full_path() }}" hx-trigger="every 3s"
+                hx-target="this" hx-select="#tool-task-status" hx-swap="outerHTML"
+             {% endif %}>
+        {% if message %}<p>{{ message }}</p>{% endif %}
+        {% if status.code == 'SUCCESS' %}
+            <p>{{ _('Completed') }}</p>
+        {% elif status.code == 'FAILURE' %}
+            <p role="alert">{{ _('The task could not be completed.') }}</p>
+        {% elif status.code == 'PROGRESS' %}
+            {% if status.stage %}<p>{{ status.stage }}</p>{% endif %}
+            {% if status.total %}
+                <progress max="{{ status.total }}" value="{{ status.done }}" aria-label="{{ _('Progress') }}"></progress>
+                <p>{{ status.done }} / {{ status.total }}</p>
+            {% endif %}
+        {% else %}
+            <p>{{ _('Waiting for the task to start…') }}</p>
+        {% endif %}
+        <div class="link-bar">
+            {% if status.code in ('PROGRESS', 'WORKING') %}<a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>{% endif %}
+            {% if back %}<a href="{{ back }}">{{ _('Back') }}</a>{% endif %}
+            {% if redirect and status.code == 'SUCCESS' %}<a href="{{ redirect }}">{{ _('Continue') }}</a>{% endif %}
+        </div>
+    </section>
+{% endblock %}

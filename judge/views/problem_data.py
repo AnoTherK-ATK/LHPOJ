@@ -9,9 +9,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.forms import BaseModelFormSet, CharField, ChoiceField, HiddenInput, ModelForm, NumberInput, Select, \
-    formset_factory
+    TextInput, formset_factory
 from django.http import Http404, HttpResponse, HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
@@ -21,10 +21,11 @@ from django.views.generic import DetailView
 from judge.highlight_code import highlight_code
 from judge.models import Problem, ProblemData, ProblemTestCase, Submission, problem_data_storage
 from judge.models.problem_data import CUSTOM_CHECKERS, IO_METHODS
+from judge.utils.ink_tools import InkToolFormMixin
 from judge.utils.organization import add_quota_context
 from judge.utils.problem_data import ProblemDataCompiler
 from judge.utils.unicode import utf8text
-from judge.utils.views import TitleMixin, add_file_response, generic_message
+from judge.utils.views import TitleMixin, add_file_response, generic_message, render_ink
 from judge.views.problem import ProblemMixin
 from judge.widgets import Select2Widget
 
@@ -93,6 +94,12 @@ class ProblemDataForm(ModelForm):
 class ProblemCaseForm(ModelForm):
     clean_checker_args = checker_args_cleaner
 
+    def __init__(self, *args, ink=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if ink:
+            self.fields['checker_args'].widget = TextInput()
+            self.fields['generator_args'].widget = TextInput()
+
     class Meta:
         model = ProblemTestCase
         fields = ('order', 'type', 'input_file', 'output_file', 'points',
@@ -132,7 +139,8 @@ class ProblemManagerMixin(LoginRequiredMixin, ProblemMixin, DetailView):
         raise Http404()
 
 
-class ProblemSubmissionDiff(TitleMixin, ProblemMixin, DetailView):
+class ProblemSubmissionDiff(InkToolFormMixin, TitleMixin, ProblemMixin, DetailView):
+    ink_template_name = 'ink/tools/submission-diff.html'
     template_name = 'problem/submission-diff.html'
 
     def get_title(self):
@@ -157,7 +165,8 @@ class ProblemSubmissionDiff(TitleMixin, ProblemMixin, DetailView):
             usernames = self.request.GET.getlist('username')
             subs = Submission.objects.filter(problem=self.object, user__user__username__in=usernames)
         elif 'id' in self.request.GET:
-            ids = self.request.GET.getlist('id')
+            ids = [int(value) for value in self.request.GET.getlist('id')
+                   if value.isascii() and value.isdigit() and len(value) <= 10]
             subs = Submission.objects.filter(problem=self.object, id__in=ids)
 
         if not subs:
@@ -182,7 +191,9 @@ class ProblemSubmissionDiff(TitleMixin, ProblemMixin, DetailView):
             return generic_message(self.request, _('No such submissions'), _('Could not find any submissions.'))
 
 
-class ProblemDataView(TitleMixin, ProblemManagerMixin):
+class ProblemDataView(InkToolFormMixin, TitleMixin, ProblemManagerMixin):
+    ink_template_name = 'ink/tools/problem-data.html'
+    ink_formsets = (('cases_formset', gettext_lazy('Test cases'), True),)
     template_name = 'problem/data.html'
 
     def get_title(self):
@@ -199,30 +210,45 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
                                instance=ProblemData.objects.get_or_create(problem=self.object)[0])
 
     def get_case_formset(self, files, post=False):
-        return ProblemCaseFormSet(data=self.request.POST if post else None, prefix='cases', valid_files=files,
-                                  queryset=ProblemTestCase.objects.filter(dataset_id=self.object.pk).order_by('order'))
+        formset = ProblemCaseFormSet(data=self.request.POST if post else None, prefix='cases', valid_files=files,
+                                     form_kwargs={'ink': self.uses_ink()},
+                                     queryset=self.object.cases.order_by('order'))
+        if self.uses_ink():
+            limit = (formset.absolute_max if self.request.user.has_perm('judge.create_mass_testcases') else
+                     settings.VNOJ_TESTCASE_HARD_LIMIT)
+            formset.max_num = min(limit, formset.absolute_max)
+        return formset
 
     def get_valid_files(self, data, post=False):
         try:
             if post and 'problem-data-zipfile-clear' in self.request.POST:
                 return []
             elif post and 'problem-data-zipfile' in self.request.FILES:
-                return ZipFile(self.request.FILES['problem-data-zipfile']).namelist()
+                with ZipFile(self.request.FILES['problem-data-zipfile']) as archive:
+                    return archive.namelist()
             elif data.zipfile:
-                return ZipFile(data.zipfile.path).namelist()
+                with ZipFile(data.zipfile.path) as archive:
+                    return archive.namelist()
         except (BadZipfile, FileNotFoundError):
-            return []
+            return False
         return []
 
     def get_context_data(self, **kwargs):
+        if self.uses_ink():
+            data_form = kwargs.get('data_form') or self.get_data_form()
+            valid_files = kwargs['valid_files'] if 'valid_files' in kwargs else self.get_valid_files(data_form.instance)
+            data_form.zip_valid = valid_files is not False
+            data_form.fields['checker_args'].widget = TextInput()
+            kwargs.update(form=data_form, data_form=data_form, valid_files=valid_files or [],
+                          cases_formset=kwargs.get('cases_formset') or self.get_case_formset(valid_files or []))
         context = super(ProblemDataView, self).get_context_data(**kwargs)
         if 'data_form' not in context:
             context['data_form'] = self.get_data_form()
             valid_files = context['valid_files'] = self.get_valid_files(context['data_form'].instance)
             context['data_form'].zip_valid = valid_files is not False
             context['cases_formset'] = self.get_case_formset(valid_files)
-        context['valid_files_json'] = mark_safe(json.dumps(context['valid_files']))
-        context['valid_files'] = set(context['valid_files'])
+        context['valid_files_json'] = mark_safe(json.dumps(context['valid_files'] or []).replace('<', '\\u003c'))
+        context['valid_files'] = set(context['valid_files'] or [])
         context['all_case_forms'] = chain(context['cases_formset'], [context['cases_formset'].empty_form])
 
         if self.request.user.has_perm('judge.create_mass_testcases'):
@@ -273,7 +299,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
         data_form = self.get_data_form(post=True)
         valid_files = self.get_valid_files(data_form.instance, post=True)
         data_form.zip_valid = valid_files is not False
-        cases_formset = self.get_case_formset(valid_files, post=True)
+        cases_formset = self.get_case_formset(valid_files or [], post=True)
         if self.check_valid(data_form, cases_formset):
             data = data_form.save()
             for case in cases_formset.save(commit=False):
@@ -281,7 +307,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
                 case.save()
             for case in cases_formset.deleted_objects:
                 case.delete()
-            ProblemDataCompiler.generate(problem, data, problem.cases.order_by('order'), valid_files)
+            ProblemDataCompiler.generate(problem, data, problem.cases.order_by('order'), valid_files or [])
             return HttpResponseRedirect(request.get_full_path())
         return self.render_to_response(self.get_context_data(data_form=data_form, cases_formset=cases_formset,
                                                              valid_files=valid_files))
@@ -327,8 +353,8 @@ def problem_init_view(request, problem):
     except IOError:
         raise Http404()
 
-    return render(request, 'problem/yaml.html', {
-        'raw_source': data, 'highlighted_source': highlight_code(data, 'yaml'),
+    return render_ink(request, 'problem/yaml.html', 'ink/tools/generated-config.html', {
+        'problem': problem, 'raw_source': data, 'highlighted_source': highlight_code(data, 'yaml'),
         'title': _('Generated init.yml for %s') % problem.name,
         'content_title': mark_safe(escape(_('Generated init.yml for %s')) % (
             format_html('<a href="{1}">{0}</a>', problem.name,

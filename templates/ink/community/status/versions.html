@@ -1,0 +1,19 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    {% include 'ink/community/status/nav.html' %}
+    {% if judges and languages %}
+        <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Version matrix') }}">
+            <table class="ranking-table">
+                <thead><tr><th scope="col">{{ _('Runtime') }}</th>{% for judge in judges %}<th scope="col">{{ judge }}</th>{% endfor %}</tr></thead>
+                <tbody>{% for language in languages %}
+                    <tr><th scope="row">{{ language.display_name }}</th>
+                        {% for judge in judges %}
+                            {% set versions = matrix[judge].get(language.id, []) %}
+                            <td>{% for version in versions %}<div>{{ version.name }} {{ version.version }}</div>{% else %}—{% endfor %}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}</tbody>
+            </table>
+        </div>
+    {% else %}<p class="notice">{{ _('Runtime version unavailable.') }}</p>{% endif %}
+{% endblock %}

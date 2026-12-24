@@ -1,0 +1,21 @@
+{% from 'ink/community/components.html' import markdown_preview with context %}
+
+{% macro fields(form) %}
+    {{ form.non_field_errors() }}
+    {% for field in form.hidden_fields() %}
+        {{ field }}{{ field.errors }}
+    {% endfor %}
+    {% for field in form.visible_fields() %}
+        <div class="tool-field">
+            {% set preview = field.field.widget.attrs.get('data-markdownfy-url') %}
+            {% if preview %}
+                {{ markdown_preview(field, preview) }}
+            {% else %}
+                {{ field.label_tag() }}
+                {{ field }}
+                {{ field.errors }}
+            {% endif %}
+            {% if field.help_text %}<div class="form-note">{{ field.help_text|safe }}</div>{% endif %}
+        </div>
+    {% endfor %}
+{% endmacro %}

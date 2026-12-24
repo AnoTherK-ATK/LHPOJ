@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends 'base_ink.html' if ink_flatpage() else 'base.html' %}
 {% block title %}{{ _(flatpage.title) }} - {{ SITE_LONG_NAME }}{% endblock %}
 {% block og_title %}
     <meta property="og:title" content="{{ _(flatpage.title) }} - {{ SITE_LONG_NAME }}">
@@ -10,7 +10,7 @@
     {% include "flatpages/admin_link.html" %}
 {% endblock %}
 {% block body %}
-    <div class="body content-description">
+    <div class="{{ 'prose-ink community-reading' if ink_flatpage() else 'body content-description' }}" data-ink-math>
         {% cache 86400 'flatpage' flatpage.url %}
             {{ flatpage.content|markdown('flatpage', jax)|reference|str|safe}}
         {% endcache %}
@@ -18,7 +18,7 @@
 {% endblock %}
 
 {% block bodyend %}
-    {% if REQUIRE_JAX %}
+    {% if REQUIRE_JAX and not ink_flatpage() %}
         {% include "mathjax-load.html" %}
     {% endif %}
 {% endblock %}

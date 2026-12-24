@@ -1,0 +1,9 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <nav class="link-bar">
+        <a href="{{ comment.get_ink_url() }}">{{ _('Back to comment') }}</a>
+        {% if history_position + 1 < history_length %}<a rel="prev" href="?ink=1&amp;revision={{ history_position + 1 }}">{{ _('Older revision') }}</a>{% endif %}
+        {% if history_position %}<a rel="next" href="?ink=1&amp;revision={{ history_position - 1 }}">{{ _('Newer revision') }}</a>{% endif %}
+    </nav>
+    <article class="prose-ink community-reading" data-ink-math>{% include 'comments/revision-ajax.html' %}</article>
+{% endblock %}

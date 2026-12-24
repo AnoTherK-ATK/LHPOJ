@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import render
 from django.views.generic import FormView
 from django.views.generic.detail import SingleObjectMixin
@@ -34,6 +35,43 @@ def paginate_query_context(request):
     else:
         return {'page_prefix': '%s?page=' % request.path,
                 'first_page_href': request.path}
+
+
+def ink_enabled(request, view_name=None, allow_active_contest=False):
+    match = request.resolver_match
+    return (settings.LHPOJ_INK_ENABLED and
+            (view_name or (match.url_name if match else None)) in settings.LHPOJ_INK_VIEWS and
+            (allow_active_contest or not getattr(request, 'in_contest', False)) and
+            not getattr(request, 'official_contest_mode', False))
+
+
+def render_ink(request, template, ink_template, context):
+    if ink_enabled(request):
+        response = render(request, ink_template, context)
+        response['Cache-Control'] = 'private, no-store'
+        return response
+    return render(request, template, context)
+
+
+class InkTemplateMixin:
+    ink_template_name = None
+    ink_in_active_contest = False
+
+    def uses_ink(self):
+        return bool(self.ink_template_name and ink_enabled(
+            self.request, allow_active_contest=self.ink_in_active_contest,
+        ))
+
+    def get_template_names(self):
+        if self.uses_ink():
+            return [self.ink_template_name]
+        return super().get_template_names()
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        if self.uses_ink():
+            response['Cache-Control'] = 'private, no-store'
+        return response
 
 
 class NoBatchDeleteMixin(object):

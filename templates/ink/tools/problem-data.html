@@ -1,0 +1,20 @@
+{% extends 'ink/tools/form.html' %}
+{% block body %}
+    <section class="community-reading">
+        <nav class="link-bar">
+            <a href="{{ url('problem_data_init', object.code) }}">{{ _('View generated configuration') }}</a>
+            {% if data_form.instance.zipfile %}
+                <a href="{{ url('problem_data_file', object.code, data_form.instance.zipfile.name.rsplit('/',1)[-1]) }}">{{ _('Download package') }}</a>
+            {% endif %}
+        </nav>
+        {% if data_form.instance.feedback %}<p class="notice">{{ data_form.instance.feedback }}</p>{% endif %}
+        {% if valid_files %}
+            <details>
+                <summary>{{ _('Files in package') }} · {{ valid_files|length }}</summary>
+                <ul class="ink-link-list">{% for name in valid_files|sort %}<li>{{ name }}</li>{% endfor %}</ul>
+            </details>
+        {% endif %}
+        <p>{{ _('Use the order field to place test cases and batch boundaries.') }}</p>
+    </section>
+    {{ super() }}
+{% endblock %}

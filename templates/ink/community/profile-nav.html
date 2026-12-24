@@ -1,0 +1,9 @@
+{% set subject = user if user is defined and user.user is defined else profile %}
+<nav class="link-bar" aria-label="{{ _('Profile') }}">
+    <a href="{{ url('user_page', subject.user.username) }}">{{ _('Profile') }}</a>
+    <a href="{{ url('user_problems', subject.user.username) }}">{{ _('Solved problems') }}</a>
+    <a href="{{ url('all_user_submissions', subject.user.username) }}">{{ _('Submissions') }}</a>
+    <a href="{{ url('user_blog', subject.user.username) }}">{{ _('Blog posts') }}</a>
+    {% if perms.judge.view_all_user_comment %}<a href="{{ url('user_comment', subject.user.username) }}">{{ _('Comments') }}</a>{% endif %}
+    {% if request.user == subject.user %}<a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a>{% endif %}
+</nav>

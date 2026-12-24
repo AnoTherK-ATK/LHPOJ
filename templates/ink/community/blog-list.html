@@ -1,0 +1,33 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import post_list, page_links with context %}
+{% block title_row %}<h1>{{ _('Blog') if request.resolver_match.url_name == 'blog_post_list' else title }}</h1>{% endblock %}
+{% block body %}
+    <nav class="link-bar" aria-label="{{ _('Blog') }}">
+        <a href="{{ url('home') }}">{{ _('News and events') }}</a>
+        <a href="{{ url('blog_modern_list') }}">{{ _('Blog') }}</a>
+        <a href="{{ url('blog_post_list') }}?show_all_blogs=true">{{ _('All posts') }}</a>
+        <a href="{{ url('blog_rss') }}">RSS</a>
+        {% if request.user.is_authenticated %}<a href="{{ url('blog_post_new') }}">{{ _('Write a post') }}</a>{% endif %}
+    </nav>
+    {% if current_sort is defined %}
+        <form class="filter-panel community-filters" action="{{ ink_blog_path }}" method="get">
+            <label>{{ _('Search posts') }}<input type="search" name="q" value="{{ current_search }}"></label>
+            <label>{{ _('Blog tag') }}<select name="tag">
+                <option value="">{{ _('All') }}</option>
+                {% for tag in tags %}<option value="{{ tag.slug }}"{% if current_tag == tag.slug %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}
+            </select></label>
+            <label>{{ _('Sort by') }}<select name="sort">
+                <option value="latest"{% if current_sort == 'latest' %} selected{% endif %}>{{ _('Latest') }}</option>
+                <option value="top"{% if current_sort == 'top' %} selected{% endif %}>{{ _('Top votes') }}</option>
+            </select></label>
+            <button type="submit" class="primary">{{ _('Search') }}</button>
+        </form>
+    {% endif %}
+    {% if request.resolver_match.url_name == 'user_blog' %}
+        {% include 'ink/community/profile-nav.html' %}
+    {% endif %}
+    <section class="community-reading" aria-label="{{ _('Posts') }}">
+        {{ post_list(posts, post_comment_counts) }}
+        {{ page_links(page_obj, ink_blog_path, ink_blog_path, ink_query_suffix) }}
+    </section>
+{% endblock %}

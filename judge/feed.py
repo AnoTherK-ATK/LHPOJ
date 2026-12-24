@@ -76,7 +76,7 @@ class BlogFeed(Feed):
 
     def items(self):
         return BlogPost.objects.filter(
-            visible=True, publish_on__lte=timezone.now(),
+            visible=True, publish_on__lte=timezone.now(), organization=None,
         ).order_by('-sticky', '-publish_on')[:25]
 
     def item_title(self, post):

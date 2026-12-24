@@ -18,6 +18,7 @@ from judge.forms import SocialAuthMixin
 from judge.models import Language, Organization, Profile, TIMEZONE
 from judge.utils.recaptcha import ReCaptchaField, ReCaptchaWidget
 from judge.utils.subscription import Subscription, newsletter_id
+from judge.utils.views import InkTemplateMixin
 from judge.widgets import Select2MultipleWidget, Select2Widget
 
 bad_mail_regex = list(map(re.compile, settings.BAD_MAIL_PROVIDER_REGEX))
@@ -64,11 +65,21 @@ class CustomRegistrationForm(RegistrationForm):
         return self.cleaned_data['organizations']
 
 
-class RegistrationView(OldRegistrationView):
+class RegistrationView(InkTemplateMixin, OldRegistrationView):
     title = _('Register')
     form_class = CustomRegistrationForm
     social_auth = SocialAuthMixin()
     template_name = 'registration/registration_form.html'
+    ink_template_name = 'ink/auth/register.html'
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.uses_ink():
+            for name, widget_type in (('timezone', forms.Select), ('language', forms.Select),
+                                      ('organizations', forms.SelectMultiple)):
+                field = form.fields[name]
+                field.widget = widget_type(choices=field.choices)
+        return form
 
     def get_context_data(self, **kwargs):
         if 'title' not in kwargs:

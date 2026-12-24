@@ -1,0 +1,24 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <nav class="link-bar" aria-label="{{ _('Calendar') }}">
+        <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
+        <a href="{{ url('contest_ical') }}">{{ _('iCal') }}</a>
+        {% if prev_month %}<a rel="prev" href="{{ url('contest_calendar', prev_month.year, prev_month.month) }}">{{ _('Previous month') }}</a>{% endif %}
+        {% if next_month %}<a rel="next" href="{{ url('contest_calendar', next_month.year, next_month.month) }}">{{ _('Next month') }}</a>{% endif %}
+    </nav>
+    <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Calendar') }}">
+        <table class="ranking-table contest-calendar">
+            <thead><tr>{% for weekday in [_('Sunday'), _('Monday'), _('Tuesday'), _('Wednesday'), _('Thursday'), _('Friday'), _('Saturday')] %}
+                <th scope="col">{{ weekday }}</th>
+            {% endfor %}</tr></thead>
+            <tbody>{% for week in calendar %}<tr>{% for day in week %}
+                <td class="{{ 'calendar-pad' if day.is_pad else '' }}">
+                    <time datetime="{{ day.date.isoformat() }}"{% if day.is_today %} aria-current="date"{% endif %}>{{ day.date.day }}</time>
+                    {% for contest in day.oneday %}<a href="{{ url('contest_view', contest.key) }}">{{ contest.name }}</a>{% endfor %}
+                    {% for contest in day.starts %}<a href="{{ url('contest_view', contest.key) }}">{{ contest.name }} · {{ _('Starts') }}</a>{% endfor %}
+                    {% for contest in day.ends %}<a href="{{ url('contest_view', contest.key) }}">{{ contest.name }} · {{ _('Ends') }}</a>{% endfor %}
+                </td>
+            {% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+    </div>
+{% endblock %}

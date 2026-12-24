@@ -1,0 +1,25 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    {% include 'ink/community/status/nav.html' %}
+    <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Judge status') }}">
+        <table class="ranking-table">
+            <thead><tr>{% for label in [_('Judge'), _('Status'), _('Uptime'), _('Ping'), _('Load'), _('Runtimes')] %}
+                <th scope="col">{{ label }}</th>
+            {% endfor %}</tr></thead>
+            <tbody>{% for judge in judges %}
+                <tr>
+                    <th scope="row">{% if perms.judge.change_judge %}<a href="{{ url('admin:judge_judge_change', judge.id) }}">{{ judge.name }}</a>{% else %}{{ judge.name }}{% endif %}</th>
+                    <td>{{ _('Online') if judge.online else _('Offline') }}</td>
+                    <td>{% if judge.online and judge.start_time %}{{ judge.uptime|timedelta('localized') }}{% else %}—{% endif %}</td>
+                    <td>{% if judge.online and judge.ping is not none %}{{ judge.ping_ms|floatformat(3) }} ms{% else %}—{% endif %}</td>
+                    <td>{% if judge.online and judge.load is not none %}{{ judge.load|floatformat(3) }}{% else %}—{% endif %}</td>
+                    <td class="runtime-cell">
+                        {% for key, runtime in runtime_version_data.get(judge.name, {}) %}
+                            {{ runtime.name }} <small>{{ runtime_versions(runtime.runtime) }}</small>
+                        {% else %}—{% endfor %}
+                    </td>
+                </tr>
+            {% else %}<tr><td colspan="6">{{ _('There are no judges available at this time.') }}</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -32,7 +32,7 @@ from judge.utils.infinite_paginator import InfinitePaginationMixin
 from judge.utils.organization import add_admin_to_group, add_quota_context
 from judge.utils.ranker import ranker
 from judge.utils.stats import get_lines_chart, get_pie_chart
-from judge.utils.views import DiggPaginatorMixin, QueryStringSortMixin, TitleMixin, generic_message, \
+from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, QueryStringSortMixin, TitleMixin, generic_message, \
     paginate_query_context
 from judge.views.blog import BlogPostCreate, PostListBase
 from judge.views.contests import ContestList, CreateContest
@@ -148,7 +148,8 @@ class BaseOrganizationListView(PublicOrganizationMixin, ListView):
         return super(BaseOrganizationListView, self).get_object(queryset)
 
 
-class OrganizationList(DiggPaginatorMixin, TitleMixin, ListView):
+class OrganizationList(InkTemplateMixin, DiggPaginatorMixin, TitleMixin, ListView):
+    ink_template_name = 'ink/contest/organizations.html'
     model = Organization
     context_object_name = 'organizations'
     template_name = 'organization/list.html'

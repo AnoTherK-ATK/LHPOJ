@@ -31,7 +31,8 @@ from judge.utils.lazy import memo_lazy
 from judge.utils.problem_data import get_problem_testcases_data
 from judge.utils.problems import get_result_data, user_completed_ids, user_editable_ids, user_tester_ids
 from judge.utils.raw_sql import join_sql_subquery, use_straight_join
-from judge.utils.views import DiggPaginatorMixin, TitleMixin, add_file_response, generic_message
+from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, TitleMixin, add_file_response, generic_message, \
+    ink_enabled, render_ink
 
 
 def submission_related(queryset):
@@ -142,9 +143,12 @@ def SubmissionSourceDiff(request):
 
     first_id = request.GET['first_id']
     second_id = request.GET['second_id']
+    if not all(value.isascii() and value.isdigit() and len(value) <= 10 for value in (first_id, second_id)):
+        raise Http404()
 
-    first_sub = get_object_or_404(Submission, id=first_id, language__file_only=False)
-    second_sub = get_object_or_404(Submission, id=second_id, language__file_only=False)
+    sources = Submission.objects.filter(language__file_only=False, source__isnull=False).select_related('source')
+    first_sub = get_object_or_404(sources, id=first_id)
+    second_sub = get_object_or_404(sources, id=second_id)
 
     if not first_sub.can_see_detail(request.user) or not second_sub.can_see_detail(request.user):
         raise PermissionDenied()
@@ -159,7 +163,7 @@ def SubmissionSourceDiff(request):
         'second': format_html('<a href="{0}">{1}</a>', reverse('submission_source', args=[second_id]), second_id),
     })
 
-    return render(request, 'submission/source-diff.html', {
+    return render_ink(request, 'submission/source-diff.html', 'ink/tools/source-diff.html', {
         'title': title,
         'content_title': content_title,
         'first_sub': first_sub,
@@ -231,7 +235,8 @@ def group_test_cases(cases):
     return result, status, test_case_count
 
 
-class SubmissionStatus(SubmissionDetailBase):
+class SubmissionStatus(InkTemplateMixin, SubmissionDetailBase):
+    ink_template_name = 'ink/submission/status.html'
     template_name = 'submission/status.html'
 
     def get_queryset(self):
@@ -279,6 +284,10 @@ class SubmissionStatus(SubmissionDetailBase):
 
 class SubmissionTestCaseQuery(SubmissionStatus):
     template_name = 'submission/status-testcases.html'
+    ink_template_name = 'ink/submission/result.html'
+
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and ink_enabled(self.request, 'submission_status')
 
     def get(self, request, *args, **kwargs):
         if 'id' not in request.GET or not request.GET['id'].isdigit():
@@ -344,7 +353,7 @@ def filter_submissions_by_visible_problems(queryset, user):
     )
 
 
-class SubmissionsListBase(DiggPaginatorMixin, TitleMixin, ListView):
+class SubmissionsListBase(InkTemplateMixin, DiggPaginatorMixin, TitleMixin, ListView):
     model = Submission
     paginate_by = 50
     show_problem = True
@@ -352,6 +361,8 @@ class SubmissionsListBase(DiggPaginatorMixin, TitleMixin, ListView):
     content_title = gettext_lazy('All submissions')
     tab = 'all_submissions_list'
     template_name = 'submission/list.html'
+    ink_template_name = 'ink/submission/list.html'
+    ink_in_active_contest = True
     context_object_name = 'submissions'
     first_page_href = None
 
@@ -438,6 +449,8 @@ class SubmissionsListBase(DiggPaginatorMixin, TitleMixin, ListView):
 
     def get_all_submissions_page(self):
         if self.is_contest_scoped and hasattr(self, 'contest'):
+            if not self.contest.can_see_full_submission_list(self.request.user):
+                return None
             return reverse('contest_all_submissions', kwargs={'contest': self.contest.key})
         return reverse('all_submissions')
 
@@ -483,6 +496,9 @@ class SubmissionsListBase(DiggPaginatorMixin, TitleMixin, ListView):
         context['all_submissions_link'] = self.get_all_submissions_page()
         context['is_in_low_power_mode'] = self.is_in_low_power_mode()
         context['tab'] = self.tab
+        if self.uses_ink():
+            base_kwargs = {key: value for key, value in self.kwargs.items() if key != self.page_kwarg}
+            context['ink_list_url'] = reverse(self.request.resolver_match.url_name, kwargs=base_kwargs)
         return context
 
     def is_in_low_power_mode(self):
@@ -784,6 +800,8 @@ class ForceContestMixin(object):
     def access_check(self, request):
         super(ForceContestMixin, self).access_check(request)
 
+        if not self.contest.is_accessible_by(request.user):
+            raise Http404()
         if not request.user.has_perm('judge.see_private_contest'):
             if not self.contest.is_visible:
                 raise Http404()
@@ -836,7 +854,7 @@ class UserAllContestSubmissions(ForceContestMixin, AllUserSubmissions):
 
     def access_check(self, request):
         super().access_check(request)
-        if not self.is_own and not self.contest.can_see_full_scoreboard(self.request.user):
+        if not self.is_own and not self.contest.can_see_full_submission_list(self.request.user):
             raise Http404()
 
     def get_content_title(self):
@@ -869,7 +887,8 @@ class UserContestSubmissions(ForceContestMixin, UserProblemSubmissions):
 
     def access_check(self, request):
         super(UserContestSubmissions, self).access_check(request)
-        if not self.contest.users.filter(user_id=self.profile.id).exists():
+        if (not self.is_own and not self.contest.can_see_full_submission_list(request.user) or
+                not self.contest.users.filter(user_id=self.profile.id).exists()):
             raise Http404()
 
     def get_content_title(self):

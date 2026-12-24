@@ -1,9 +1,9 @@
 {% extends "flatpages/markdown.html" %}
 
 {% block body %}
-    <div class="content-description">{{ flatpage.content|markdown('flatpage', MATH_ENGINE)|reference }}</div>
+    <div class="{{ 'prose-ink community-reading' if ink_flatpage() else 'content-description' }}" data-ink-math>{{ flatpage.content|markdown('flatpage', MATH_ENGINE)|reference }}</div>
 {% endblock %}
 
 {% block bodyend %}
-    {% if REQUIRE_JAX %}{% include "mathjax-load.html" %}{% endif %}
+    {% if REQUIRE_JAX and not ink_flatpage() %}{% include "mathjax-load.html" %}{% endif %}
 {% endblock %}

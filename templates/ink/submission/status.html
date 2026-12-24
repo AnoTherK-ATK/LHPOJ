@@ -1,0 +1,23 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <div class="submission-meta">
+        <span class="code-label">#{{ submission.id }}</span>
+        <span>{{ submission.language }}</span>
+        <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
+        {% if submission.contest_object %}
+            <a href="{{ url('contest_view', submission.contest_object.key) }}">{{ submission.contest_object.name }}</a>
+        {% else %}<span>{{ _('Practice submission') }}</span>{% endif %}
+    </div>
+    <div data-submission-tracker data-refresh-url="{{ url('submission_testcases_query') }}?id={{ submission.id }}&amp;ink=1"
+         {% if EVENT_LAST_MSG %}data-socket="{{ EVENT_DAEMON_LOCATION }}"
+         data-last-event="{{ EVENT_LAST_MSG }}" data-channel="sub_{{ submission.id_secret }}"{% endif %}
+         data-update-failed="{{ _('Live update paused. The last confirmed result is still shown.') }}"
+         data-access-ended="{{ _('This result is no longer available in this session.') }}">
+        <p class="sr-only" role="status" data-verdict-announcement></p>
+        <p class="notice" role="status" data-tracker-notice hidden></p>
+        <a class="button" hidden data-tracker-login
+           href="{{ url('auth_login') }}?next={{ request.path|urlencode }}">{{ _('Sign in again') }}</a>
+        {% include 'ink/submission/result.html' %}
+        <a class="button" data-refresh-result href="{{ request.path }}">{{ _('Refresh result') }}</a>
+    </div>
+{% endblock %}

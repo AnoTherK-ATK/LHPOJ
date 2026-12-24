@@ -1,0 +1,58 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person, page_links with context %}
+{% block body %}
+    <nav class="link-bar" aria-label="{{ _('Members') }}">
+        <a href="{{ url('user_list') }}">{{ _('Leaderboard') }}</a>
+        <a href="{{ url('contributors_list') }}">{{ _('Contributors') }}</a>
+        <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
+    </nav>
+    {% set find_url = url('user_contributor_redirect') if ink_contributors else url('user_ranking_redirect') %}
+    <form action="{{ find_url }}" method="get" class="filter-panel community-filters">
+        <label>{{ _('Find a username') }}<input name="handle" type="search" required></label>
+        <button type="submit" class="primary">{{ _('Find') }}</button>
+        {% if request.user.is_authenticated and not request.profile.is_unlisted %}
+            <a class="button" href="{{ find_url }}?handle={{ request.user.username|urlencode }}">{{ _('Find my row') }}</a>
+        {% endif %}
+    </form>
+    {% set metrics = [('contribution_points', _('Contribution'))] if ink_contributors else
+        [('rating', _('Rating')), ('problem_count', _('Problems count')), ('performance_points', 'PP')] %}
+    <table class="problem-table members-table" role="table" aria-label="{{ title }}">
+        <thead role="rowgroup"><tr role="row">
+            <th scope="col" role="columnheader">{{ _('Rank') }}</th>
+            <th scope="col" role="columnheader">{{ _('Username') }}</th>
+            {% for key, label in metrics %}
+                <th class="number" scope="col" role="columnheader"
+                    {% if ink_sort_field == key %}aria-sort="{{ 'descending' if ink_sort_descending else 'ascending' }}"{% endif %}>
+                    <a href="{{ sort_links[key] }}"{% if key == 'performance_points' %} title="{{ _('Performance points') }}"{% endif %}>{{ label }}{{ sort_order[key] }}</a>
+                </th>
+            {% endfor %}
+        </tr></thead>
+        <tbody role="rowgroup">
+            {% for rank, profile in users %}
+                <tr id="!{{ profile.user.username }}" role="row"{% if request.user == profile.user %} class="own-row"{% endif %}>
+                    <td class="number" role="cell" data-label="{{ _('Rank') }}">{{ rank }}</td>
+                    <td class="problem-name" role="cell">
+                        {{ person(profile) }}
+                        {% set affiliations = profile.organizations.all() %}
+                        {% if affiliations %}
+                            <small class="ranking-organizations">
+                                {% for org in affiliations %}
+                                    <a href="{{ org.get_absolute_url() }}" title="{{ org.name }}">{{ org.short_name or org.name }}</a>
+                                {% endfor %}
+                            </small>
+                        {% endif %}
+                    </td>
+                    {% for key, label in metrics %}
+                        {% set value = profile|attr(key) %}
+                        <td class="number" role="cell" data-label="{{ label }}">
+                            {% if value is none %}—
+                            {% elif key == 'rating' %}<span class="rating-value {{ rating_class(value) }}">{{ value }}</span>
+                            {% else %}{{ value|floatformat(-2) }}{% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% else %}<tr><td colspan="{{ 2 + metrics|length }}">{{ _('No members found.') }}</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {{ page_links(page_obj, page_prefix, first_page_href) }}
+{% endblock %}

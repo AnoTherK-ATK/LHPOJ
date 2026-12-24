@@ -1,0 +1,8 @@
+<nav class="link-bar" aria-label="{{ _('System information') }}">
+    <a href="{{ url('status_all') }}">{{ _('Judge status') }}</a>
+    <a href="{{ url('runtime_list') }}">{{ _('Runtimes') }}</a>
+    <a href="{{ url('version_matrix') }}">{{ _('Version matrix') }}</a>
+    <a href="{{ url('magazine') }}">{{ _('Magazine') }}</a>
+    <a href="{{ url('tagproblem_list') }}">{{ _('Community tags') }}</a>
+    {% if request.user.is_superuser %}<a href="{{ url('status_oj') }}">{{ _('OJ Status') }}</a>{% endif %}
+</nav>

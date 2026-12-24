@@ -1,0 +1,14 @@
+{% extends 'base_ink.html' %}
+
+{% block body %}
+    <nav class="link-bar" aria-label="{{ _('Problem actions') }}">
+        <a href="{{ url('problem_detail', problem.code) }}">{{ _('Read the problem') }}</a>
+        <a href="{{ url('user_submissions', problem.code, request.user.username) }}">{{ _('My submissions') }}</a>
+        {% if ink_old_submission %}
+            <a href="{{ url('submission_status', ink_old_submission.id) }}">{{ _('Previous submission') }} #{{ ink_old_submission.id }}</a>
+        {% endif %}
+    </nav>
+    <section id="solve" class="solve-panel standalone-solve" aria-label="{{ _('Write a solution') }}">
+        {% include 'ink/problem/submit-form.html' %}
+    </section>
+{% endblock %}

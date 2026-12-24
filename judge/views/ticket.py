@@ -23,7 +23,7 @@ from judge.models import GeneralIssue, Notification, Problem, Profile, Ticket, T
 from judge.tasks import on_new_ticket, on_new_ticket_message
 from judge.utils.diggpaginator import DiggPaginator
 from judge.utils.tickets import filter_visible_tickets, own_ticket_filter
-from judge.utils.views import SingleObjectFormView, TitleMixin, paginate_query_context
+from judge.utils.views import InkTemplateMixin, SingleObjectFormView, TitleMixin, paginate_query_context
 from judge.views.problem import ProblemMixin
 from judge.widgets import MartorWidget
 
@@ -56,7 +56,16 @@ class TicketForm(forms.Form):
         return super(TicketForm, self).clean()
 
 
-class NewTicketView(LoginRequiredMixin, SingleObjectFormView):
+class InkTicketFormMixin(InkTemplateMixin):
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.uses_ink() and 'body' in form.fields:
+            form.fields['body'].widget = forms.Textarea(attrs={'rows': 7})
+        return form
+
+
+class NewTicketView(LoginRequiredMixin, InkTicketFormMixin, SingleObjectFormView):
+    ink_template_name = 'ink/community/ticket-form.html'
     form_class = TicketForm
     template_name = 'ticket/new.html'
 
@@ -90,7 +99,8 @@ class NewTicketView(LoginRequiredMixin, SingleObjectFormView):
         return HttpResponseRedirect(reverse('ticket', args=[ticket.id]))
 
 
-class NewIssueTicketView(LoginRequiredMixin, TitleMixin, FormView):
+class NewIssueTicketView(LoginRequiredMixin, InkTicketFormMixin, TitleMixin, FormView):
+    ink_template_name = 'ink/community/ticket-form.html'
     form_class = TicketForm
     template_name = 'ticket/new_issue.html'
 
@@ -170,7 +180,8 @@ class TicketMixin(LoginRequiredMixin):
         raise PermissionDenied()
 
 
-class TicketView(TitleMixin, TicketMixin, SingleObjectFormView):
+class TicketView(InkTicketFormMixin, TitleMixin, TicketMixin, SingleObjectFormView):
+    ink_template_name = 'ink/community/ticket.html'
     form_class = TicketCommentForm
     template_name = 'ticket/ticket.html'
     context_object_name = 'ticket'
@@ -216,6 +227,10 @@ class TicketView(TitleMixin, TicketMixin, SingleObjectFormView):
         return context
 
 
+def may_manage_ticket_notes(request, ticket):
+    return request.user.has_perm('judge.change_ticket') or ticket.assignees.filter(pk=request.profile.pk).exists()
+
+
 class TicketStatusChangeView(TicketMixin, SingleObjectMixin, View):
     open = None
     contributive = None
@@ -241,13 +256,17 @@ class TicketStatusChangeView(TicketMixin, SingleObjectMixin, View):
                     'type': 'ticket-action', 'open': self.open, 'message': action_msg.id,
                 })
 
+        if self.contributive is not None and not may_manage_ticket_notes(request, ticket):
+            raise PermissionDenied()
         if self.contributive is not None and ticket.is_contributive != self.contributive:
-            if not request.user.has_perm('change_ticket') and self.request.profile == ticket.user:
+            if ticket.user_id == request.profile.pk and not request.user.has_perm('judge.change_ticket'):
                 return HttpResponseBadRequest(_('You cannot vote your own ticket.'), content_type='text/plain')
             ticket.user.update_contribution_points(settings.VNOJ_CP_TICKET *
                                                    (self.contributive - ticket.is_contributive))
             ticket.is_contributive = self.contributive
             ticket.save()
+        if request.POST.get('ink_ticket') == '1':
+            return HttpResponseRedirect(reverse('ticket', args=[ticket.id]))
         return HttpResponse(status=204)
 
 
@@ -255,10 +274,23 @@ class TicketNotesForm(forms.Form):
     notes = forms.CharField(widget=forms.Textarea(), required=False)
 
 
-class TicketNotesEditView(TicketMixin, SingleObjectFormView):
+class TicketNotesEditView(InkTemplateMixin, TicketMixin, SingleObjectFormView):
+    ink_template_name = 'ink/community/ticket-notes.html'
     template_name = 'ticket/edit-notes.html'
     form_class = TicketNotesForm
     context_object_name = 'ticket'
+
+    def uses_ink(self):
+        return (self.request.GET.get('ink') == '1' or self.request.POST.get('ink_ticket') == '1') and super().uses_ink()
+
+    def get_object(self, queryset=None):
+        ticket = super().get_object(queryset)
+        if not may_manage_ticket_notes(self.request, ticket):
+            raise PermissionDenied()
+        return ticket
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(title=_('Assignee notes'), **kwargs)
 
     def get_initial(self):
         return {'notes': self.get_object().notes}
@@ -266,7 +298,9 @@ class TicketNotesEditView(TicketMixin, SingleObjectFormView):
     def form_valid(self, form):
         ticket = self.get_object()
         ticket.notes = notes = form.cleaned_data['notes']
-        ticket.save()
+        ticket.save(update_fields=['notes'])
+        if self.uses_ink():
+            return HttpResponseRedirect(reverse('ticket', args=[ticket.id]))
         if notes:
             return HttpResponse(linebreaks(notes, autoescape=True))
         else:
@@ -276,7 +310,8 @@ class TicketNotesEditView(TicketMixin, SingleObjectFormView):
         return HttpResponseBadRequest()
 
 
-class TicketList(LoginRequiredMixin, ListView):
+class TicketList(LoginRequiredMixin, InkTemplateMixin, ListView):
+    ink_template_name = 'ink/community/tickets.html'
     model = Ticket
     template_name = 'ticket/list.html'
     context_object_name = 'tickets'
@@ -293,11 +328,11 @@ class TicketList(LoginRequiredMixin, ListView):
 
     @cached_property
     def filter_users(self):
-        return self.request.GET.getlist('user')
+        return [value for value in self.request.GET.getlist('user') if value]
 
     @cached_property
     def filter_assignees(self):
-        return self.request.GET.getlist('assignee')
+        return [value for value in self.request.GET.getlist('assignee') if value]
 
     def GET_with_session(self, key):
         if not self.request.GET:
@@ -345,19 +380,32 @@ class TicketList(LoginRequiredMixin, ListView):
         return context
 
     def post(self, request, *args, **kwargs):
-        to_update = ('open', 'own')
-        for key in to_update:
-            if key in request.GET:
-                val = request.GET.get(key) == '1'
-                request.session[key] = val
+        filters = request.GET.copy()
+        if request.POST.get('ink_preferences') == '1' and self.uses_ink():
+            filters.pop('page', None)
+            for key in ('open', 'own'):
+                filters[key] = '1' if request.POST.get(key) == '1' else '0'
+            target = request.path + '?' + filters.urlencode()
+        else:
+            target = request.get_full_path()
+        for key in ('open', 'own'):
+            if key in filters:
+                request.session[key] = filters.get(key) == '1'
             else:
                 request.session.pop(key, None)
-        return HttpResponseRedirect(request.get_full_path())
+        return HttpResponseRedirect(target)
 
 
 class ProblemTicketListView(TicketList):
+    @cached_property
+    def problem(self):
+        return get_object_or_404(Problem, code=self.kwargs.get('problem'))
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(problem=self.problem, **kwargs)
+
     def _get_queryset(self):
-        problem = get_object_or_404(Problem, code=self.kwargs.get('problem'))
+        problem = self.problem
         if problem.is_editable_by(self.request.user):
             return problem.tickets.order_by('-id')
         elif problem.is_accessible_by(self.request.user):

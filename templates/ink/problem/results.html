@@ -1,0 +1,90 @@
+{% from 'ink/components/macros.html' import pagination with context %}
+<section id="problem-results" aria-labelledby="result-summary">
+    {% if ink_filter_chips %}
+        <ul class="active-problem-filters" aria-label="{{ _('Active filters') }}">
+            {% for label, href in ink_filter_chips %}
+                <li><a href="{{ href }}" aria-label="{{ _('Remove filter %(filter)s', filter=label) }}">{{ label }} <span aria-hidden="true">×</span></a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <div class="result-bar">
+        <h2 id="result-summary" tabindex="-1">{{ _('Page') }} {{ page_obj.number }} · {{ problems|length }} {{ _('problems on this page') }}</h2>
+        <div class="result-actions">
+            <a class="button" href="{{ url('problem_random') }}{% if ink_random_query %}?{{ ink_random_query }}{% endif %}">{{ _('Random') }}</a>
+            {% if request.user.is_superuser %}
+                <a class="button" href="{{ url('admin:judge_problem_changelist') }}">{{ _('Admin') }}</a>
+            {% endif %}
+        </div>
+    </div>
+    <details id="search-preferences">
+        <summary>{{ _('Default search options') }}</summary>
+        <form method="post" action="{{ url('problem_list') }}{% if ink_preference_query %}?{{ ink_preference_query }}{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="ink_preferences" value="1">
+            {% set scope = 'saved' %}
+            {% include 'ink/problem/options.html' %}
+            <button type="submit">{{ _('Save defaults') }}</button>
+        </form>
+    </details>
+    {% if problems %}
+        {% set columns = [('code', _('ID')), ('name', _('Problem')), ('group', _('Category'))] %}
+        {% if show_types %}{% set columns = columns + [('type', _('Problem types'))] %}{% endif %}
+        {% set columns = columns + [('points', _('Points')), ('ac_rate', _('AC rate')), ('user_count', _('# AC')), ('editorial', _('Editorial'))] %}
+        {% if request.user.is_authenticated %}{% set columns = columns + [('solved', _('My status'))] %}{% endif %}
+        <table class="problem-table" role="table" aria-labelledby="result-summary">
+            <thead role="rowgroup">
+                <tr role="row" data-ink-get hx-boost="true">
+                    {% for key, label in columns %}
+                        <th role="columnheader" scope="col"{% if key in ('points', 'ac_rate', 'user_count') %} class="number"{% endif %}
+                            {% if ink_order.lstrip('-') == key %}aria-sort="{{ 'descending' if ink_order.startswith('-') else 'ascending' }}"{% endif %}>
+                            <a href="{{ sort_links[key] }}">{{ label }}{{ sort_order[key] }}</a>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody role="rowgroup">
+                {% for problem in problems %}
+                    {% set detail = url('problem_detail', problem.code) %}
+                    <tr role="row" id="problem-{{ problem.code }}">
+                        <td role="cell" class="number" data-label="{{ _('ID') }}"><a href="{{ detail }}">{{ problem.code }}</a></td>
+                        <td role="cell" class="problem-name"><a data-problem-link href="{{ detail }}">{{ problem.i18n_name or problem.name }}</a>
+                            {% if not problem.is_public %}<small>{{ _('Private') }}</small>{% endif %}
+                        </td>
+                        <td role="cell" data-label="{{ _('Category') }}">{{ problem.group.full_name }}</td>
+                        {% if show_types %}<td role="cell" data-label="{{ _('Problem types') }}">{{ problem.types_list|join(', ') }}</td>{% endif %}
+                        <td role="cell" class="number" data-label="{{ _('Points') }}">{{ problem.points|floatformat(2) }}</td>
+                        <td role="cell" class="number" data-label="{{ _('AC rate') }}">{{ problem.ac_rate|floatformat(1) }}%</td>
+                        <td role="cell" class="number" data-label="{{ _('# AC') }}"><a href="{{ url('ranked_submissions', problem.code) }}">{{ problem.user_count }}</a></td>
+                        <td role="cell" data-label="{{ _('Editorial') }}">
+                            {% if problem.has_public_editorial %}
+                                <a href="{{ url('problem_editorial', problem.code) }}">{{ _('View editorial') }}</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        {% if request.user.is_authenticated %}
+                            <td role="cell" data-label="{{ _('My status') }}">
+                                {% if problem.id in completed_problem_ids or problem.id in attempted_problems %}
+                                    <a href="{{ url('user_submissions', problem.code, request.user.username) }}">
+                                        {{ _('Solved') if problem.id in completed_problem_ids else _('Attempted') }}
+                                    </a>
+                                {% else %}—{% endif %}
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {{ pagination(page_obj, page_prefix, first_page_href) }}
+    {% else %}
+        <p class="notice">{{ _('No matching problems.') }} <a href="{{ url('problem_list') }}?search=">{{ _('Clear filters') }}</a></p>
+    {% endif %}
+    {% if hot_problems %}
+        <aside class="hot-problems">
+            <h2>{{ _('Hot problems') }}</h2>
+            <ul>
+                {% for problem in hot_problems %}
+                    <li><a href="{{ url('problem_detail', problem.code) }}">{{ problem.name }}</a></li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
+</section>

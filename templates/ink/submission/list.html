@@ -1,0 +1,111 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/macros.html' import handle, verdict with context %}
+{% block body %}
+    <div class="link-bar">
+        {% if request.resolver_match.kwargs.contest is defined %}
+            <a href="{{ url('contest_view', request.resolver_match.kwargs.contest) }}">{{ _('Contest room') }}</a>
+            <a href="{{ url('contest_ranking', request.resolver_match.kwargs.contest) }}">{{ _('Rankings') }}</a>
+        {% endif %}
+        {% if all_submissions_link %}<a href="{{ all_submissions_link }}">{{ _('All submissions') }}</a>{% endif %}
+        {% if my_submissions_link %}<a href="{{ my_submissions_link }}">{{ _('My submissions') }}</a>
+        {% elif request.user.is_authenticated %}
+            <a href="{{ url('all_user_submissions', request.user.username) }}">{{ _('My submissions') }}</a>
+        {% endif %}
+        <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
+    </div>
+    <form class="filter-panel submissions-filters" method="get" action="{{ ink_list_url }}">
+        <label>{{ _('Status') }}
+            <select name="status"{% if not is_in_low_power_mode %} multiple size="4"{% endif %}>
+                {% if is_in_low_power_mode %}<option value="">{{ _('All') }}</option>{% endif %}
+                {% for code, label in all_statuses %}
+                    <option value="{{ code }}"{% if code in selected_statuses %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>{{ _('Language') }}
+            <select name="language"{% if not is_in_low_power_mode %} multiple size="4"{% endif %}>
+                {% if is_in_low_power_mode %}<option value="">{{ _('All') }}</option>{% endif %}
+                {% for code, label in all_languages %}
+                    <option value="{{ code }}"{% if code in selected_languages %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% if not is_in_low_power_mode %}
+            <label>{{ _('Organization') }}
+                <select name="organization">
+                    <option value="">{{ _('All') }}</option>
+                    {% for id, label in all_organizations %}
+                        <option value="{{ id }}"{% if id == selected_organization %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endif %}
+        <div class="link-bar"><button class="primary" type="submit">{{ _('Filter') }}</button><a href="{{ ink_list_url }}">{{ _('Clear filters') }}</a></div>
+    </form>
+    <div id="ink-submission-list" data-visible-submissions{% if page_obj.number == 1 %}
+         data-new-results="{{ _('New submissions are available.') }}"{% endif %}>
+        <div class="notice link-bar" data-new-results-note hidden><span role="status"></span>
+            <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
+        </div>
+        <table class="problem-table submission-table" role="table" aria-label="{{ _('Submissions') }}">
+            <thead role="rowgroup"><tr role="row">
+                <th role="columnheader" scope="col">{{ _('Result') }}</th>
+                <th role="columnheader" scope="col">{{ _('User') }}</th>
+                {% if show_problem %}<th role="columnheader" scope="col">{{ _('Problem') }}</th>{% endif %}
+                <th role="columnheader" scope="col">{{ _('Language') }}</th>
+                <th role="columnheader" scope="col">{{ _('Time') }}</th>
+                <th role="columnheader" scope="col">{{ _('Memory') }}</th>
+                <th role="columnheader" scope="col">{{ _('Test score') }}</th>
+                <th role="columnheader" scope="col">{{ _('Submitted') }}</th>
+            </tr></thead>
+            <tbody role="rowgroup">
+                {% for submission in submissions %}
+                    {% set profile_id = request.profile.id if request.user.is_authenticated else none %}
+                    {% set can_view, can_edit = submission_layout(submission, profile_id, request.user,
+                                          completed_problem_ids, editable_problem_ids, tester_problem_ids) %}
+                    {% set can_view_tests = request.user.is_superuser or submission.problem.testcase_result_visibility_mode == 'A' %}
+                    {% set graded = submission.is_graded and submission.status not in ('CE', 'IE', 'AB') %}
+                    <tr role="row" data-submitted-at="{{ submission.date.isoformat() }}">
+                        <td role="cell" class="problem-name">
+                            {% if can_view %}
+                                <a href="{{ url('submission_status', submission.id) }}">#{{ submission.id }} {{ verdict(submission.short_status, submission.long_status) }}</a>
+                            {% else %}{{ verdict(submission.short_status, submission.long_status) }}{% endif %}
+                        </td>
+                        <td role="cell" data-label="{{ _('User') }}">
+                            <a href="{{ url('user_page', submission.user.user.username) }}">{{ handle(submission.user.display_name, submission.user.rating, submission.user.display_rank) }}</a>
+                        </td>
+                        {% if show_problem %}<td role="cell" data-label="{{ _('Problem') }}">
+                            <a href="{{ url('problem_detail', submission.problem.code) }}">{{ submission.problem._trans[0].name if submission.problem._trans else submission.problem.name }}</a>
+                        </td>{% endif %}
+                        <td role="cell" data-label="{{ _('Language') }}">{{ submission.language.short_display_name }}</td>
+                        <td role="cell" class="number" data-label="{{ _('Time') }}">
+                            {% if graded and can_view_tests and submission.result != 'TLE' and submission.time is not none %}{{ submission.time|floatformat(3) }} s{% else %}—{% endif %}
+                        </td>
+                        <td role="cell" class="number" data-label="{{ _('Memory') }}">
+                            {% if graded and can_view_tests and submission.memory is not none %}{{ submission.memory|kbdetailformat }}{% else %}—{% endif %}
+                        </td>
+                        <td role="cell" class="number" data-label="{{ _('Test score') }}">
+                            {% if graded %}{{ submission.case_points|floatformat(-3) }} / {{ submission.case_total|floatformat(-3) }}{% else %}—{% endif %}
+                        </td>
+                        <td role="cell" data-label="{{ _('Submitted') }}">
+                            <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="{{ 8 if show_problem else 7 }}">{{ _('No submissions yet.') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages() %}
+        <nav class="pagination" aria-label="{{ _('Pagination') }}">
+            {% if page_obj.has_previous() %}<a rel="prev" href="{{ ink_list_url }}{{ page_obj.previous_page_number() if page_obj.previous_page_number() > 1 else '' }}{{ page_suffix }}">{{ _('Previous') }}</a>{% endif %}
+            {% for page in page_obj.page_range %}
+                {% if not page %}<span aria-hidden="true">…</span>
+                {% elif page == page_obj.number %}<span aria-current="page">{{ page }}</span>
+                {% else %}<a href="{{ ink_list_url }}{{ page if page > 1 else '' }}{{ page_suffix }}">{{ page }}</a>{% endif %}
+            {% endfor %}
+            {% if page_obj.has_next() %}<a rel="next" href="{{ ink_list_url }}{{ page_obj.next_page_number() }}{{ page_suffix }}">{{ _('Next') }}</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

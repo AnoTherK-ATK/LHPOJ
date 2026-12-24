@@ -289,8 +289,8 @@ class ProblemImportPolygonForm(Form):
 
 
 class ProblemImportPolygonStatementForm(Form):
-    polygon_language = forms.CharField()
-    site_language = forms.CharField()
+    polygon_language = forms.CharField(max_length=64, label=_('Statement language'))
+    site_language = forms.ChoiceField(choices=settings.LANGUAGES, label=_('Corresponding site language'))
 
 
 class ProblemImportPolygonStatementFormSet(formset_factory(ProblemImportPolygonStatementForm)):
@@ -349,7 +349,6 @@ class ContestDownloadDataForm(Form):
 
     def clean(self):
         can_download = ('submission_download',)
-        print(can_download)
         if not any(self.cleaned_data[v] for v in can_download):
             raise ValidationError(_('Please select at least one thing to download.'))
         return self.cleaned_data

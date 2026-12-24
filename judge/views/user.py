@@ -34,7 +34,7 @@ from reversion import revisions
 
 from judge.forms import CustomAuthenticationForm, ProfileForm, UserBanForm, UserDownloadDataForm, UserForm, \
     newsletter_id
-from judge.models import BlogPost, Organization, Profile, Submission
+from judge.models import BlogPost, Contest, Organization, Profile, Submission
 from judge.models import Comment
 from judge.performance_points import get_pp_breakdown
 from judge.ratings import rating_class, rating_progress
@@ -46,8 +46,8 @@ from judge.utils.pwned import PwnedPasswordsValidator
 from judge.utils.ranker import ranker
 from judge.utils.subscription import Subscription
 from judge.utils.unicode import utf8text
-from judge.utils.views import DiggPaginatorMixin, QueryStringSortMixin, SingleObjectFormView, TitleMixin, \
-    add_file_response, generic_message
+from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, QueryStringSortMixin, SingleObjectFormView, \
+    TitleMixin, add_file_response, generic_message
 from judge.views.blog import PostListBase
 from .contests import ContestRanking
 
@@ -86,7 +86,7 @@ class CustomUserMixin(object):
         return super(CustomUserMixin, self).dispatch(request, *args, **kwargs)
 
 
-class UserPage(TitleMixin, UserMixin, DetailView):
+class UserPage(InkTemplateMixin, TitleMixin, UserMixin, DetailView):
     template_name = 'user/user-base.html'
 
     def get_object(self, queryset=None):
@@ -138,7 +138,7 @@ class UserPage(TitleMixin, UserMixin, DetailView):
             is_unlisted=False, performance_points__gt=self.object.performance_points,
         ).exclude(id=self.object.id).count() + 1
 
-        if rating:
+        if self.object.rating is not None:
             context['rating_rank'] = Profile.objects.filter(
                 is_unlisted=False, rating__gt=self.object.rating,
             ).count() + 1
@@ -151,8 +151,9 @@ class UserPage(TitleMixin, UserMixin, DetailView):
         return super(UserPage, self).get(request, *args, **kwargs)
 
 
-class CustomLoginView(LoginView):
+class CustomLoginView(InkTemplateMixin, LoginView):
     template_name = 'registration/login.html'
+    ink_template_name = 'ink/auth/login.html'
     extra_context = {'title': gettext_lazy('Login')}
     authentication_form = CustomAuthenticationForm
     redirect_authenticated_user = True
@@ -187,12 +188,23 @@ EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
 class UserAboutPage(UserPage):
     template_name = 'user/user-about.html'
+    ink_template_name = 'ink/community/profile.html'
 
     def get_context_data(self, **kwargs):
         context = super(UserAboutPage, self).get_context_data(**kwargs)
-        ratings = context['ratings'] = self.object.ratings.order_by('-contest__end_time').select_related('contest') \
+        ratings = self.object.ratings.order_by('-contest__end_time').select_related('contest') \
             .defer('contest__description')
+        if self.uses_ink():
+            visible_contests = Contest.get_visible_contests(self.request.user).values('pk')
+            ratings = ratings.filter(contest__in=visible_contests)
+            context['rating_history'] = ratings[:50]
+            context['profile_orgs'] = self.object.organizations.filter(is_unlisted=False)
+            context['profile_badges'] = self.object.badges.only('name', 'mini', 'full_size').order_by('name', 'id')
+            context['profile_is_own'] = self.request.user == self.object.user
+            context['data_download_available'] = bool(settings.DMOJ_USER_DATA_DOWNLOAD)
+            return context
 
+        context['ratings'] = ratings
         context['rating_data'] = mark_safe(json.dumps([{
             'label': rating.contest.name,
             'rating': rating.rating,
@@ -264,8 +276,9 @@ class UserUnban(UserBan):
         return HttpResponseRedirect(reverse('user_page', args=(user.user.username,)))
 
 
-class UserBlogPage(CustomUserMixin, PostListBase):
+class UserBlogPage(InkTemplateMixin, CustomUserMixin, PostListBase):
     template_name = 'user/blog.html'
+    ink_template_name = 'ink/community/blog-list.html'
 
     def get_queryset(self):
         queryset = BlogPost.objects.filter(authors=self.user, organization=None)
@@ -282,8 +295,9 @@ class UserBlogPage(CustomUserMixin, PostListBase):
         return queryset.order_by('-sticky', '-publish_on').prefetch_related('authors__user')
 
 
-class UserCommentPage(CustomUserMixin, DiggPaginatorMixin, ListView):
+class UserCommentPage(InkTemplateMixin, CustomUserMixin, DiggPaginatorMixin, ListView):
     template_name = 'user/comment.html'
+    ink_template_name = 'ink/community/user-comments.html'
     model = Comment
     paginate_by = 10
     context_object_name = 'comments'
@@ -330,6 +344,7 @@ class UserCommentPage(CustomUserMixin, DiggPaginatorMixin, ListView):
 
 class UserProblemsPage(UserPage):
     template_name = 'user/user-problems.html'
+    ink_template_name = 'ink/community/solved.html'
 
     def get_context_data(self, **kwargs):
         context = super(UserProblemsPage, self).get_context_data(**kwargs)
@@ -577,7 +592,39 @@ def generate_scratch_codes(request):
     return JsonResponse({'data': {'codes': profile.generate_scratch_codes()}})
 
 
-class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin, ListView):
+class InkUserRankingMixin(InkTemplateMixin):
+    ink_template_name = 'ink/community/members.html'
+
+    def rank_ink_users(self, context):
+        users = context['users']
+        field = self.order.lstrip('-')
+        descending = self.order.startswith('-')
+        first_number = (context['page_obj'].number - 1) * self.paginate_by + 1
+        rank = first_number
+        if users and first_number > 1:
+            queryset = self.get_queryset()
+            first = getattr(users[0], field)
+            if first is None:
+                rank = queryset.filter(**{field + '__isnull': False}).count() + 1 if descending else 1
+            else:
+                comparison = field + ('__gt' if descending else '__lt')
+                above = Q(**{comparison: first})
+                if not descending:
+                    above |= Q(**{field + '__isnull': True})
+                rank = queryset.filter(above).count() + 1
+
+        ranked = []
+        for index, user in enumerate(users):
+            if index and getattr(user, field) != getattr(users[index - 1], field):
+                rank = first_number + index
+            ranked.append((rank, user))
+        context['users'] = ranked
+        context['ink_sort_field'] = field
+        context['ink_sort_descending'] = descending
+
+
+class UserList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin,
+               ListView):
     model = Profile
     title = gettext_lazy('Leaderboard')
     context_object_name = 'users'
@@ -587,22 +634,38 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
     default_desc = all_sorts
     default_sort = '-rating'
 
+    def get(self, request, *args, **kwargs):
+        if self.uses_ink():
+            self.all_sorts = self.all_sorts - {'points'}
+        return super().get(request, *args, **kwargs)
+
+    def get_default_sort_order(self, request):
+        order = request.GET.get('order')
+        if self.uses_ink() and order in ('points', '-points'):
+            return order.replace('points', 'performance_points')
+        return super().get_default_sort_order(request)
+
     def get_queryset(self):
         return (Profile.objects.filter(is_unlisted=False).order_by(self.order, 'id')
                 .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
                 .prefetch_related(Prefetch('organizations',
-                                  queryset=Organization.objects.filter(is_unlisted=False).only('name', 'id', 'slug')))
+                                  queryset=Organization.objects.filter(is_unlisted=False).only(
+                                      'name', 'short_name', 'id', 'slug',
+                                  )))
                 .select_related('display_badge')
                 .only('display_rank', 'display_badge', 'user', 'points', 'rating', 'performance_points',
                       'problem_count', 'organizations', 'username_display_override'))
 
     def get_context_data(self, **kwargs):
         context = super(UserList, self).get_context_data(**kwargs)
-        context['users'] = ranker(
-            context['users'],
-            key=attrgetter('performance_points', 'problem_count'),
-            rank=self.paginate_by * (context['page_obj'].number - 1),
-        )
+        if self.uses_ink():
+            self.rank_ink_users(context)
+        else:
+            context['users'] = ranker(
+                context['users'],
+                key=attrgetter('performance_points', 'problem_count'),
+                rank=self.paginate_by * (context['page_obj'].number - 1),
+            )
         context['first_page_href'] = '.'
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
@@ -612,7 +675,8 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
 user_list_view = UserList.as_view()
 
 
-class ContribList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin, ListView):
+class ContribList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin,
+                  ListView):
     model = Profile
     title = gettext_lazy('Contributors')
     context_object_name = 'users'
@@ -626,18 +690,24 @@ class ContribList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMi
         return (Profile.objects.filter(is_unlisted=False).order_by(self.order, 'id')
                 .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
                 .prefetch_related(Prefetch('organizations',
-                                  queryset=Organization.objects.filter(is_unlisted=False).only('name', 'id', 'slug')))
+                                  queryset=Organization.objects.filter(is_unlisted=False).only(
+                                      'name', 'short_name', 'id', 'slug',
+                                  )))
                 .select_related('display_badge')
                 .only('display_rank', 'display_badge', 'user', 'organizations', 'rating', 'contribution_points',
                       'username_display_override'))
 
     def get_context_data(self, **kwargs):
         context = super(ContribList, self).get_context_data(**kwargs)
-        context['users'] = ranker(
-            context['users'],
-            key=attrgetter('contribution_points'),
-            rank=self.paginate_by * (context['page_obj'].number - 1),
-        )
+        if self.uses_ink():
+            self.rank_ink_users(context)
+            context['ink_contributors'] = True
+        else:
+            context['users'] = ranker(
+                context['users'],
+                key=attrgetter('contribution_points'),
+                rank=self.paginate_by * (context['page_obj'].number - 1),
+            )
         context['first_page_href'] = '.'
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
@@ -663,7 +733,7 @@ def user_ranking_redirect(request):
         username = request.GET['handle']
     except KeyError:
         raise Http404()
-    user = get_object_or_404(Profile, user__username=username)
+    user = get_object_or_404(Profile, user__username=username, is_unlisted=False)
     # Assume using MySQL. NULL is considered smaller than any non-NULL value.
     if user.rating is None:
         rank = Profile.objects.filter(is_unlisted=False, rating__isnull=False).count()
@@ -681,7 +751,7 @@ def user_contributor_redirect(request):
         username = request.GET['handle']
     except KeyError:
         raise Http404()
-    user = get_object_or_404(Profile, user__username=username)
+    user = get_object_or_404(Profile, user__username=username, is_unlisted=False)
     rank = Profile.objects.filter(is_unlisted=False, contribution_points__gt=user.contribution_points).count()
     rank += Profile.objects.filter(
         is_unlisted=False, contribution_points__exact=user.contribution_points, id__lt=user.id,

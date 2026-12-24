@@ -1,0 +1,5 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <div class="link-bar"><a href="{{ url('problem_data', problem.code) }}">{{ _('Back to test data') }}</a></div>
+    <pre class="tool-code" tabindex="0" aria-label="{{ _('Generated configuration') }}"><code>{{ raw_source }}</code></pre>
+{% endblock %}

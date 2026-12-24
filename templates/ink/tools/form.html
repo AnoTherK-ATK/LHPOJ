@@ -1,0 +1,61 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import fields with context %}
+{% block body %}
+    <div class="community-reading" data-ink-tool-form>
+        <nav class="link-bar" aria-label="{{ _('Actions') }}">
+            {% if object %}<a href="{{ object.get_absolute_url() }}">{{ _('Back') }}</a>{% endif %}
+            <a href="?ui=classic">{{ _('Classic form') }}</a>
+            {% if request.resolver_match.url_name == 'problem_edit_type_group' and request.user.is_staff %}
+                {% if perms.judge.change_problemgroup %}<a href="{{ url('admin:judge_problemgroup_changelist') }}">{{ _('Groups') }}</a>{% endif %}
+                {% if perms.judge.change_problemtype %}<a href="{{ url('admin:judge_problemtype_changelist') }}">{{ _('Types') }}</a>{% endif %}
+            {% endif %}
+            {% if request.resolver_match.url_name == 'problem_edit' and perms.judge.import_polygon_package %}
+                <a href="{{ url('problem_update_polygon', object.code) }}">{{ _('Update problem from Codeforces Polygon package') }}</a>
+            {% endif %}
+        </nav>
+        {% if request.resolver_match.url_name == 'blog_post_new' %}
+            <p><a href="/about/blog/">{{ _('Blog guidelines') }}</a></p>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" class="community-form">
+            {% csrf_token %}
+            {{ fields(form) }}
+            {% for label, formset, template_form in tool_formsets %}
+                <fieldset class="ink-panel tool-formset" data-tool-formset="{{ formset.prefix }}"
+                          data-max-forms="{{ formset.max_num }}">
+                    <legend>{{ label }}</legend>
+                    {{ formset.management_form }}
+                    {{ formset.non_form_errors() }}
+                    <div data-formset-rows>
+                        {% for row in formset %}
+                            <div class="tool-formset-row">{{ fields(row) }}</div>
+                        {% endfor %}
+                    </div>
+                    {% if template_form %}
+                        <template data-formset-template><div class="tool-formset-row">{{ fields(template_form) }}</div></template>
+                        <button type="button" data-add-form hidden>{{ _('Add row') }}</button>
+                    {% endif %}
+                </fieldset>
+            {% endfor %}
+            <button type="submit" class="primary">{{ _('Save') }}</button>
+        </form>
+        {% if delete and post %}
+            <details class="ink-panel community-section">
+                <summary>{{ _('Delete') }}</summary>
+                <p>{{ _('Are you sure you want to delete this blog post?') }} <strong>{{ post.title }}</strong></p>
+                <form method="post" action="{{ url('blog_post_delete', post.id, post.slug) }}">
+                    {% csrf_token %}
+                    <button type="submit">{{ _('Delete') }}</button>
+                </form>
+            </details>
+        {% endif %}
+        <template data-remote-field>
+            <div class="tool-remote" data-empty="{{ _('No results found') }}"
+                 data-failed="{{ _('Could not load search results.') }}">
+                <label>{{ _('Search') }} <input type="search" autocomplete="off"></label>
+                <button type="button" data-remote-search>{{ _('Search') }}</button>
+                <p role="status"></p>
+                <div class="link-bar" data-remote-results></div>
+            </div>
+        </template>
+    </div>
+{% endblock %}

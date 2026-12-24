@@ -20,7 +20,8 @@ from judge.models import Tag, TagData, TagGroup, TagProblem
 from judge.tasks import on_new_tag, on_new_tag_problem
 from judge.utils.diggpaginator import DiggPaginator
 from judge.utils.judge_api import APIError, OJAPI
-from judge.utils.views import SingleObjectFormView, TitleMixin, generic_message, paginate_query_context
+from judge.utils.views import InkTemplateMixin, SingleObjectFormView, TitleMixin, generic_message, \
+    paginate_query_context
 
 
 class TagAllowingMixin(object):
@@ -52,7 +53,8 @@ class TagProblemMixin(object):
             return self.no_such_problem()
 
 
-class TagProblemList(TitleMixin, ListView):
+class TagProblemList(InkTemplateMixin, TitleMixin, ListView):
+    ink_template_name = 'ink/community/tags.html'
     model = TagProblem
     title = gettext_lazy('Tag problem list')
     context_object_name = 'tagproblems'
@@ -228,7 +230,15 @@ class TagProblemAssign(LoginRequiredMixin, TagAllowingMixin, TagProblemMixin, Ti
         return HttpResponseRedirect(self.object.get_absolute_url())
 
 
-class TagProblemDetail(TagProblemMixin, TitleMixin, CommentedDetailView):
+class TagThreadMixin:
+    ink_comment_list = True
+
+    def get_ink_thread_urls(self):
+        return self.object.get_absolute_url(), reverse('tagproblem_comments', args=[self.object.code])
+
+
+class TagProblemDetail(TagThreadMixin, InkTemplateMixin, TagProblemMixin, TitleMixin, CommentedDetailView):
+    ink_template_name = 'ink/community/tag-detail.html'
     context_object_name = 'problem'
     template_name = 'tag/problem.html'
 
@@ -250,7 +260,11 @@ class TagProblemDetail(TagProblemMixin, TitleMixin, CommentedDetailView):
             .prefetch_related(Prefetch('tagdata_set', queryset=queryset))
 
 
-class TagProblemComments(TagProblemMixin, CommentedDetailView):
+class TagProblemComments(TagThreadMixin, InkTemplateMixin, TagProblemMixin, CommentedDetailView):
+    ink_template_name = 'ink/community/thread.html'
+
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and super().uses_ink()
     context_object_name = 'problem'
     template_name = 'tag/comments-tab.html'
     skip_comment_list = False

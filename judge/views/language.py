@@ -2,10 +2,11 @@ from django.utils.translation import gettext_lazy
 from django.views.generic import ListView
 
 from judge.models import Language
-from judge.utils.views import TitleMixin
+from judge.utils.views import InkTemplateMixin, TitleMixin
 
 
-class LanguageList(TitleMixin, ListView):
+class LanguageList(InkTemplateMixin, TitleMixin, ListView):
+    ink_template_name = 'ink/community/status/runtimes.html'
     model = Language
     context_object_name = 'languages'
     template_name = 'status/language-list.html'

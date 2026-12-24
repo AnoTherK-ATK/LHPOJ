@@ -1,0 +1,9 @@
+{% extends 'ink/tools/form.html' %}
+{% block body %}
+    <p class="community-reading" data-polygon-info
+       data-language-error="{{ _('Not valid Polygon package') }}">
+        {{ _('Review the language mapping before importing the package.') }}
+    </p>
+    <p class="community-reading" data-polygon-status role="status" hidden></p>
+    {{ super() }}
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/macros.html' import display_handle with context %}
+{% block title_row %}<h1>{{ title }}</h1>{% endblock %}
+{% block meta %}{% if tab != 'ranking' %}<meta name="referrer" content="no-referrer">{% endif %}{% endblock %}
+{% block body %}
+    {% include 'ink/contest/nav.html' %}
+    <div class="link-bar">
+        {% if not ranking_snapshot.own %}
+            <a class="button" href="{{ virtual_toggle_url }}">
+                {{ _('Hide virtual participations') if show_virtual else _('Show virtual participations') }}
+            </a>
+        {% endif %}
+        <a class="button" href="{{ ranking_csv_url }}" data-standings-csv>{{ _('Download as CSV') }}</a>
+    </div>
+    <section data-contest-standings data-refresh="{{ ranking_data_url }}" data-csv="{{ ranking_csv_url }}"
+             data-show-virtual="{{ '1' if show_virtual else '0' }}"
+             data-rank="{{ _('Rank') }}" data-handle="{{ _('Handle') }}" data-points="{{ _('Points') }}"
+             data-time="{{ _('Time') }}" data-tie-break="{{ _('Tie-breaker') }}" data-virtual="{{ _('Virtual') }}"
+             data-disqualified="{{ _('Disqualified') }}" data-pending="{{ _('Pending') }}"
+             data-organization="{{ _('Organization') }}" data-all="{{ _('All') }}"
+             data-freeze="{{ _('The scoreboard is frozen.') }}" data-empty="{{ _('No standings yet.') }}"
+             data-replay="{{ _('Replay') }}" data-back="{{ _('Return to standings') }}" data-load="{{ _('Loading replay…') }}"
+             data-replay-disabled="{{ _('Hide virtual participations to use replay.') }}"
+             data-ghost="{{ _('Show ghost participations') }}" data-seconds="{{ _('Replay time') }}"
+             data-play="{{ _('Play') }}" data-pause="{{ _('Pause') }}"
+             data-stale="{{ _('Unable to refresh the standings. Try again.') }}"
+             data-refresh-label="{{ _('Refresh') }}" data-replay-rejected="{{ _('Replay is unavailable.') }}"
+             data-role-admin="{{ _('Admin') }}" data-role-contributor="{{ _('Contributor') }}"
+             data-csv-label="{{ _('Download as CSV') }}" data-ghost-label="{{ _('Ghost') }}"
+             data-first-solve="{{ _('Solved first') }}" data-attempts="{{ _('Attempts') }}" data-penalty="{{ _('Penalty') }}" data-bonus="{{ _('Bonus') }}"
+             data-restore="{{ _('Restore participant') }}" data-disqualify="{{ _('Disqualify participant') }}"
+             data-confirm="{{ _('Confirm') }}">
+        <div data-rank-ssr>
+            {% if is_frozen %}<p class="notice" role="status">{{ _('The scoreboard is frozen.') }}
+                <time datetime="{{ contest.frozen_time.isoformat() }}">{{ contest.frozen_time|date('d/m/Y H:i T') }}</time></p>{% endif %}
+            {% if ranking_snapshot.own %}<p>{{ _('Your virtual participation') }}</p>{% endif %}
+            {% set rows = [ranking_snapshot.own_row] if ranking_snapshot.own_row is defined else (ranking_snapshot.participations or []) %}
+            <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Rankings') }}">
+                <table class="ranking-table">
+                    <thead><tr>
+                        <th scope="col">{{ _('Rank') }}</th><th scope="col">{{ _('Handle') }}</th>
+                        <th scope="col">{{ _('Points') }}</th>
+                        <th scope="col">{{ _('Time') }} ({{ 'min' if is_ICPC_format else 's' }})</th>
+                        <th scope="col">{{ _('Tie-breaker') }}</th>
+                        {% for problem in ranking_snapshot.problems %}<th scope="col">
+                            {% if problem.url %}<a href="{{ problem.url }}" title="{{ problem.name }}">{{ problem.label }}</a>
+                            {% else %}{{ problem.label }}{% endif %}
+                            <small>{{ problem.points|floatformat(-3) }}</small>
+                        </th>{% endfor %}
+                    </tr></thead>
+                    <tbody>{% for row in rows %}
+                        <tr data-standings-row="{{ row.user.username }}">
+                            <td class="number">{{ row.rank }}</td>
+                            <th scope="row"><a href="{{ row.user.url }}">{{ display_handle(row.user.display_name, row.user.css_class) }}</a>
+                                {% if row.user.organization and row.user.organization.short_name %}
+                                    <small class="ranking-organizations">
+                                        <a href="{{ row.user.organization.url }}">{{ row.user.organization.short_name }}</a>
+                                    </small>
+                                {% endif %}
+                                {% if row.is_disqualified %}<small>{{ _('Disqualified') }}</small>{% endif %}
+                                {% if row.virtual > 0 %}<small>{{ _('Virtual') }}</small>{% endif %}
+                                {% if ranking_snapshot.contest.can_edit and not row.ghost and ranking_snapshot.contest.disqualify_url %}
+                                    <details>
+                                        <summary>{{ _('Restore participant') if row.is_disqualified else _('Disqualify participant') }}</summary>
+                                        <form method="post" action="{{ ranking_snapshot.contest.disqualify_url }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="participation" value="{{ row.id }}">
+                                            <input type="hidden" name="disqualified" value="{{ '0' if row.is_disqualified else '1' }}">
+                                            <button type="submit">{{ _('Confirm') }} · {{ row.user.display_name }}</button>
+                                        </form>
+                                    </details>
+                                {% endif %}
+                            </th>
+                            <td class="number">{{ row.score|floatformat(-3) }}</td>
+                            <td class="number">{{ row.cumtime|floatformat(-3) }}</td>
+                            <td class="number">{{ row.tiebreaker|floatformat(-3) }}</td>
+                            {% for problem in ranking_snapshot.problems %}
+                                {% set entry = row.format_data.get(problem.id|string) %}
+                                <td class="number{% if entry and (entry.is_frozen or entry.pending) %} pending-cell{% endif %}">
+                                    {% if entry %}
+                                        {{ entry.points|floatformat(-3) }}
+                                        {% if entry.is_frozen or entry.pending %}<small>{{ _('Pending') }}{% if entry.pending %} ({{ entry.pending }}){% endif %}</small>{% endif %}
+                                        {% if entry.time is defined %}<small>{{ entry.time|floatformat(-2) }} s</small>{% endif %}
+                                        {% if entry.tries is defined %}<small>{{ _('Attempts') }} {{ entry.tries }}</small>{% endif %}
+                                        {% if entry.penalty is defined %}<small>{{ _('Penalty') }} {{ entry.penalty|floatformat(-3) }}</small>{% endif %}
+                                        {% if entry.bonus is defined %}<small>{{ _('Bonus') }} {{ entry.bonus|floatformat(-3) }}</small>{% endif %}
+                                    {% else %}—{% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% else %}<tr><td colspan="{{ ranking_snapshot.problems|length + 5 }}">{{ _('No standings yet.') }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </div>
+        <div data-rank-island></div>
+        <script type="application/json" data-rank-data>{{ ranking_json|safe }}</script>
+    </section>
+{% endblock %}

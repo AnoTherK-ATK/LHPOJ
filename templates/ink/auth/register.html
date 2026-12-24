@@ -1,0 +1,26 @@
+{% extends 'ink/auth/base.html' %}
+{% block js_media %}{% if form.captcha %}{{ recaptcha_init(LANGUAGE_CODE) }}{% endif %}{% endblock %}
+{% block body %}
+    {% if not oauth_only %}
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% if form.non_field_errors() %}<div class="form-errors" role="alert">{{ form.non_field_errors() }}</div>{% endif %}
+            {% for field in form.visible_fields() %}
+                {% if field.name == 'password1' %}
+                    <details><summary>{{ _('Password requirements') }}</summary>
+                        <ul>{% for validator in password_validators %}<li>{{ validator.get_help_text() }}</li>{% endfor %}</ul>
+                    </details>
+                {% endif %}
+                <div class="auth-field">
+                    {{ field.label_tag() }}
+                    {{ field }}
+                    {% if field.errors %}<div class="form-errors">{{ field.errors }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            {% for field in form.hidden_fields() %}{{ field }}{% endfor %}
+            <button type="submit" class="primary">{{ _('Register!') }}</button>
+        </form>
+    {% endif %}
+    {% include 'ink/auth/oauth.html' %}
+    {% if tos_url %}<p><a href="{{ tos_url }}">{{ _('Terms & Conditions') }}</a></p>{% endif %}
+{% endblock %}

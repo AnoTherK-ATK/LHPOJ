@@ -1,0 +1,58 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person, markdown_preview with context %}
+{% block body %}
+    <nav class="link-bar">
+        <a href="{{ url('ticket_list') }}">{{ _('Tickets') }}</a>
+        <span class="community-label">#{{ ticket.id }} · {{ _('Open') if ticket.is_open else _('Closed') }}</span>
+        {% if ticket.linked_item %}<a href="{{ ticket.linked_item.get_absolute_url() }}">{{ _('Associated object') }}</a>{% endif %}
+    </nav>
+    <div class="home-columns community-home">
+        <section class="community-section" aria-label="{{ _('Ticket conversation') }}">
+            <p class="form-note">{{ _('This message goes to the people handling the ticket.') }}</p>
+            <div data-ticket-messages>
+                {% for message in ticket_messages %}
+                    <article class="comment-card" id="message-{{ message.id }}">
+                        <div class="community-meta">
+                            {{ person(message.user) }}
+                            <time datetime="{{ message.time.isoformat() }}">{{ message.time|date('d/m/Y H:i T') }}</time>
+                        </div>
+                        {% if message.action == 'message' %}
+                            <div class="prose-ink comment-body" data-ink-math>{{ message.body|markdown('ticket', MATH_ENGINE)|reference }}</div>
+                        {% else %}
+                            <p>{{ _('Closed the ticket') if message.action == 'close' else _('Reopened the ticket') }}</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+            <form method="post" class="community-form">
+                {% csrf_token %}
+                <h2>{{ _('Reply') }}</h2>
+                {{ form.non_field_errors() }}
+                {{ markdown_preview(form.body, url('ticket_preview')) }}
+                <button class="primary" type="submit">{{ _('Post!') }}</button>
+            </form>
+        </section>
+        <aside class="ink-panel">
+            <h2>{{ _('Assignees') }}</h2>
+            <ul class="ink-link-list">
+                {% for assignee in assignees %}<li>{{ person(assignee) }}</li>
+                {% else %}<li>{{ _('No one is assigned.') }}</li>{% endfor %}
+            </ul>
+            <form method="post" action="{{ url('ticket_close' if ticket.is_open else 'ticket_open', ticket.id) }}">
+                {% csrf_token %}<input type="hidden" name="ink_ticket" value="1">
+                <button type="submit">{{ _('Close ticket') if ticket.is_open else _('Reopen ticket') }}</button>
+            </form>
+            {% if perms.judge.change_ticket or request.profile in assignees %}
+                <section class="community-section">
+                    <h2>{{ _('Assignee notes') }}</h2>
+                    {% if ticket.notes %}<p class="literal-notes">{{ ticket.notes }}</p>{% endif %}
+                    <a href="{{ url('ticket_notes', ticket.id) }}?ink=1">{{ _('Edit notes') }}</a>
+                </section>
+                <form method="post" class="link-bar" action="{{ url('ticket_norm' if ticket.is_contributive else 'ticket_good', ticket.id) }}">
+                    {% csrf_token %}<input type="hidden" name="ink_ticket" value="1">
+                    <button type="submit">{{ _('Undo vote') if ticket.is_contributive else _('Upvote') }}</button>
+                </form>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}
