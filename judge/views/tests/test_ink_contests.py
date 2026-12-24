@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from judge.contest_format import formats
-from judge.models import Contest, ContestProblem, ContestSubmission, Language, Submission
+from judge.models import Contest, ContestProblem, ContestSubmission, Language, Submission, SubmissionTestCase
 from judge.models.tests.util import create_contest, create_contest_participation, create_organization, create_problem, \
     create_user
 from judge.views.contests import build_contest_replay_data
@@ -260,6 +260,11 @@ class InkContestTest(TestCase):
                 )
                 Submission.objects.filter(pk=submission.pk).update(date=contest.start_time + timedelta(minutes=12))
                 ContestSubmission.objects.create(submission=submission, problem=task, participation=part, points=300)
+                if name == 'ioi16':
+                    SubmissionTestCase.objects.bulk_create([
+                        SubmissionTestCase(submission=submission, case=case, batch=batch, points=points, status='AC')
+                        for case, batch, points in ((1, 1, 100), (2, 1, 60), (3, 2, 150))
+                    ])
                 part.recompute_results()
                 board = reverse('contest_ranking', args=[contest.key])
                 data = self.client.get(board, {'data': 1}).json()
@@ -267,6 +272,7 @@ class InkContestTest(TestCase):
                 self.assertEqual(data['participations'][0]['cumtime'], part.cumtime)
                 self.assertEqual(data['participations'][0]['tiebreaker'], part.tiebreaker)
                 if name == 'ioi16':
+                    self.assertEqual(part.score, 210)
                     self.assertNotIn('replay_url', data['contest'])
                 else:
                     self.assertIn('replay_url', data['contest'])

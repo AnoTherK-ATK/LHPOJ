@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from reversion import revisions
 
-from judge.models import Badge, Comment, GeneralIssue, Judge, Notification, Rating, Ticket
+from judge.models import Badge, Comment, GeneralIssue, Judge, Language, Notification, Rating, Submission, Ticket
 from judge.models.tests.util import (
     create_blogpost, create_contest, create_contest_participation, create_organization, create_problem, create_solution,
     create_user,
@@ -207,7 +207,16 @@ class InkCommunityTest(TestCase):
         self.assertNotContains(public, 'Account settings')
         self.client.force_login(self.writer)
         self.assertContains(self.client.get(path), 'Account settings')
-        self.assertContains(self.client.get(reverse('user_problems', args=[self.writer.username])), 'Solved problems')
+        submissions = Submission.objects.bulk_create([
+            Submission(user=self.writer.profile, problem=self.problem, language=Language.get_python3(),
+                       status='D', points=points)
+            for points in (5, 5, 3)
+        ])
+        Submission.objects.filter(pk__in=[submission.pk for submission in submissions[:2]]).update(date=now)
+        solved = self.client.get(reverse('user_problems', args=[self.writer.username]))
+        self.assertContains(solved, 'Solved problems')
+        self.assertEqual([(row.sub_id, row.points) for row in solved.context_data['pp_breakdown']],
+                         [(submissions[1].pk, 5)])
 
     def test_ticket_notes_and_activity_require_the_right_roles(self):
         url = reverse('ticket', args=[self.ticket.pk])
