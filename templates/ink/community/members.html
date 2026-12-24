@@ -1,5 +1,6 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import person, page_links with context %}
+{% from 'ink/components/filters.html' import search_field %}
 {% block body %}
     <nav class="link-bar" aria-label="{{ _('Members') }}">
         <a href="{{ url('user_list') }}">{{ _('Leaderboard') }}</a>
@@ -8,7 +9,7 @@
     </nav>
     {% set find_url = url('user_contributor_redirect') if ink_contributors else url('user_ranking_redirect') %}
     <form action="{{ find_url }}" method="get" class="filter-panel community-filters">
-        <label>{{ _('Find a username') }}<input name="handle" type="search" required></label>
+        {{ search_field(_('Find a username'), 'handle', required=true) }}
         <button type="submit" class="primary">{{ _('Find') }}</button>
         {% if request.user.is_authenticated and not request.profile.is_unlisted %}
             <a class="button" href="{{ find_url }}?handle={{ request.user.username|urlencode }}">{{ _('Find my row') }}</a>

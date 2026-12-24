@@ -17,25 +17,45 @@ systemTheme.addEventListener('change', ({ matches }) => {
 
 htmx.config.selfRequestsOnly = true
 
-for (const emblem of document.querySelectorAll<HTMLImageElement>('[data-award-image]')) {
+for (const image of document.querySelectorAll<HTMLImageElement>('[data-ink-image]')) {
     const useFallback = () => {
-        const alternate = emblem.dataset.awardAlternate
+        const alternate = image.dataset.inkImageAlternate
         if (alternate) {
-            delete emblem.dataset.awardAlternate
-            emblem.src = alternate
+            delete image.dataset.inkImageAlternate
+            image.src = alternate
             return
         }
-        emblem.hidden = true
-        const initial = emblem.nextElementSibling
-        if (initial instanceof HTMLElement) initial.hidden = false
+        image.hidden = true
+        const initial = image.nextElementSibling
+        if (image.hasAttribute('data-ink-image-initial') && initial instanceof HTMLElement) initial.hidden = false
     }
-    emblem.addEventListener('error', useFallback)
-    if (emblem.complete && !emblem.naturalWidth) useFallback()
+    image.addEventListener('error', useFallback)
+    if (image.complete && !image.naturalWidth) useFallback()
+}
+
+const filterDropdowns = document.querySelectorAll<HTMLDetailsElement>('[data-filter-dropdown]')
+for (const dropdown of filterDropdowns) {
+    const count = dropdown.querySelector<HTMLElement>('[data-filter-count]')
+    if (!count) continue
+    dropdown.addEventListener('change', () => {
+        const selected = dropdown.querySelectorAll('input:checked').length
+        count.textContent = String(selected)
+        count.hidden = selected === 0
+    })
+}
+if (filterDropdowns.length) {
+    document.addEventListener('click', event => {
+        for (const dropdown of filterDropdowns) {
+            if (event.target instanceof Node && !dropdown.contains(event.target)) dropdown.open = false
+        }
+    })
 }
 
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && event.target instanceof HTMLElement) {
-        const disclosure = event.target.closest<HTMLDetailsElement>('.site-menu[open], .problem-submission-links[open]')
+        const disclosure = event.target.closest<HTMLDetailsElement>(
+            '.site-menu[open], .problem-submission-links[open], .filter-dropdown[open], .submission-rejudge[open]',
+        )
         if (disclosure) {
             disclosure.open = false
             disclosure.querySelector('summary')?.focus()
@@ -44,7 +64,7 @@ document.addEventListener('keydown', event => {
         }
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        const search = document.querySelector<HTMLInputElement>('#problem-search')
+        const search = document.querySelector<HTMLInputElement>('main .search-control input')
         if (search) {
             event.preventDefault()
             search.select()

@@ -1,7 +1,16 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/tools/form-fields.html' import fields with context %}
+{% block js_media %}
+    {% if request.resolver_match.url_name == 'problem_edit' %}
+        <script defer src="{{ static('plugins/js/ace.js') }}"></script>
+        <script defer src="{{ static('plugins/js/mode-markdown.js') }}"></script>
+        <script defer src="{{ static('plugins/js/theme-github.js') }}"></script>
+        <script defer src="{{ static('plugins/js/theme-twilight.js') }}"></script>
+    {% endif %}
+{% endblock %}
 {% block body %}
-    <div class="community-reading" data-ink-tool-form>
+    {% set problem_editor = request.resolver_match.url_name == 'problem_edit' %}
+    <div class="{% if problem_editor %}problem-editor{% else %}community-reading{% endif %}" data-ink-tool-form>
         <nav class="link-bar" aria-label="{{ _('Actions') }}">
             {% if object %}<a href="{{ object.get_absolute_url() }}">{{ _('Back') }}</a>{% endif %}
             <a href="?ui=classic">{{ _('Classic form') }}</a>
@@ -18,7 +27,11 @@
         {% endif %}
         <form method="post" enctype="multipart/form-data" class="community-form">
             {% csrf_token %}
-            {{ fields(form) }}
+            {% if problem_editor %}
+                <div class="ink-panel problem-editor-fields">{{ fields(form, identify=true) }}</div>
+            {% else %}
+                {{ fields(form) }}
+            {% endif %}
             {% for label, formset, template_form in tool_formsets %}
                 <fieldset class="ink-panel tool-formset" data-tool-formset="{{ formset.prefix }}"
                           data-max-forms="{{ formset.max_num }}">
@@ -27,11 +40,11 @@
                     {{ formset.non_form_errors() }}
                     <div data-formset-rows>
                         {% for row in formset %}
-                            <div class="tool-formset-row">{{ fields(row) }}</div>
+                            <div class="tool-formset-row">{{ fields(row, identify=problem_editor) }}</div>
                         {% endfor %}
                     </div>
                     {% if template_form %}
-                        <template data-formset-template><div class="tool-formset-row">{{ fields(template_form) }}</div></template>
+                        <template data-formset-template><div class="tool-formset-row">{{ fields(template_form, identify=problem_editor) }}</div></template>
                         <button type="button" data-add-form hidden>{{ _('Add row') }}</button>
                     {% endif %}
                 </fieldset>

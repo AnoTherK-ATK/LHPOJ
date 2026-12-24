@@ -16,16 +16,6 @@
             {% endif %}
         </div>
     </div>
-    <details id="search-preferences">
-        <summary>{{ _('Default search options') }}</summary>
-        <form method="post" action="{{ url('problem_list') }}{% if ink_preference_query %}?{{ ink_preference_query }}{% endif %}">
-            {% csrf_token %}
-            <input type="hidden" name="ink_preferences" value="1">
-            {% set scope = 'saved' %}
-            {% include 'ink/problem/options.html' %}
-            <button type="submit">{{ _('Save defaults') }}</button>
-        </form>
-    </details>
     {% if problems %}
         {% set columns = [('code', _('ID')), ('name', _('Problem')), ('group', _('Category'))] %}
         {% if show_types %}{% set columns = columns + [('type', _('Problem types'))] %}{% endif %}

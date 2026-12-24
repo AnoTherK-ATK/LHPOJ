@@ -1,5 +1,6 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/components/macros.html' import handle, verdict with context %}
+{% from 'ink/components/filters.html' import filter_dropdown %}
 {% block body %}
     <div class="link-bar">
         {% if request.resolver_match.kwargs.contest is defined %}
@@ -14,33 +15,35 @@
         <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
     </div>
     <form class="filter-panel submissions-filters" method="get" action="{{ ink_list_url }}">
-        <label>{{ _('Status') }}
-            <select name="status"{% if not is_in_low_power_mode %} multiple size="4"{% endif %}>
-                {% if is_in_low_power_mode %}<option value="">{{ _('All') }}</option>{% endif %}
-                {% for code, label in all_statuses %}
-                    <option value="{{ code }}"{% if code in selected_statuses %} selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        <label>{{ _('Language') }}
-            <select name="language"{% if not is_in_low_power_mode %} multiple size="4"{% endif %}>
-                {% if is_in_low_power_mode %}<option value="">{{ _('All') }}</option>{% endif %}
-                {% for code, label in all_languages %}
-                    <option value="{{ code }}"{% if code in selected_languages %} selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        {% if not is_in_low_power_mode %}
-            <label>{{ _('Organization') }}
-                <select name="organization">
-                    <option value="">{{ _('All') }}</option>
+        {% if is_in_low_power_mode %}
+            {% for name, label, options, selected in [
+                ('status', _('Status'), all_statuses, selected_statuses),
+                ('language', _('Language'), all_languages, selected_languages)] %}
+                <label class="filter-field">{{ label }}
+                    <select name="{{ name }}">
+                        <option value="">{{ _('All') }}</option>
+                        {% for value, text in options %}
+                            <option value="{{ value }}"{% if value in selected %} selected{% endif %}>{{ text }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            {% endfor %}
+        {% else %}
+            {{ filter_dropdown(_('Status'), 'status', all_statuses, selected_statuses) }}
+            {{ filter_dropdown(_('Language'), 'language', all_languages, selected_languages) }}
+            <label class="filter-field">
+                <select name="organization" aria-label="{{ _('Organization') }}">
+                    <option value="">{{ _('Organization') }}: {{ _('All') }}</option>
                     {% for id, label in all_organizations %}
                         <option value="{{ id }}"{% if id == selected_organization %} selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
             </label>
         {% endif %}
-        <div class="link-bar"><button class="primary" type="submit">{{ _('Filter') }}</button><a href="{{ ink_list_url }}">{{ _('Clear filters') }}</a></div>
+        <div class="filter-actions">
+            <button class="primary" type="submit">{{ _('Filter') }}</button>
+            <a class="button" href="{{ ink_list_url }}">{{ _('Clear filters') }}</a>
+        </div>
     </form>
     <div id="ink-submission-list" data-visible-submissions{% if page_obj.number == 1 %}
          data-new-results="{{ _('New submissions are available.') }}"{% endif %}>

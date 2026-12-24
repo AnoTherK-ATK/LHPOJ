@@ -28,20 +28,24 @@
             <div class="community-heading"><h2>{{ _('News and events') }}</h2><a href="{{ url('blog_modern_list') }}">{{ _('Blog') }}</a></div>
             {{ post_list(posts, post_comment_counts) }}
             {{ page_links(page_obj, url('blog_post_list'), url('home'), ink_query_suffix) }}
+        </section>
+        <aside class="community-aside">
             {% if comments %}
-                <section class="community-section recent-comments">
-                    <div class="community-heading"><h2>{{ _('Recent comments') }}</h2></div>
+                <section class="ink-panel recent-comments">
+                    <h2>{{ _('Recent comments') }}</h2>
                     <ul class="ink-link-list">
                     {% for comment in comments if comment.link and comment.link != 'invalid' %}
-                        <li>{{ person(comment.author) }} · <a href="{{ comment.get_ink_url() }}">{{ comment.page_title }}</a>
-                            <small>{{ comment.time|date('d/m H:i') }}</small>
+                        <li>
+                            <a class="recent-comment-title" href="{{ comment.get_ink_url() }}">{{ comment.page_title }}</a>
+                            <div class="recent-comment-meta">
+                                {{ person(comment.author) }}
+                                <time datetime="{{ comment.time.isoformat() }}">{{ comment.time|date('d/m H:i') }}</time>
+                            </div>
                         </li>
                     {% endfor %}
                     </ul>
                 </section>
             {% endif %}
-        </section>
-        <aside class="community-aside">
             {% if top_rated_users %}
                 <section class="ink-panel">
                     <div class="community-heading"><h2>{{ _('Top rated users') }}</h2><a href="{{ url('user_list') }}">{{ _('Leaderboard') }}</a></div>

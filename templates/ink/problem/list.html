@@ -1,4 +1,5 @@
 {% extends 'base_ink.html' %}
+{% from 'ink/components/filters.html' import search_field %}
 
 {% block body %}
     {% if perms.judge.add_problem or perms.judge.import_polygon_package %}
@@ -15,10 +16,7 @@
               data-ink-get hx-boost="true">
             <input type="hidden" name="order" value="{{ ink_order }}">
             <div class="filters">
-                <label>{{ _('Search problems') }}
-                    <input type="search" id="problem-search" name="search" value="{{ search_query or '' }}"
-                           placeholder="{{ _('Name or ID') }}">
-                </label>
+                {{ search_field(_('Search problems'), 'search', search_query or '', 'problem-search', _('Name or ID')) }}
                 <label>{{ _('Category') }}
                     <select name="category">
                         <option value="">{{ _('All') }}</option>

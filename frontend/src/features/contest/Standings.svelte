@@ -34,6 +34,7 @@
     let freezeAt = $derived(snapshot.contest.freeze_at ? Date.parse(snapshot.contest.freeze_at) : Number.NaN)
     let boundary = $derived(!snapshot.contest.can_edit && !snapshot.contest.is_frozen && clock >= freezeAt)
     let csv = $derived(organization ? csvUrl + '&org=' + encodeURIComponent(organization) : csvUrl)
+    let canModerate = $derived(current.contest.can_edit && !replay && current.contest.disqualify_url)
 
     function displayRole(cssClass: string) {
         const ranks = cssClass.split(/\s+/)
@@ -179,7 +180,13 @@
     <Replay {snapshot} {labels} onFrame={(frame) => replayFrame = frame} onClose={closeReplay} />
 {:else}
     <div class="link-bar standings-controls">
+        {#if labels.virtualToggle}
+            <a class="button" href={labels.virtualToggle}>{labels.virtualToggleLabel}</a>
+        {/if}
         <button type="button" onclick={() => refresh(true)} disabled={fetching}>{labels.refreshLabel}</button>
+        {#if !suppress && !boundary}
+            <a class="button" href={csv}>{labels.csvLabel}</a>
+        {/if}
         {#if canReplay}
             <button class="primary" type="button" onclick={openReplay}>{labels.replay}</button>
         {:else if snapshot.contest.replay_url && (showVirtual || snapshot.own)}
@@ -193,9 +200,6 @@
                 </select>
             </label>
         {/if}
-        {#if !suppress && !boundary}
-            <a class="button" href={csv}>{labels.csvLabel}</a>
-        {/if}
     </div>
 {/if}
 
@@ -208,7 +212,7 @@
     </p>
 {/if}
 {#if !suppress && !boundary}
-    <div class="ranking-scroll" tabindex="0" role="region" aria-label={labels.rank}>
+    <div class="ranking-scroll standings-scroll" tabindex="0" role="region" aria-label={labels.rank}>
         <table class="ranking-table">
             <thead><tr>
                 <th scope="col">{labels.rank}</th><th scope="col">{labels.handle}</th>
@@ -222,6 +226,7 @@
                         <small>{number(task.points)}</small>
                     </th>
                 {/each}
+                {#if canModerate}<th scope="col" class="standings-moderation"><span class="sr-only">{labels.actions}</span></th>{/if}
             </tr></thead>
             <tbody>
                 {#each shownRows as row (row.id)}
@@ -247,17 +252,6 @@
                             {/if}
                             {#if row.is_disqualified}<small>{labels.disqualified}</small>{/if}
                             {#if row.virtual > 0}<small>{labels.virtual}</small>{/if}
-                            {#if current.contest.can_edit && !replay && !row.ghost && current.contest.disqualify_url}
-                                <details>
-                                    <summary>{row.is_disqualified ? labels.restore : labels.disqualify}</summary>
-                                    <form action={current.contest.disqualify_url} method="post">
-                                        <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken}>
-                                        <input type="hidden" name="participation" value={row.id}>
-                                        <input type="hidden" name="disqualified" value={row.is_disqualified ? '0' : '1'}>
-                                        <button type="submit">{labels.confirm} · {row.user.display_name}</button>
-                                    </form>
-                                </details>
-                            {/if}
                         </th>
                         <td class="number">{number(row.score, current.contest.points_precision)}</td>
                         <td class="number">{number(row.cumtime)}</td>
@@ -281,9 +275,25 @@
                                 {:else}—{/if}
                             </td>
                         {/each}
+                        {#if canModerate}
+                            <td class="standings-moderation">
+                                {#if !row.ghost}
+                                    {const action = $derived(row.is_disqualified ? labels.restore : labels.disqualify)}
+                                    <details>
+                                        <summary class="button" title={action}><span aria-hidden="true">⋯</span><span class="sr-only">{action} · {row.user.display_name}</span></summary>
+                                        <form action={current.contest.disqualify_url} method="post">
+                                            <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken}>
+                                            <input type="hidden" name="participation" value={row.id}>
+                                            <input type="hidden" name="disqualified" value={row.is_disqualified ? '0' : '1'}>
+                                            <button type="submit">{action}</button>
+                                        </form>
+                                    </details>
+                                {/if}
+                            </td>
+                        {/if}
                     </tr>
                 {:else}
-                    <tr><td colspan={current.problems.length + 5}>{labels.empty}</td></tr>
+                    <tr><td colspan={current.problems.length + (canModerate ? 6 : 5)}>{labels.empty}</td></tr>
                 {/each}
             </tbody>
         </table>

@@ -1,5 +1,53 @@
 import { setupPolygon } from './polygon'
 
+interface MarkdownAce {
+    edit(element: HTMLElement, options: { mode: string; wrap: boolean; showPrintMargin: boolean }): {
+        setTheme(theme: string): void
+        setValue(value: string, cursor: number): void
+        getValue(): string
+        on(event: 'change', listener: () => void): void
+        destroy(): void
+        textInput: { getElement(): HTMLTextAreaElement }
+    }
+}
+
+function installMarkdownEditors(root: HTMLElement, signal: AbortSignal) {
+    const ace = (window as Window & { ace?: MarkdownAce }).ace
+    if (!ace) return
+    for (const textarea of root.querySelectorAll<HTMLTextAreaElement>('[data-community-preview] textarea')) {
+        if (textarea.disabled || textarea.readOnly) continue
+        const label = textarea.labels?.[0]
+        const host = document.createElement('div')
+        host.className = 'problem-ace-editor'
+        textarea.after(host)
+        const editor = ace.edit(host, { mode: 'ace/mode/markdown', wrap: true, showPrintMargin: false })
+        editor.setValue(textarea.value, -1)
+        const input = editor.textInput.getElement()
+        input.id = textarea.id + '-ace'
+        if (label) label.htmlFor = input.id
+        const required = textarea.required
+        textarea.required = false
+        textarea.hidden = true
+        editor.on('change', () => {
+            textarea.value = editor.getValue()
+            textarea.dispatchEvent(new Event('input', { bubbles: true }))
+        })
+        const theme = () => editor.setTheme(document.documentElement.classList.contains('dark')
+            ? 'ace/theme/twilight' : 'ace/theme/github')
+        theme()
+        const observer = new MutationObserver(theme)
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+        signal.addEventListener('abort', () => {
+            observer.disconnect()
+            editor.destroy()
+            host.remove()
+            textarea.hidden = false
+            textarea.required = required
+            if (label) label.htmlFor = textarea.id
+        }, { once: true })
+    }
+}
+
 function installFormset(fieldset: HTMLElement, signal: AbortSignal) {
     const prefix = fieldset.dataset.toolFormset
     const count = Array.from(fieldset.querySelectorAll<HTMLInputElement>('input[type=hidden]'))
@@ -96,6 +144,7 @@ function enhanceFields(section: ParentNode, signal: AbortSignal) {
 }
 
 export function setupTools(root: HTMLElement, signal: AbortSignal) {
+    if (root.classList.contains('problem-editor')) installMarkdownEditors(root, signal)
     enhanceFields(root, signal)
     root.querySelectorAll<HTMLElement>('[data-tool-formset]').forEach(fieldset => installFormset(fieldset, signal))
     if (root.querySelector('[data-tool-formset=statements]')) setupPolygon(root, signal)

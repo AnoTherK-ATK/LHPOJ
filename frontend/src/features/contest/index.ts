@@ -6,8 +6,7 @@ export function mountStandings(root: HTMLElement) {
     const payload = root.querySelector<HTMLScriptElement>('[data-rank-data]')
     const target = root.querySelector<HTMLElement>('[data-rank-island]')
     const fallback = root.querySelector<HTMLElement>('[data-rank-ssr]')
-    const csv = document.querySelector<HTMLAnchorElement>('[data-standings-csv]')
-    const csrf = document.querySelector<HTMLInputElement>('input[name="csrfmiddlewaretoken"]')
+    const csrf = root.querySelector<HTMLInputElement>('input[name="csrfmiddlewaretoken"]')
     if (!payload?.textContent || !target || !root.dataset.refresh || !root.dataset.csv) return
     const app = mount(Standings, {
         target,
@@ -20,7 +19,6 @@ export function mountStandings(root: HTMLElement) {
             csrfToken: csrf?.value ?? '',
             onReady() {
                 if (fallback) fallback.hidden = true
-                if (csv) csv.hidden = true
             },
         },
     })

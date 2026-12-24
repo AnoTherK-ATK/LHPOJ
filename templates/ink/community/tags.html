@@ -1,9 +1,10 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import page_links with context %}
+{% from 'ink/components/filters.html' import search_field %}
 {% block body %}
     {% include 'ink/community/status/nav.html' %}
     <form method="get" class="filter-panel community-filters">
-        <label>{{ _('Search problems') }}<input name="search" type="search" value="{{ search_query or '' }}"></label>
+        {{ search_field(_('Search problems'), 'search', search_query or '') }}
         <label>{{ _('Tag') }}<select name="tag_id">
             <option value="">{{ _('All') }}</option>
             {% for group in groups %}<optgroup label="{{ group.name }}">

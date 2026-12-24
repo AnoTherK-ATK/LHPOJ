@@ -1,5 +1,6 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import post_list, page_links with context %}
+{% from 'ink/components/filters.html' import search_field %}
 {% block title_row %}<h1>{{ _('Blog') if request.resolver_match.url_name == 'blog_post_list' else title }}</h1>{% endblock %}
 {% block body %}
     <nav class="link-bar" aria-label="{{ _('Blog') }}">
@@ -11,7 +12,7 @@
     </nav>
     {% if current_sort is defined %}
         <form class="filter-panel community-filters" action="{{ ink_blog_path }}" method="get">
-            <label>{{ _('Search posts') }}<input type="search" name="q" value="{{ current_search }}"></label>
+            {{ search_field(_('Search posts'), 'q', current_search) }}
             <label>{{ _('Blog tag') }}<select name="tag">
                 <option value="">{{ _('All') }}</option>
                 {% for tag in tags %}<option value="{{ tag.slug }}"{% if current_tag == tag.slug %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}

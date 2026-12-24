@@ -2,7 +2,7 @@
 {% block title_row %}<h1>{{ title }}</h1>{% endblock %}
 {% block body %}
     {% include 'ink/contest/nav.html' %}
-    <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Official Rankings') }}">
+    <div class="ranking-scroll standings-scroll" tabindex="0" role="region" aria-label="{{ _('Official Rankings') }}">
         {{ rendered_ranking_table|safe }}
     </div>
 {% endblock %}

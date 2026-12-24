@@ -1,4 +1,5 @@
 {% extends 'base_ink.html' %}
+{% from 'ink/components/filters.html' import search_field %}
 {% macro organizations_list(organizations) %}
     <ul class="ink-link-list">
         {% for org in organizations %}
@@ -19,9 +20,9 @@
     {% endif %}
     <section class="ink-panel"><h2>{{ _('All organizations') }}</h2>
         {% if perms.judge.edit_all_organization %}
-            <form method="get" action="{{ url('organization_list') }}" class="link-bar">
-                <label><input type="checkbox" name="show_all_orgs" value="1"{% if show_all_orgs %} checked{% endif %}>{{ _('Show all organizations') }}</label>
-                <label>{{ _('Search organization') }} <input type="search" name="search" value="{{ search_query or '' }}"></label>
+            <form method="get" action="{{ url('organization_list') }}" class="community-filters">
+                {{ search_field(_('Search organization'), 'search', search_query or '') }}
+                <label class="check"><input type="checkbox" name="show_all_orgs" value="1"{% if show_all_orgs %} checked{% endif %}>{{ _('Show all organizations') }}</label>
                 <button type="submit" class="primary">{{ _('Search') }}</button>
                 <a href="?show_all_orgs=0">{{ _('Clear filters') }}</a>
             </form>

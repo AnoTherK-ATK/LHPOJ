@@ -1,13 +1,27 @@
 {% extends 'base_ink.html' %}
-{% from 'ink/components/macros.html' import pagination with context %}
+{% from 'ink/components/filters.html' import search_field %}
 {% macro contest_rows(contests) %}
-    <ul class="ink-link-list contest-list">
+    <ul class="contest-list">
         {% for contest in contests %}
-            <li><a href="{{ url('contest_view', contest.key) }}">{{ contest.name }}</a>
-                {% if contest.is_private or contest.is_organization_private %}<span>{{ _('Private') }}</span>{% endif %}
-                <time datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
-                <time datetime="{{ contest.end_time.isoformat() }}">{{ contest.end_time|date('d/m/Y H:i T') }}</time>
-                {% for tag in contest.tags.all() %}<a href="{{ url('contest_tag', tag.name) }}">{{ tag.name }}</a>{% endfor %}
+            {% set image = contest.logo_override_image or contest.og_image %}
+            <li class="contest-list-item">
+                <a class="contest-list-heading" href="{{ url('contest_view', contest.key) }}" title="{{ contest.name }}">
+                    {% if image %}
+                        <img class="contest-list-image" data-ink-image src="{{ image }}" alt=""
+                             width="112" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer"
+                             {% if contest.og_image and image != contest.og_image %}data-ink-image-alternate="{{ contest.og_image }}"{% endif %}>
+                    {% endif %}
+                    <span>{{ contest.name }}</span>
+                </a>
+                <div class="contest-list-meta">
+                    <div class="contest-dates">
+                        <time datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
+                        <span aria-hidden="true">–</span>
+                        <time datetime="{{ contest.end_time.isoformat() }}">{{ contest.end_time|date('d/m/Y H:i T') }}</time>
+                    </div>
+                    {% if contest.is_private or contest.is_organization_private %}<span class="community-label">{{ _('Private') }}</span>{% endif %}
+                    {% for tag in contest.tags.all() %}<a class="community-label" href="{{ url('contest_tag', tag.name) }}">{{ tag.name }}</a>{% endfor %}
+                </div>
             </li>
         {% else %}<li>{{ _('No contests') }}</li>{% endfor %}
     </ul>
@@ -28,9 +42,8 @@
     <section class="ink-panel"><h2>{{ _('Upcoming contests') }}</h2>{{ contest_rows(future_contests) }}</section>
     <section class="ink-panel" id="past-contests">
         <h2>{{ _('Past contests') }}</h2>
-        <form method="get" class="link-bar" action="{{ ink_list_url }}#past-contests">
-            <label for="contest-search">{{ _('Search contests') }}</label>
-            <input name="search" id="contest-search" type="search" value="{{ search_query or '' }}">
+        <form method="get" class="community-filters" action="{{ ink_list_url }}#past-contests">
+            {{ search_field(_('Search contests'), 'search', search_query or '', 'contest-search', _('Name or ID')) }}
             {% if request.resolver_match.url_name == 'contest_list' %}
                 <label>{{ _('Private contests') }}
                     <select name="hide_private_contests">

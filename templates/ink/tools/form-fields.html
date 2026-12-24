@@ -1,14 +1,20 @@
 {% from 'ink/community/components.html' import markdown_preview with context %}
 
-{% macro fields(form) %}
+{% macro fields(form, identify=false) %}
     {{ form.non_field_errors() }}
     {% for field in form.hidden_fields() %}
         {{ field }}{{ field.errors }}
     {% endfor %}
     {% for field in form.visible_fields() %}
-        <div class="tool-field">
+        <div class="tool-field"{% if identify %} data-field-name="{{ field.name }}"{% endif %}>
             {% set preview = field.field.widget.attrs.get('data-markdownfy-url') %}
-            {% if preview %}
+            {% if field.widget_type == 'checkbox' %}
+                <div class="tool-checkbox">
+                    {{ field }}
+                    {{ field.label_tag() }}
+                </div>
+                {{ field.errors }}
+            {% elif preview %}
                 {{ markdown_preview(field, preview) }}
             {% else %}
                 {{ field.label_tag() }}
