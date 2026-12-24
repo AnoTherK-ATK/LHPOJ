@@ -207,11 +207,12 @@ class InkCommunityTest(TestCase):
         self.assertNotContains(public, 'Account settings')
         self.client.force_login(self.writer)
         self.assertContains(self.client.get(path), 'Account settings')
-        submissions = Submission.objects.bulk_create([
-            Submission(user=self.writer.profile, problem=self.problem, language=Language.get_python3(),
-                       status='D', points=points)
+        language = Language.get_python3()
+        submissions = [
+            Submission.objects.create(user=self.writer.profile, problem=self.problem, language=language,
+                                      status='D', points=points)
             for points in (5, 5, 3)
-        ])
+        ]
         Submission.objects.filter(pk__in=[submission.pk for submission in submissions[:2]]).update(date=now)
         solved = self.client.get(reverse('user_problems', args=[self.writer.username]))
         self.assertContains(solved, 'Solved problems')
