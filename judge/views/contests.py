@@ -50,10 +50,10 @@ from judge.tasks import on_new_contest, prepare_contest_data, rescore_problem, r
 from judge.utils.celery import redirect_to_task_status, task_status_by_id, task_status_url_by_id
 from judge.utils.cms import parse_csv_ranking
 from judge.utils.infinite_paginator import InfinitePaginationMixin
+from judge.utils.ink_tools import InkToolFormMixin
 from judge.utils.opengraph import generate_opengraph
 from judge.utils.problems import _get_result_data, user_attempted_ids, user_completed_ids
 from judge.utils.stats import get_bar_chart, get_pie_chart, get_stacked_bar_chart
-from judge.utils.ink_tools import InkToolFormMixin
 from judge.utils.views import InkTemplateMixin, SingleObjectFormView, TitleMixin, \
     add_file_response, generic_message, ink_enabled, paginate_query_context
 

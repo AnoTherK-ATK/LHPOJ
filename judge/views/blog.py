@@ -23,10 +23,10 @@ from judge.models import (BlogPost, BlogPostTag, BlogVote, Comment, Contest, Lan
 from judge.tasks.webhook import on_new_blogpost
 from judge.utils.cachedict import CacheDict
 from judge.utils.diggpaginator import DiggPaginator
+from judge.utils.ink_tools import InkToolFormMixin
 from judge.utils.opengraph import generate_opengraph
 from judge.utils.tickets import filter_visible_tickets
 from judge.utils.unicode import remove_accents
-from judge.utils.ink_tools import InkToolFormMixin
 from judge.utils.views import InkTemplateMixin, TitleMixin, generic_message
 
 
