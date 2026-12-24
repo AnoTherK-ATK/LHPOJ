@@ -54,6 +54,9 @@ class InkCommunityTest(TestCase):
             patcher = patch(target, return_value=value)
             patcher.start()
             self.addCleanup(patcher.stop)
+        comment_delivery = patch('judge.signals.on_new_comment.delay')
+        self.enqueue_comment = comment_delivery.start()
+        self.addCleanup(comment_delivery.stop)
 
     def test_home_blog_and_direct_fragments_share_visibility(self):
         for path in (reverse('home'), reverse('blog_modern_list'), reverse('blog_post_list')):
@@ -81,6 +84,7 @@ class InkCommunityTest(TestCase):
         self.assertTrue(draft.context_data['comment_form'].errors)
         response = self.client.post(self.post.get_absolute_url(), {'body': 'An answer in **public**.'})
         comment = Comment.objects.get(page=f'b:{self.post.pk}')
+        self.enqueue_comment.assert_called_once_with(comment.pk)
         self.assertEqual(response['Location'], comment.get_ink_url())
         fragment = reverse('blog_post_comments', args=[self.post.pk, self.post.slug]) + '?ink=1'
         self.assertContains(self.client.get(fragment), '<strong>public</strong>')
