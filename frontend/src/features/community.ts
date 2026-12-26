@@ -122,7 +122,7 @@ export function setupCommunity() {
                 method: 'POST',
                 credentials: 'same-origin',
                 signal: lifetime.signal,
-                body: new URLSearchParams({ content: field.value, csrfmiddlewaretoken: csrf.value }),
+                body: new URLSearchParams({ content: field.value, csrfmiddlewaretoken: csrf.value, ink: '1' }),
             })
             if (!response.ok || response.redirected || !pane.isConnected) throw new Error('preview unavailable')
             const rendered = new DOMParser().parseFromString(await response.text(), 'text/html')

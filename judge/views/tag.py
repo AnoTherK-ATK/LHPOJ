@@ -140,9 +140,10 @@ class TagFindProblem(View):
             return HttpResponseRedirect('%s?problem_url=%s' % (reverse('tagproblem_create'), problem_url))
 
 
-class TagProblemCreate(LoginRequiredMixin, TagAllowingMixin, TitleMixin, FormView):
+class TagProblemCreate(LoginRequiredMixin, TagAllowingMixin, InkTemplateMixin, TitleMixin, FormView):
     title = gettext_lazy('Create new tag problem')
     template_name = 'tag/create.html'
+    ink_template_name = 'ink/community/tag-create.html'
     form_class = TagProblemCreateForm
 
     def get_form_kwargs(self):
@@ -191,8 +192,10 @@ class TagProblemCreate(LoginRequiredMixin, TagAllowingMixin, TitleMixin, FormVie
             return self.form_invalid(form)
 
 
-class TagProblemAssign(LoginRequiredMixin, TagAllowingMixin, TagProblemMixin, TitleMixin, SingleObjectFormView):
+class TagProblemAssign(LoginRequiredMixin, TagAllowingMixin, InkTemplateMixin, TagProblemMixin, TitleMixin,
+                       SingleObjectFormView):
     template_name = 'tag/assign.html'
+    ink_template_name = 'ink/community/tag-assign.html'
     form_class = TagProblemAssignForm
 
     def get_content_title(self):

@@ -21,7 +21,7 @@
                 <li id="comment-{{ node.id }}">
                     <article class="comment-card">
                         <header class="community-meta">
-                            {{ person(node.author) }}
+                            {{ person(node.author, avatar_size=32) }}
                             <time datetime="{{ node.time.isoformat() }}">{{ node.time|date('d/m/Y H:i T') }}</time>
                             <a href="{{ node.get_ink_url(ink_comment_url) }}" aria-label="{{ _('Link to comment') }}">#</a>
                             {% if node.revisions > 1 %}
@@ -64,7 +64,7 @@
                             </details>
                         {% endif %}
                     </article>
-                    {% if children %}<ol>{{ loop(children) }}</ol>{% endif %}
+                    {% if children %}<ol class="comment-replies">{{ loop(children) }}</ol>{% endif %}
                 </li>
             {% endfor %}
         </ol>

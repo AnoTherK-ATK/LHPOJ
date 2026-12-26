@@ -10,8 +10,8 @@
     <div class="result-bar">
         <h2 id="result-summary" tabindex="-1">{{ _('Page') }} {{ page_obj.number }} · {{ problems|length }} {{ _('problems on this page') }}</h2>
         <div class="result-actions">
-            <a class="button" href="{{ url('problem_random') }}{% if ink_random_query %}?{{ ink_random_query }}{% endif %}">{{ _('Random') }}</a>
-            {% if request.user.is_superuser %}
+            {% if not organization %}<a class="button" href="{{ url('problem_random') }}{% if ink_random_query %}?{{ ink_random_query }}{% endif %}">{{ _('Random') }}</a>{% endif %}
+            {% if request.user.is_superuser and not organization %}
                 <a class="button" href="{{ url('admin:judge_problem_changelist') }}">{{ _('Admin') }}</a>
             {% endif %}
         </div>
@@ -65,7 +65,7 @@
         </table>
         {{ pagination(page_obj, page_prefix, first_page_href) }}
     {% else %}
-        <p class="notice">{{ _('No matching problems.') }} <a href="{{ url('problem_list') }}?search=">{{ _('Clear filters') }}</a></p>
+        <p class="notice">{{ _('No matching problems.') }} <a href="{{ ink_list_url }}?search=">{{ _('Clear filters') }}</a></p>
     {% endif %}
     {% if hot_problems %}
         <aside class="hot-problems">

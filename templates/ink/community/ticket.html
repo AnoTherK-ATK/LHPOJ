@@ -13,11 +13,11 @@
                 {% for message in ticket_messages %}
                     <article class="comment-card" id="message-{{ message.id }}">
                         <div class="community-meta">
-                            {{ person(message.user) }}
+                            {{ person(message.user, avatar_size=32 if message.action == 'message' else 24) }}
                             <time datetime="{{ message.time.isoformat() }}">{{ message.time|date('d/m/Y H:i T') }}</time>
                         </div>
                         {% if message.action == 'message' %}
-                            <div class="prose-ink comment-body" data-ink-math>{{ message.body|markdown('ticket', MATH_ENGINE)|reference }}</div>
+                            <div class="prose-ink comment-body" data-ink-math>{{ message.body|markdown('ticket', MATH_ENGINE)|reference(ink=true) }}</div>
                         {% else %}
                             <p>{{ _('Closed the ticket') if message.action == 'close' else _('Reopened the ticket') }}</p>
                         {% endif %}
@@ -27,6 +27,7 @@
             <form method="post" class="community-form">
                 {% csrf_token %}
                 <h2>{{ _('Reply') }}</h2>
+                <div class="community-meta">{{ person(request.profile, avatar_size=32) }}</div>
                 {{ form.non_field_errors() }}
                 {{ markdown_preview(form.body, url('ticket_preview')) }}
                 <button class="primary" type="submit">{{ _('Post!') }}</button>

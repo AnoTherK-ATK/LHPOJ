@@ -97,7 +97,7 @@
                     <article>
                         <h3>{{ announcement.title }}</h3>
                         <time datetime="{{ announcement.date.isoformat() }}">{{ announcement.date|date('d/m/Y H:i T') }}</time>
-                        {{ announcement.description|markdown('announcement', MATH_ENGINE)|reference }}
+                        {{ announcement.description|markdown('announcement', MATH_ENGINE)|reference(ink=true) }}
                     </article>
                 {% endfor %}
                 {% if can_announce %}<a href="{{ url('contest_announce', contest.key) }}">{{ _('Add an announcement') }}</a>{% endif %}
@@ -108,12 +108,12 @@
                 {% for clarification in clarifications if can_view_all_problems or clarification.problem.is_public %}
                     <article>
                         <h3><a href="{{ url('problem_detail', clarification.problem.code) }}">{{ clarification.problem.name }}</a></h3>
-                        {{ clarification.description|markdown('problem', MATH_ENGINE)|reference }}
+                        {{ clarification.description|markdown('problem', MATH_ENGINE)|reference(ink=true) }}
                     </article>
                 {% endfor %}
             </section>
         {% endif %}
     {% endif %}
-    <article class="prose-ink" data-ink-math>{{ contest.description|markdown('contest', MATH_ENGINE)|reference }}</article>
+    <article class="prose-ink" data-ink-math>{{ contest.description|markdown('contest', MATH_ENGINE)|reference(ink=true) }}</article>
     {% if not comment_lock %}<a id="comments" href="{{ url('contest_view', contest.key) }}?discussion=1#comments">{{ _('Comments') }}</a>{% endif %}
 {% endblock %}

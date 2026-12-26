@@ -1,6 +1,8 @@
+{% from 'ink/community/components.html' import person with context %}
 {% set subject = user if user is defined and user.user is defined else profile %}
 <nav class="link-bar" aria-label="{{ _('Profile') }}">
-    <a href="{{ url('user_page', subject.user.username) }}"{% if request.resolver_match.url_name == 'user_page' %} aria-current="page"{% endif %}>{{ _('Profile') }}</a>
+    {% if show_profile_identity|default(true) %}{{ person(subject, avatar_size=32) }}
+    {% else %}<a href="{{ url('user_page', subject.user.username) }}" aria-current="page">{{ _('Profile') }}</a>{% endif %}
     <a href="{{ url('user_problems', subject.user.username) }}">{{ _('Solved problems') }}</a>
     <a href="{{ url('all_user_submissions', subject.user.username) }}">{{ _('Submissions') }}</a>
     <a href="{{ url('user_blog', subject.user.username) }}">{{ _('Blog posts') }}</a>

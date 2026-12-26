@@ -19,6 +19,7 @@ T3_VIEWS = (
     'contest_list', 'contest_calendar', 'contest_view', 'contest_all_problems', 'contest_register', 'contest_join',
     'contest_ranking', 'contest_public_ranking', 'contest_official_ranking', 'contest_list_organization',
     'contest_all_submissions', 'contest_all_user_submissions', 'contest_user_submissions', 'organization_list',
+    'contest_stats',
 )
 OFFICIAL_CSV = 'Username,User,A,A time,Global,Penalty\nfinal_fixture,Final fixture,300,30,300,0\n'
 
@@ -109,6 +110,24 @@ class InkContestTest(TestCase):
         self.assertFalse(released['contest']['is_frozen'])
         self.assertEqual([row['rank'] for row in released['participations']], [1, 2])
         self.assertEqual([row['score'] for row in released['participations']], [300, 150])
+
+    def test_contest_statistics_require_editor_and_show_data_and_empty_state(self):
+        stats = reverse('contest_stats', args=[self.contest.key])
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(stats).status_code, 404)
+        self.client.force_login(self.editor)
+        self.assertContains(self.client.get(stats), 'No submissions yet.')
+        language = Language.get_python3()
+        for result in ('AC', 'WA'):
+            submission = Submission.objects.create(problem=self.first_problem.problem, user=self.student.profile,
+                                                   language=language, status='D', result=result,
+                                                   contest_object=self.contest)
+            ContestSubmission.objects.create(submission=submission, problem=self.first_problem,
+                                             participation=self.student_row, points=0)
+        page = self.client.get(stats)
+        self.assertContains(page, 'Problem Status Distribution')
+        self.assertEqual(page.context_data['language_statistics'], [(language.name, 2, 50)])
+        self.assertContains(page, '50.0%')
 
     def test_public_code_and_official_ranking_authorize_before_returning_data(self):
         public = reverse('contest_public_ranking', args=[self.contest.key])

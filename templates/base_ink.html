@@ -1,5 +1,5 @@
 <!doctype html>
-{% from 'ink/components/macros.html' import handle with context %}
+{% from 'ink/components/macros.html' import avatar, handle with context %}
 <html lang="{{ LANGUAGE_CODE }}" data-theme="{{ SITE_THEME_NAME }}" hx-history="false"{% if LHPOJ_INK_RATING_EFFECTS %} data-rating-effects{% endif %}>
 <head>
     <meta charset="utf-8">
@@ -56,7 +56,10 @@
                 {% block user_menu %}
                 <details class="site-menu">
                     <summary{% if request.user.is_authenticated %} aria-label="{{ _('Menu for %(username)s', username=request.user.username) }}"{% endif %}>
-                        {{ handle(request.user.username, request.profile.rating, request.profile.display_rank) if request.user.is_authenticated else _('Menu') }}
+                        {% if request.user.is_authenticated %}
+                            {{ avatar(request.profile, 24, eager=true) }}
+                            {{ handle(request.user.username, request.profile.rating, request.profile.display_rank) }}
+                        {% else %}{{ _('Menu') }}{% endif %}
                     </summary>
                     <div class="menu-panel">
                         {% if request.user.is_authenticated %}

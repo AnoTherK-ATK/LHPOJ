@@ -1,0 +1,51 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person with context %}
+{% macro request_row(entry) %}
+    <div class="community-meta">
+        {{ person(entry.user, avatar_size=32) }}
+        <time datetime="{{ entry.time.isoformat() }}">{{ entry.time|date('d/m/Y H:i T') }}</time>
+        <a href="{{ url('request_organization_detail', object.slug, entry.pk) }}">{{ _('Join request detail') }}</a>
+    </div>
+    {% if entry.reason %}<p class="literal-notes">{{ entry.reason }}</p>{% endif %}
+{% endmacro %}
+{% block body %}
+    <nav class="link-bar" aria-label="{{ _('View requests') }}">
+        <a href="{{ object.get_absolute_url() }}">{{ object.name }}</a>
+        {% for name, link, label in [
+            ('pending', 'organization_requests_pending', _('Pending')),
+            ('log', 'organization_requests_log', _('Log')),
+            ('approved', 'organization_requests_approved', _('Approved')),
+            ('rejected', 'organization_requests_rejected', _('Rejected')),
+        ] %}
+            <a href="{{ url(link, object.slug) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    {% if tab == 'pending' %}
+        <form method="post" class="community-form community-reading">
+            {% csrf_token %}
+            {{ formset.management_form }}{{ formset.non_form_errors() }}
+            {% for item in formset %}
+                <div class="ink-panel">
+                    {{ request_row(item.instance) }}
+                    {{ item.non_field_errors() }}
+                    {% for field in item.hidden_fields() %}{{ field }}{{ field.errors }}{% endfor %}
+                    <div class="community-filters">
+                        <label for="{{ item.state.id_for_label }}">{{ item.state.label }}{{ item.state }}</label>
+                        <label class="check">{{ item.DELETE }}{{ item.DELETE.label }}</label>
+                    </div>
+                    {{ item.state.errors }}{{ item.DELETE.errors }}
+                </div>
+            {% else %}<p class="notice">{{ _('No pending requests.') }}</p>{% endfor %}
+            {% if formset.forms %}<button class="primary" type="submit">{{ _('Save') }}</button>{% endif %}
+        </form>
+    {% else %}
+        <div class="community-reading">
+            {% for entry in requests %}
+                <article class="ink-panel">
+                    <span class="community-label">{{ entry.get_state_display() }}</span>
+                    {{ request_row(entry) }}
+                </article>
+            {% else %}<p class="notice">{{ _('No requests.') }}</p>{% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

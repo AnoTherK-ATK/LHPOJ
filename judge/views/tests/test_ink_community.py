@@ -1,15 +1,17 @@
 from contextlib import nullcontext
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from django.contrib.flatpages.models import FlatPage
 from django.contrib.sites.models import Site
+from django.core import mail
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from reversion import revisions
 
 from judge.models import Badge, Comment, CommentLock, GeneralIssue, Judge, Language, NavigationBar, Notification, \
-    Rating, Submission, Ticket
+    OrganizationRequest, Rating, Submission, Tag, TagGroup, TagProblem, Ticket
 from judge.models.tests.util import (
     create_blogpost, create_contest, create_contest_participation, create_organization, create_problem, create_solution,
     create_user,
@@ -78,6 +80,72 @@ class InkCommunityTest(TestCase):
         self.assertContains(self.client.get(self.draft.get_absolute_url()), 'Unpublished post')
         self.assertContains(self.client.get(reverse('user_blog', args=[self.writer.username])), self.draft.title)
 
+    def test_organization_pages_keep_their_scope_and_membership_controls(self):
+        self.org.admins.add(self.writer.profile)
+        private_problem = create_problem('ink_private_org_problem', name='Organization-only fixture', is_public=True,
+                                         organization=self.org, is_organization_private=True)
+        submission = Submission.objects.create(problem=private_problem, user=self.writer.profile,
+                                               language=Language.get_python3(), status='D', result='AC')
+        home = reverse('organization_home', args=[self.org.slug])
+        members = reverse('organization_users', args=[self.org.slug])
+        problems = reverse('problem_list_organization', args=[self.org.slug])
+        submissions = reverse('submission_list_organization', args=[self.org.slug])
+
+        self.assertNotContains(self.client.get(home), self.org_post.title)
+        self.assertNotContains(self.client.get(problems), private_problem.name)
+        self.assertNotContains(self.client.get(submissions), f'/submission/{submission.pk}')
+        self.client.force_login(self.writer)
+        self.assertContains(self.client.get(home), self.org_post.title)
+        self.assertContains(self.client.get(members), 'class="problem-table members-table"')
+        problem_page = self.client.get(problems, {'search': 'Organization-only'})
+        self.assertContains(problem_page, private_problem.name)
+        self.assertContains(problem_page, f'action="{problems}"')
+        self.assertContains(problem_page, f'href="{problems}?search=#result-summary"')
+        self.assertContains(self.client.get(submissions, {'status': 'AC'}), f'/submission/{submission.pk}')
+
+    def test_organization_join_form_and_request_approval_are_scoped(self):
+        self.org.admins.add(self.writer.profile)
+        self.org.is_open = False
+        self.org.save(update_fields=['is_open'])
+        request_url = reverse('request_organization', args=[self.org.slug])
+        pending = reverse('organization_requests_pending', args=[self.org.slug])
+        home = reverse('organization_home', args=[self.org.slug])
+        self.client.force_login(self.reader)
+        self.assertContains(self.client.get(request_url), 'name="reason"')
+        response = self.client.post(request_url, {'reason': 'Membership fixture'})
+        entry = OrganizationRequest.objects.get(user=self.reader.profile, organization=self.org)
+        target = reverse('request_organization_detail', args=[self.org.slug, entry.pk])
+        self.assertRedirects(response, target)
+        self.assertContains(self.client.get(home), target)
+        self.assertContains(self.client.get(target), 'Membership fixture')
+        self.assertEqual(self.client.get(pending).status_code, 403)
+        self.client.force_login(self.assignee)
+        self.assertEqual(self.client.get(target).status_code, 403)
+        self.client.force_login(self.writer)
+        self.assertContains(self.client.get(pending), 'name="form-0-state"')
+        self.assertRedirects(self.client.post(pending, {
+            'form-TOTAL_FORMS': '1', 'form-INITIAL_FORMS': '1', 'form-0-id': entry.pk, 'form-0-state': 'A',
+        }), pending)
+        approved = reverse('organization_requests_approved', args=[self.org.slug])
+        self.assertContains(self.client.get(approved), 'Membership fixture')
+        self.assertIn(self.reader.profile, self.org)
+
+    def test_tag_assignment_shows_bound_values_and_requires_permission(self):
+        editor = create_user('ink_tag_editor', user_permissions=('add_tagproblem',))
+        group = TagGroup.objects.create(code='ink-group', name='Algorithms')
+        tag = Tag.objects.create(group=group, code='ink-tag', name='Implementation')
+        tagged = TagProblem.objects.create(code='ink_tag_fixture', name='Tag fixture', link='https://example.test/task')
+        assign = reverse('tagproblem_assign', args=[tagged.code])
+        self.assertEqual(self.client.get(assign).status_code, 302)
+        self.client.force_login(editor)
+        self.assertContains(self.client.get(reverse('tagproblem_create')), 'name="problem_url"')
+        self.assertContains(self.client.get(assign), 'name="tags" value="ink-tag"')
+        invalid = self.client.post(assign, {'tags': [tag.code, 'invalid']})
+        self.assertContains(invalid, 'value="ink-tag" checked')
+        with patch('judge.views.tag.on_new_tag.delay'):
+            self.assertRedirects(self.client.post(assign, {'tags': [tag.code]}), tagged.get_absolute_url())
+        self.assertIn(tag, tagged.tag.all())
+
     def test_public_comment_post_and_history_preserve_host_scope(self):
         self.client.force_login(self.reader)
         draft = self.client.post(self.post.get_absolute_url(), {'body': ''})
@@ -88,7 +156,9 @@ class InkCommunityTest(TestCase):
         self.enqueue_comment.assert_called_once_with(comment.pk)
         self.assertEqual(response['Location'], comment.get_ink_url())
         fragment = reverse('blog_post_comments', args=[self.post.pk, self.post.slug]) + '?ink=1'
-        self.assertContains(self.client.get(fragment), '<strong>public</strong>')
+        page = self.client.get(fragment)
+        self.assertContains(page, '<strong>public</strong>')
+        self.assertContains(page, 'class="ink-avatar ink-avatar-32"')
         history = reverse('comment_revision_ajax', args=[comment.pk]) + '?ink=1'
         self.assertContains(self.client.get(history), '<strong>public</strong>')
         self.client.force_login(self.writer)
@@ -306,6 +376,41 @@ class InkCommunityTest(TestCase):
         self.assertEqual(self.ticket.notes, 'Updated private notes')
         self.client.force_login(self.reader)
         self.assertNotContains(self.client.get(url), 'Updated private notes')
+
+    @override_settings(AUTH_PASSWORD_VALIDATORS=[], EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_password_forms_keep_validation_and_reset_link_flow(self):
+        old_password = 'old-local-fixture-password'
+        new_password = 'new-local-fixture-password'
+        self.reader.email = 'reader@example.test'
+        self.reader.set_password(old_password)
+        self.reader.save(update_fields=['email', 'password'])
+        self.client.force_login(self.reader)
+        change = reverse('password_change')
+        fields = {'new_password1': new_password, 'new_password2': new_password}
+        self.assertContains(self.client.get(change), 'class="auth-form password-form"')
+        invalid = self.client.post(change, {**fields, 'old_password': 'incorrect'})
+        self.assertIn('old_password', invalid.context_data['form'].errors)
+        self.assertRedirects(self.client.post(change, {**fields, 'old_password': old_password}),
+                             reverse('password_change_done'))
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.reader.pk)
+
+        anonymous = Client()
+        reset = reverse('password_reset')
+        self.assertContains(anonymous.get(reset), 'class="auth-form password-form"')
+        self.assertRedirects(anonymous.post(reset, {'email': self.reader.email}), reverse('password_reset_done'))
+        self.assertEqual(len(mail.outbox), 1)
+        reset_link = next(line for line in mail.outbox[0].body.splitlines() if '/password/reset/confirm/' in line)
+        confirm = anonymous.get(urlsplit(reset_link).path)
+        self.assertEqual(confirm.status_code, 302)
+        self.assertContains(anonymous.get(confirm['Location']), 'name="new_password1"')
+        reset_password = 'reset-local-fixture-password'
+        self.assertRedirects(anonymous.post(confirm['Location'], {
+            'new_password1': reset_password, 'new_password2': reset_password,
+        }), reverse('password_reset_complete'))
+        self.reader.refresh_from_db()
+        self.assertTrue(self.reader.check_password(reset_password))
+        invalid_link = reverse('password_reset_confirm', args=['invalid', 'invalid'])
+        self.assertContains(anonymous.get(invalid_link), 'Invalid password reset link.')
 
     def test_notifications_read_and_open_are_recipient_scoped(self):
         path = reverse('notification_list')

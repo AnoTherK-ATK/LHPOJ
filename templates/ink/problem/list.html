@@ -2,7 +2,9 @@
 {% from 'ink/components/filters.html' import search_field %}
 
 {% block body %}
-    {% if perms.judge.add_problem or perms.judge.import_polygon_package %}
+    {% if organization %}
+        {% include 'ink/organization/nav.html' %}
+    {% elif perms.judge.add_problem or perms.judge.import_polygon_package %}
         <nav class="link-bar" aria-label="{{ _('Manage problems') }}">
             {% if perms.judge.add_problem %}<a href="{{ url('problem_create') }}">{{ _('Creating new problem') }}</a>{% endif %}
             {% if perms.judge.import_polygon_package %}
@@ -12,7 +14,7 @@
     {% endif %}
     <div id="problem-browser" hx-target="#problem-results" hx-select="#problem-results"
          hx-swap="outerHTML" hx-sync="#problem-browser:replace" hx-push-url="true">
-        <form id="problem-filters" class="filter-panel" method="get" action="{{ url('problem_list') }}"
+        <form id="problem-filters" class="filter-panel" method="get" action="{{ ink_list_url }}"
               data-ink-get hx-boost="true">
             <input type="hidden" name="order" value="{{ ink_order }}">
             <div class="filters">
@@ -26,7 +28,7 @@
                     </select>
                 </label>
                 <button class="primary" type="submit">{{ _('Search') }}</button>
-                <a class="button" hx-boost="false" href="{{ url('problem_list') }}?search=">{{ _('Clear filters') }}</a>
+                <a class="button" hx-boost="false" href="{{ ink_list_url }}?search=">{{ _('Clear filters') }}</a>
             </div>
             <details class="advanced-filters"{% if selected_types or ink_point_start is not none or ink_point_end is not none or hide_solved or full_text or has_public_editorial or show_types %} open{% endif %}>
                 <summary>{{ _('Advanced filters') }}</summary>
@@ -56,7 +58,7 @@
         </form>
         <p id="problem-announcement" class="sr-only" role="status"></p>
         <p id="problem-error" class="notice" role="alert" hidden data-load-error="{{ _('Could not update the results. Try again or open the full page.') }}">
-            <span></span> <a href="{{ url('problem_list') }}">{{ _('Open full page') }}</a>
+            <span></span> <a href="{{ ink_list_url }}">{{ _('Open full page') }}</a>
         </p>
         {% include 'ink/problem/results.html' %}
     </div>

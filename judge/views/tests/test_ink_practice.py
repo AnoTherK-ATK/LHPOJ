@@ -56,6 +56,26 @@ class InkPracticeTest(TestCase):
     def sign_in(self):
         self.client.force_login(self.student)
 
+    def test_ink_statement_formats_and_updates_the_cached_description(self):
+        self.problem.description = (
+            '> A quoted example\n>\n> > A nested quote\n\n>! A hidden example\n\n'
+            '| Input | Output |\n| --- | --- |\n| `1` | **One** |\n\n```python\nprint(1)\n```'
+        )
+        self.problem.save(update_fields=['description'])
+        page = self.client.get(self.detail)
+        self.assertContains(page, '<blockquote>', count=2)
+        self.assertContains(page, '<details class="ink-spoiler">')
+        self.assertContains(page, '<table class="table">')
+        self.assertContains(page, '<code>1</code>')
+        self.assertContains(page, '<div class="codehilite">')
+        preview = self.client.post(reverse('problem_preview'), {'content': '>! A hidden example', 'ink': '1'})
+        self.assertContains(preview, '<details class="ink-spoiler">')
+        self.problem.description = 'Revised description'
+        self.problem.save(update_fields=['description'])
+        revised = self.client.get(self.detail)
+        self.assertContains(revised, 'Revised description')
+        self.assertNotContains(revised, 'A quoted example')
+
     def test_source_keeps_line_links_and_existing_permissions(self):
         submission = Submission.objects.create(user=self.student.profile, problem=self.problem, language=self.python)
         SubmissionSource.objects.create(submission=submission, source='print(1)\nprint(2)')

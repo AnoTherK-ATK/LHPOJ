@@ -2,6 +2,7 @@
 {% from 'ink/components/macros.html' import handle, verdict with context %}
 {% from 'ink/components/filters.html' import filter_dropdown %}
 {% block body %}
+    {% if request.resolver_match.url_name == 'submission_list_organization' %}{% include 'ink/organization/nav.html' %}{% endif %}
     <div class="link-bar">
         {% if request.resolver_match.kwargs.contest is defined %}
             <a href="{{ url('contest_view', request.resolver_match.kwargs.contest) }}">{{ _('Contest room') }}</a>

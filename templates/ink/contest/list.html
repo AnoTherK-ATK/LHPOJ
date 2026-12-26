@@ -27,12 +27,16 @@
     </ul>
 {% endmacro %}
 {% block body %}
+    {% if request.resolver_match.url_name == 'contest_list_organization' %}
+        {% include 'ink/organization/nav.html' %}
+    {% else %}
     <nav class="link-bar">
         <a href="{{ url('contest_calendar', now.year, now.month) }}">{{ _('Calendar') }}</a>
         <a href="{{ url('contest_ical') }}">{{ _('iCal') }}</a>
         <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
         {% if perms.judge.add_contest %}<a href="{{ url('contest_new') }}">{{ _('New contest') }}</a>{% endif %}
     </nav>
+    {% endif %}
     {% if active_participations %}
         <section class="ink-panel"><h2>{{ _('My active contests') }}</h2>
             {{ contest_rows(active_participations|map(attribute='contest')|list) }}

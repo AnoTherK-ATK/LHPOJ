@@ -32,21 +32,29 @@ if (copySource && sourceCode && copyStatus && navigator.clipboard) {
     })
 }
 
-for (const image of document.querySelectorAll<HTMLImageElement>('[data-ink-image]')) {
-    const useFallback = () => {
-        const alternate = image.dataset.inkImageAlternate
-        if (alternate) {
-            delete image.dataset.inkImageAlternate
-            image.src = alternate
-            return
+function enableImageFallbacks(root: ParentNode) {
+    for (const image of root.querySelectorAll<HTMLImageElement>('[data-ink-image]')) {
+        if (image.dataset.inkImageReady) continue
+        image.dataset.inkImageReady = 'true'
+        const useFallback = () => {
+            const alternate = image.dataset.inkImageAlternate
+            if (alternate) {
+                delete image.dataset.inkImageAlternate
+                image.src = alternate
+                return
+            }
+            image.hidden = true
+            const initial = image.nextElementSibling
+            if (image.hasAttribute('data-ink-image-initial') && initial instanceof HTMLElement) initial.hidden = false
         }
-        image.hidden = true
-        const initial = image.nextElementSibling
-        if (image.hasAttribute('data-ink-image-initial') && initial instanceof HTMLElement) initial.hidden = false
+        image.addEventListener('error', useFallback)
+        if (image.complete && !image.naturalWidth) useFallback()
     }
-    image.addEventListener('error', useFallback)
-    if (image.complete && !image.naturalWidth) useFallback()
 }
+enableImageFallbacks(document)
+htmx.onLoad(node => {
+    if (node instanceof Element) enableImageFallbacks(node)
+})
 
 const filterDropdowns = document.querySelectorAll<HTMLDetailsElement>('[data-filter-dropdown]')
 for (const dropdown of filterDropdowns) {

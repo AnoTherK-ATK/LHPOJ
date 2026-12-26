@@ -2,7 +2,6 @@ import os
 
 from django.conf import settings
 from django.contrib import admin
-from django.contrib.auth import views as auth_views
 from django.contrib.sitemaps.views import sitemap
 from django.http import Http404, HttpResponsePermanentRedirect
 from django.urls import include, path, re_path, reverse
@@ -53,21 +52,21 @@ register_patterns = [
     path('login/', user.CustomLoginView.as_view(), name='auth_login'),
     path('logout/', user.UserLogoutView.as_view(), name='auth_logout'),
     path('password/change/', user.CustomPasswordChangeView.as_view(), name='password_change'),
-    path('password/change/done/', auth_views.PasswordChangeDoneView.as_view(
+    path('password/change/done/', user.CustomPasswordChangeDoneView.as_view(
         template_name='registration/password_change_done.html',
         title=_('Password change successful'),
     ), name='password_change_done'),
     path('password/reset/', user.CustomPasswordResetView.as_view(), name='password_reset'),
     re_path(r'^password/reset/confirm/(?P<uidb64>[0-9A-Za-z]+)-(?P<token>.+)/$',
-            auth_views.PasswordResetConfirmView.as_view(
+            user.CustomPasswordResetConfirmView.as_view(
                 template_name='registration/password_reset_confirm.html',
                 title=_('Enter new password'),
             ), name='password_reset_confirm'),
-    path('password/reset/complete/', auth_views.PasswordResetCompleteView.as_view(
+    path('password/reset/complete/', user.CustomPasswordResetCompleteView.as_view(
         template_name='registration/password_reset_complete.html',
         title=_('Password reset complete'),
     ), name='password_reset_complete'),
-    path('password/reset/done/', auth_views.PasswordResetDoneView.as_view(
+    path('password/reset/done/', user.CustomPasswordResetDoneView.as_view(
         template_name='registration/password_reset_done.html',
         title=_('Password reset sent'),
     ), name='password_reset_done'),

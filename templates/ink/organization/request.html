@@ -1,0 +1,14 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <nav class="link-bar"><a href="{{ object.get_absolute_url() }}">{{ object.name }}</a></nav>
+    <form method="post" class="community-form ink-panel community-reading">
+        {% csrf_token %}
+        {{ form.non_field_errors() }}
+        <label for="{{ form.reason.id_for_label }}">{{ _('Your reason for joining:') }}</label>
+        {{ form.reason }}{{ form.reason.errors }}
+        <div class="link-bar">
+            <button type="submit" class="primary">{{ _('Request!') }}</button>
+            <a class="button" href="{{ object.get_absolute_url() }}">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

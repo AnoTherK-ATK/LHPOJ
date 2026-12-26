@@ -1,0 +1,29 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <nav class="link-bar"><a href="{{ url('tagproblem_list') }}">{{ _('Community tags') }}</a></nav>
+    <form method="post" class="community-form ink-panel community-reading">
+        {% csrf_token %}
+        {{ form.non_field_errors() }}{{ form.tags.errors }}
+        {% set selected = form.tags.value() or [] %}
+        <fieldset class="tag-choices">
+            <legend>{{ _('Tags') }}</legend>
+            {% for group in groups %}
+                {% set tags = group.tags.all() %}
+                {% if tags %}
+                    <details open>
+                        <summary>{{ group.name }}</summary>
+                        <div class="tag-options">
+                            {% for tag in tags %}
+                                <label class="check"><input type="checkbox" name="tags" value="{{ tag.code }}"{% if tag.code in selected %} checked{% endif %}>{{ tag.name }}</label>
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% endif %}
+            {% endfor %}
+        </fieldset>
+        <div class="link-bar">
+            <button type="submit" class="primary">{{ _('Assign') }}</button>
+            <a class="button" href="{{ object.get_absolute_url() }}">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

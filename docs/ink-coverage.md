@@ -5,14 +5,14 @@ Rà theo 127 mẫu path chính trong danh mục `.agents/frontend/lhpoj-danh-muc
 | Nhóm | Tổng | Có Ink sau lượt này | Còn Classic | Thao tác |
 |---|---:|---:|---:|---:|
 | Trang chủ và nội dung | 12 | 11 | 0 | 1 |
-| Bài tập, tác giả và tag | 23 | 21 | 2 | 0 |
+| Bài tập, tác giả và tag | 23 | 23 | 0 | 0 |
 | Bài nộp | 6 | 6 | 0 | 0 |
-| Kỳ thi | 21 | 19 | 2 | 0 |
-| Thành viên và tài khoản | 29 | 9 | 20 | 0 |
-| Tổ chức | 18 | 5 | 13 | 0 |
+| Kỳ thi | 21 | 21 | 0 | 0 |
+| Thành viên và tài khoản | 29 | 15 | 14 | 0 |
+| Tổ chức | 18 | 15 | 3 | 0 |
 | Báo cáo, thông báo và trạng thái | 13 | 12 | 1 | 0 |
 | Rút gọn URL | 5 | 0 | 5 | 0 |
-| **Tổng** | **127** | **83** | **43** | **1** |
+| **Tổng** | **127** | **103** | **23** | **1** |
 
 `/about/` và `/about/comment/` tính vào hai FlatPage có thể dùng Ink qua middleware. `/post/{id}-{slug}/delete` xử lý POST từ bước xác nhận trên form sửa blog. Luồng đăng xuất vẫn có màn hình kết quả, còn kích hoạt có màn hình khi liên kết thiếu hiệu lực, nên cả hai được tính vào Classic.
 
@@ -20,11 +20,9 @@ Rà theo 127 mẫu path chính trong danh mục `.agents/frontend/lhpoj-danh-muc
 
 | Nhóm | Mẫu hoặc họ URL |
 |---|---|
-| Bài tập | `/tags/create`, `/tag/{tagproblem}/assign` |
-| Kỳ thi | `/contests/tag/{name}`, `/contest/{contest}/stats` |
 | Hồ sơ và điều hành | `/edit/profile/`, `/user/{user}/ban`, `/user/{user}/unban`, `/data/prepare/`, `/misc_config/` |
-| Tài khoản | `/accounts/logout/`, đăng ký hoàn tất và đăng ký đóng, hai màn kích hoạt, đổi mật khẩu và thông báo đã đổi, bốn màn đặt lại mật khẩu, đăng nhập 2FA và form bật/tắt 2FA, lỗi đăng nhập liên kết |
-| Tổ chức | Tạo tổ chức, trang chủ, thành viên, kho bài, bài nộp, sửa, dung lượng, form xin tham gia, chi tiết yêu cầu, danh sách chờ, nhật ký, đã duyệt, đã từ chối |
+| Tài khoản | `/accounts/logout/`, đăng ký hoàn tất và đăng ký đóng, hai màn kích hoạt, đăng nhập 2FA và form bật/tắt 2FA, lỗi đăng nhập liên kết |
+| Tổ chức | Tạo tổ chức, sửa tổ chức và trang quản lý dung lượng |
 | Trạng thái | `/status/oj/` |
 | Rút gọn URL | Danh sách, tạo, chi tiết, sửa, xác nhận xóa |
 
@@ -43,6 +41,6 @@ Các biến thể ngoài số đếm cần được duyệt riêng. Bình luận
 ## Thứ tự tiếp theo
 
 1. Giữ liền mạch hành trình làm bài. Hai bảng lời giải tốt nhất, trang mã nguồn, alias bài nộp người dùng và bình luận trong trang đề đã dùng Ink. Phân trang bình luận cập nhật riêng phần thảo luận, và liên kết sâu mở đúng trang chứa bình luận.
-2. Hoàn thiện trang sửa hồ sơ, đổi mật khẩu và các trang kết quả tài khoản. Sau đó chuyển các trạng thái 2FA theo cùng mẫu form.
-3. Ghép lại cụm tổ chức theo thứ tự trang chủ, thành viên, kho bài, bài nộp, rồi mới đến duyệt yêu cầu và quota. Giữ thông tin cần cho người chưa đăng nhập ở đầu trang.
-4. Tiếp tục với thống kê kỳ thi và tiện ích. Duyệt màn hình theo vai trò và trạng thái thực tế, gồm khách, học sinh, tác giả, điều hành, không có dữ liệu và thiếu quyền.
+2. Đổi mật khẩu, đặt lại mật khẩu và các màn kết quả tương ứng đã có bố cục Ink. Tiếp tục với trang sửa hồ sơ, các trạng thái đăng ký và 2FA.
+3. Trang chủ, thành viên, kho bài, bài nộp và luồng xin tham gia tổ chức đã có Ink. Các màn quản trị còn lại gồm tạo, sửa và quản lý dung lượng.
+4. Thống kê kỳ thi, mô tả tag kỳ thi và hai thao tác tạo bài gắn tag, gắn tag đã có Ink. Duyệt giao diện theo quyền và trạng thái thực tế, gồm khách, học sinh, tác giả, điều hành, không có dữ liệu và thiếu quyền.

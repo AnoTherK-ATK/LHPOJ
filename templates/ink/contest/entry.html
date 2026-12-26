@@ -6,7 +6,7 @@
             {% csrf_token %}
             {{ form.non_field_errors() }}
             {% if needs_terms %}
-                <article class="prose-ink" data-ink-math>{{ contest.terms|markdown('contest', MATH_ENGINE)|reference }}</article>
+                <article class="prose-ink" data-ink-math>{{ contest.terms|markdown('contest', MATH_ENGINE)|reference(ink=true) }}</article>
                 <label class="check">{{ form.terms_agreed }} {{ form.terms_agreed.label }}</label>
                 {{ form.terms_agreed.errors }}
             {% endif %}

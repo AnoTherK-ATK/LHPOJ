@@ -7,6 +7,7 @@ from django.contrib.auth.models import AbstractUser
 from django.urls import reverse
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 from lxml.html import Element
 
 from judge import lxml_tree
@@ -132,6 +133,21 @@ def update_tree(list, results, is_tail=False, ink=False):
             link = child
 
 
+def format_ink_block(element):
+    if element.tag in ('h7', 'h8'):
+        element.tag = 'h6'
+    if element.tag == 'blockquote' and 'spoiler' in element.classes:
+        element.tag = 'details'
+        element.classes.remove('spoiler')
+        element.classes.add('ink-spoiler')
+        summary = Element('summary')
+        summary.text = _('Reveal spoiler')
+        content = Element('div', {'class': 'ink-spoiler-content'})
+        content.text, element.text = element.text, None
+        content.extend(list(element))
+        element.extend([summary, content])
+
+
 @registry.filter
 def reference(text, ink=False):
     tree = lxml_tree.fromstring(text)
@@ -149,6 +165,9 @@ def reference(text, ink=False):
     results = {type: reference_map[type][1](values) for type, values in queries.items()}
     update_tree(texts, results, is_tail=False, ink=ink)
     update_tree(tails, results, is_tail=True, ink=ink)
+    if ink:
+        for element in list(tree.iter('blockquote', 'h7', 'h8')):
+            format_ink_block(element)
     return tree
 
 

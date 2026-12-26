@@ -39,6 +39,14 @@
     {{ display_handle(username, rating_class(rating) ~ ' ' ~ display_rank, _(rating_name(rating))) }}
 {% endmacro %}
 
+{% macro avatar(profile, size=32, eager=false) -%}
+    <span class="ink-avatar ink-avatar-{{ size }}" aria-hidden="true">
+        <img data-ink-image data-ink-image-initial src="{{ gravatar(profile, size * 2) }}" alt=""
+             width="{{ size }}" height="{{ size }}" decoding="async" referrerpolicy="no-referrer"{% if not eager %} loading="lazy"{% endif %}>
+        <span hidden>{{ profile.display_name|first|upper }}</span>
+    </span>
+{%- endmacro %}
+
 {% macro verdict(code, description) %}
     <abbr class="verdict" data-verdict="{{ code }}" title="{{ description }}">{{ code }}</abbr>
 {% endmacro %}

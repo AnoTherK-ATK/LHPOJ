@@ -1,0 +1,84 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import page_links, person, post_list with context %}
+{% block body %}
+    {% include 'ink/organization/nav.html' %}
+    <div class="home-columns community-home">
+        <div class="community-section">
+            {% if organization.about %}
+                <section class="prose-ink" data-ink-math aria-label="{{ _('About') }}">
+                    {{ organization.about|markdown('organization-about', MATH_ENGINE)|reference(ink=true) }}
+                </section>
+            {% endif %}
+            {% if posts %}
+                <section class="community-section" aria-labelledby="organization-news">
+                    <h2 id="organization-news">{{ _('News') }}</h2>
+                    {{ post_list(posts, post_comment_counts, full_content=true) }}
+                    {{ page_links(page_obj, page_prefix, first_page_href, ink_query_suffix) }}
+                </section>
+            {% endif %}
+        </div>
+        <aside class="community-aside">
+            <section class="ink-panel">
+                <h2>{{ _('Membership') }}</h2>
+                {% if is_member %}
+                    <details>
+                        <summary>{{ _('Leave organization') }}</summary>
+                        <p class="form-note">{{ _('Are you sure you want to leave this organization?') }}</p>
+                        <p class="form-note">{{ _('You will have to rejoin to show up on the organization leaderboard.') if organization.is_open else _('You will have to request membership in order to join again.') }}</p>
+                        <form method="post" action="{{ url('leave_organization', organization.slug) }}">
+                            {% csrf_token %}<button type="submit">{{ _('Leave organization') }}</button>
+                        </form>
+                    </details>
+                {% elif not request.user.is_authenticated %}
+                    <a class="button" href="{{ url('auth_login') }}?next={{ request.get_full_path()|urlencode }}">{{ _('Log in') }}</a>
+                {% elif pending_request_id %}
+                    <a class="button" href="{{ url('request_organization_detail', organization.slug, pending_request_id) }}">{{ _('Join request detail') }} · {{ _('Pending') }}</a>
+                {% elif organization.is_open %}
+                    <form method="post" action="{{ url('join_organization', organization.slug) }}">
+                        {% csrf_token %}<button type="submit" class="primary">{{ _('Join organization') }}</button>
+                    </form>
+                {% else %}
+                    <a class="button primary" href="{{ url('request_organization', organization.slug) }}">{{ _('Request membership') }}</a>
+                {% endif %}
+            </section>
+            {% if can_edit or perms.judge.change_organization %}
+                <section class="ink-panel">
+                    <h2>{{ _('Controls') }}</h2>
+                    <ul class="ink-link-list">
+                        {% if can_edit %}
+                            <li><a href="{{ url('edit_organization', organization.slug) }}">{{ _('Edit organization') }}</a></li>
+                            <li><a href="{{ url('organization_monthly_usage', organization.slug) }}">{{ _('Organization cost') }}</a></li>
+                            {% if not organization.is_open and organization.is_admin(request.profile) %}<li><a href="{{ url('organization_requests_pending', organization.slug) }}">{{ _('View requests') }}{% if num_requests %} ({{ num_requests }}){% endif %}</a></li>{% endif %}
+                            {% if perms.judge.edit_organization_post %}<li><a href="{{ url('blog_post_create_organization', organization.slug) }}">{{ _('Create blog post') }}</a></li>{% endif %}
+                        {% endif %}
+                        {% if perms.judge.change_organization %}
+                            <li><a href="{{ url('admin:judge_organization_change', organization.id) }}">{{ _('Admin organization') }}</a></li>
+                            {% for admin in organization.admins.all() %}<li>{{ person(admin) }}</li>{% endfor %}
+                        {% endif %}
+                    </ul>
+                </section>
+            {% endif %}
+            {% if new_contests %}
+                <section class="ink-panel">
+                    <h2>{{ _('New contests') }}</h2>
+                    <ul class="ink-link-list">
+                        {% for contest in new_contests %}
+                            <li>
+                                <a href="{{ contest.get_absolute_url() }}">{{ contest.name }}</a>
+                                <time class="organization-date" datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+            {% if new_problems %}
+                <section class="ink-panel">
+                    <h2>{{ _('New problems') }}</h2>
+                    <ul class="ink-link-list">
+                        {% for problem in new_problems %}<li><a href="{{ url('problem_detail', problem.code) }}">{{ problem.name }}</a></li>{% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

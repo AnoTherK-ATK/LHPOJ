@@ -1,0 +1,57 @@
+{% extends 'base_ink.html' %}
+{% macro acceptance_rate(rate) -%}
+    <span class="stat-rate">
+        <meter min="0" max="100" value="{{ rate }}" aria-hidden="true"></meter>
+        <span>{{ rate|floatformat(1) }}%</span>
+    </span>
+{%- endmacro %}
+{% block body %}
+    {% include 'ink/contest/nav.html' %}
+    {% if not language_statistics %}
+        <p class="notice">{{ _('No submissions yet.') }}</p>
+    {% else %}
+        <section class="ink-panel">
+            <h2 id="distribution-title">{{ _('Problem Status Distribution') }}</h2>
+            <div class="statistics-scroll" role="region" aria-labelledby="distribution-title" tabindex="0">
+                <table class="statistics-table" aria-labelledby="distribution-title">
+                    <thead><tr>
+                        <th scope="col">{{ _('Problem') }}</th>
+                        {% for result in result_distribution.datasets %}<th scope="col">{{ result.label }}</th>{% endfor %}
+                    </tr></thead>
+                    <tbody>
+                        {% for label in result_distribution.labels %}
+                            {% set index = loop.index0 %}
+                            <tr><th scope="row">{{ label }}</th>
+                                {% for result in result_distribution.datasets %}<td>{{ result.data[index] }}</td>{% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <div class="statistics-layout">
+            <section class="ink-panel">
+                <h2 id="problem-ac-title">{{ _('Problem AC Rate') }}</h2>
+                <table class="statistics-table" aria-labelledby="problem-ac-title">
+                    <thead><tr><th scope="col">{{ _('Problem') }}</th><th scope="col">{{ _('AC rate') }}</th></tr></thead>
+                    <tbody>
+                        {% for name, rate in problem_acceptance %}
+                            <tr><th scope="row">{{ name }}</th><td>{{ acceptance_rate(rate) }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+            <section class="ink-panel">
+                <h2 id="language-ac-title">{{ _('Submissions by Language') }}</h2>
+                <table class="statistics-table" aria-labelledby="language-ac-title">
+                    <thead><tr><th scope="col">{{ _('Language') }}</th><th scope="col">{{ _('Submissions') }}</th><th scope="col">{{ _('AC rate') }}</th></tr></thead>
+                    <tbody>
+                        {% for name, count, rate in language_statistics %}
+                            <tr><th scope="row">{{ name }}</th><td>{{ count }}</td><td>{{ acceptance_rate(rate) }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}

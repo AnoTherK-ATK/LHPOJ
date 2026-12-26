@@ -1,7 +1,8 @@
-{% from 'ink/components/macros.html' import handle with context %}
+{% from 'ink/components/macros.html' import avatar, handle with context %}
 
-{% macro person(profile) %}
-    <a class="community-handle" href="{{ url('user_page', profile.user.username) }}">
+{% macro person(profile, avatar_size=none) %}
+    <a class="community-handle{% if avatar_size %} community-handle-avatar{% endif %}" href="{{ url('user_page', profile.user.username) }}">
+        {% if avatar_size %}{{ avatar(profile, avatar_size) }}{% endif %}
         {{ handle(profile.display_name, profile.rating, profile.display_rank) }}
     </a>
 {% endmacro %}

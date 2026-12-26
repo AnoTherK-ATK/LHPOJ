@@ -23,7 +23,7 @@ from django.views.generic.detail import SingleObjectMixin, SingleObjectTemplateR
 from reversion import revisions
 
 from judge.forms import OrganizationForm, QuotaGrantForm
-from judge.models import BlogPost, Comment, Contest, Language, Organization, OrganizationRequest, \
+from judge.models import BlogPost, Contest, Language, Organization, OrganizationRequest, \
     Problem, Profile, Submission
 from judge.models.profile import OrganizationMonthlyUsage, OrganizationQuota
 from judge.tasks import on_new_problem
@@ -207,8 +207,9 @@ class OrganizationList(InkTemplateMixin, DiggPaginatorMixin, TitleMixin, ListVie
         return HttpResponseRedirect(request.get_full_path())
 
 
-class OrganizationUsers(QueryStringSortMixin, DiggPaginatorMixin, BaseOrganizationListView):
+class OrganizationUsers(InkTemplateMixin, QueryStringSortMixin, DiggPaginatorMixin, BaseOrganizationListView):
     template_name = 'organization/users.html'
+    ink_template_name = 'ink/community/members.html'
     all_sorts = frozenset(('points', 'problem_count', 'rating', 'performance_points'))
     default_desc = all_sorts
     default_sort = '-performance_points'
@@ -232,6 +233,8 @@ class OrganizationUsers(QueryStringSortMixin, DiggPaginatorMixin, BaseOrganizati
         context['first_page_href'] = '.'
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
+        context['ink_sort_field'] = self.order.lstrip('-')
+        context['ink_sort_descending'] = self.order.startswith('-')
         return context
 
 
@@ -297,9 +300,10 @@ class OrganizationRequestForm(Form):
     reason = forms.CharField(widget=forms.Textarea)
 
 
-class RequestJoinOrganization(LoginRequiredMixin, SingleObjectMixin, FormView):
+class RequestJoinOrganization(LoginRequiredMixin, InkTemplateMixin, SingleObjectMixin, FormView):
     model = Organization
     template_name = 'organization/requests/request.html'
+    ink_template_name = 'ink/organization/request.html'
     form_class = OrganizationRequestForm
 
     def dispatch(self, request, *args, **kwargs):
@@ -328,9 +332,10 @@ class RequestJoinOrganization(LoginRequiredMixin, SingleObjectMixin, FormView):
         )))
 
 
-class OrganizationRequestDetail(LoginRequiredMixin, TitleMixin, DetailView):
+class OrganizationRequestDetail(LoginRequiredMixin, InkTemplateMixin, TitleMixin, DetailView):
     model = OrganizationRequest
     template_name = 'organization/requests/detail.html'
+    ink_template_name = 'ink/organization/request-detail.html'
     title = gettext_lazy('Join request detail')
     pk_url_kwarg = 'rpk'
 
@@ -345,7 +350,8 @@ class OrganizationRequestDetail(LoginRequiredMixin, TitleMixin, DetailView):
 OrganizationRequestFormSet = modelformset_factory(OrganizationRequest, extra=0, fields=('state',), can_delete=True)
 
 
-class OrganizationRequestBaseView(LoginRequiredMixin, SingleObjectTemplateResponseMixin, SingleObjectMixin, View):
+class OrganizationRequestBaseView(LoginRequiredMixin, InkTemplateMixin, SingleObjectTemplateResponseMixin,
+                                  SingleObjectMixin, View):
     model = Organization
     tab = None
 
@@ -373,6 +379,7 @@ class OrganizationRequestBaseView(LoginRequiredMixin, SingleObjectTemplateRespon
 
 class OrganizationRequestView(OrganizationRequestBaseView):
     template_name = 'organization/requests/pending.html'
+    ink_template_name = 'ink/organization/manage-requests.html'
     tab = 'pending'
 
     def get_context_data(self, **kwargs):
@@ -425,6 +432,7 @@ class OrganizationRequestLog(OrganizationRequestBaseView):
     states = ('A', 'R')
     tab = 'log'
     template_name = 'organization/requests/log.html'
+    ink_template_name = 'ink/organization/manage-requests.html'
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -569,8 +577,9 @@ class KickUserWidgetView(LoginRequiredMixin, AdminOrganizationMixin, SingleObjec
 # using PublicOrganizationMixin to allow user to view org's public information
 # like name, request join org, ...
 # However, they cannot see the organization private blog
-class OrganizationHome(TitleMixin, PublicOrganizationMixin, PostListBase):
+class OrganizationHome(InkTemplateMixin, TitleMixin, PublicOrganizationMixin, PostListBase):
     template_name = 'organization/home.html'
+    ink_template_name = 'ink/organization/home.html'
 
     def get_queryset(self):
         queryset = BlogPost.objects.filter(organization=self.organization)
@@ -605,17 +614,13 @@ class OrganizationHome(TitleMixin, PublicOrganizationMixin, PostListBase):
         context['can_edit'] = self.can_edit_organization()
         context['is_member'] = self.request.profile in self.object
 
-        context['post_comment_counts'] = {
-            int(page[2:]): count for page, count in
-            Comment.objects
-                   .filter(page__in=['b:%d' % post.id for post in context['posts']], hidden=False)
-                   .values_list('page').annotate(count=Count('page')).order_by()
-        }
-
         if not self.object.is_open:
-            context['num_requests'] = OrganizationRequest.objects.filter(
-                state='P',
-                organization=self.object).count()
+            pending = self.object.requests.filter(state='P')
+            if context['can_edit']:
+                context['num_requests'] = pending.count()
+            if self.uses_ink() and self.request.user.is_authenticated and not context['is_member']:
+                context['pending_request_id'] = pending.filter(user=self.request.profile).order_by('-pk') \
+                    .values_list('pk', flat=True).first()
 
         user = self.request.user
         if context['is_member'] or \
@@ -651,6 +656,9 @@ class ProblemListOrganization(PrivateOrganizationMixin, ProblemList):
 
     def get_hot_problems(self):
         return None
+
+    def get_list_url(self):
+        return reverse('problem_list_organization', args=[self.organization.slug])
 
     def get_context_data(self, **kwargs):
         context = super(ProblemListOrganization, self).get_context_data(**kwargs)

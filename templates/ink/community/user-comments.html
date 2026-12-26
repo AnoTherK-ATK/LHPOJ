@@ -1,13 +1,16 @@
 {% extends 'base_ink.html' %}
-{% from 'ink/community/components.html' import page_links with context %}
+{% from 'ink/community/components.html' import page_links, person with context %}
 {% block body %}
     {% include 'ink/community/profile-nav.html' %}
     <div class="community-reading">
         {% for comment in comments if comment.link and comment.link != 'invalid' %}
             <article class="ink-panel">
                 <h2><a href="{{ comment.get_ink_url() }}">{{ comment.page_title }}</a></h2>
-                <time class="community-meta" datetime="{{ comment.time.isoformat() }}">{{ comment.time|date('d/m/Y H:i T') }}</time>
-                <div class="prose-ink" data-ink-math>{{ comment.body|markdown('comment', MATH_ENGINE)|reference }}</div>
+                <div class="community-meta">
+                    {{ person(comment.author, avatar_size=32) }}
+                    <time datetime="{{ comment.time.isoformat() }}">{{ comment.time|date('d/m/Y H:i T') }}</time>
+                </div>
+                <div class="prose-ink" data-ink-math>{{ comment.body|markdown('comment', MATH_ENGINE)|reference(ink=true) }}</div>
             </article>
         {% else %}<p>{{ _('There are no comments at the moment.') }}</p>{% endfor %}
         {% set root = url('user_comment', user.user.username) %}

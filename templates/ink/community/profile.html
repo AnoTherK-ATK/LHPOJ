@@ -1,9 +1,9 @@
 {% extends 'base_ink.html' %}
-{% from 'ink/components/macros.html' import handle with context %}
+{% from 'ink/components/macros.html' import avatar, handle with context %}
 {% block title_row %}
     <header class="profile-header">
         <div class="profile-title">
-            <span class="profile-initial" aria-hidden="true">{{ object.display_name|first|upper }}</span>
+            {{ avatar(object, 74, eager=true) }}
             <div>
                 <h1>{{ handle(object.display_name, object.rating, object.display_rank) }}</h1>
                 {% if object.display_name != object.user.username %}<span class="code-label">@{{ object.user.username }}</span>{% endif %}
@@ -23,7 +23,7 @@
             <div><dt title="{{ _('Performance points') }}">PP</dt><dd>{{ object.performance_points|floatformat(-2) }}</dd></div>
             <div><dt>{{ _('Contribution') }}</dt><dd>{{ object.contribution_points }}</dd></div>
         </dl>
-        {% with user=object %}{% include 'ink/community/profile-nav.html' %}{% endwith %}
+        {% with user=object, show_profile_identity=false %}{% include 'ink/community/profile-nav.html' %}{% endwith %}
     </header>
 {% endblock %}
 {% block body %}
@@ -31,7 +31,7 @@
         {% if object.about or rating_history or authored %}
         <div class="profile-activity">
             {% if object.about %}
-                <article class="ink-panel prose-ink" data-ink-math>{{ object.about|markdown('profile', MATH_ENGINE)|reference }}</article>
+                <article class="ink-panel prose-ink" data-ink-math>{{ object.about|markdown('profile', MATH_ENGINE)|reference(ink=true) }}</article>
             {% endif %}
             {% if rating_history %}
                 <section class="ink-panel" data-rating-history>

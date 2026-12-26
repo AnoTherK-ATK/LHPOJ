@@ -750,6 +750,9 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
     def get_hot_problems(self):
         return hot_problems(timedelta(days=1), settings.DMOJ_PROBLEM_HOT_PROBLEM_COUNT)
 
+    def get_list_url(self):
+        return reverse('problem_list')
+
     def get_context_data(self, **kwargs):
         context = super(ProblemList, self).get_context_data(**kwargs)
         context['hide_solved'] = int(self.hide_solved)
@@ -769,6 +772,7 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
         if self.uses_ink():
+            context['ink_list_url'] = self.get_list_url()
             filters = self.request.GET.copy()
             filters.pop('page', None)
             context['ink_random_query'] = filters.urlencode()
@@ -788,7 +792,7 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
             for name in self.preference_keys:
                 if getattr(self, name):
                     params[name] = '1'
-        base = reverse('problem_list')
+        base = context['ink_list_url']
         chips = []
 
         def add(label, name, value=None):

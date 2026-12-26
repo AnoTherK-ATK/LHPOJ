@@ -10,7 +10,8 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Permission, User
-from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetView, redirect_to_login
+from django.contrib.auth.views import LoginView, PasswordChangeDoneView, PasswordChangeView, PasswordResetCompleteView, \
+    PasswordResetConfirmView, PasswordResetDoneView, PasswordResetView, redirect_to_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
@@ -175,12 +176,17 @@ class CustomLoginView(InkTemplateMixin, LoginView):
         return super().form_valid(form)
 
 
-class CustomPasswordChangeView(PasswordChangeView):
+class CustomPasswordChangeView(InkTemplateMixin, PasswordChangeView):
     template_name = 'registration/password_change_form.html'
+    ink_template_name = 'ink/auth/password-form.html'
 
     def form_valid(self, form):
         self.request.session['password_pwned'] = False
         return super().form_valid(form)
+
+
+class CustomPasswordChangeDoneView(InkTemplateMixin, PasswordChangeDoneView):
+    ink_template_name = 'ink/auth/password-result.html'
 
 
 EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
@@ -770,10 +776,11 @@ class UserLogoutView(TitleMixin, TemplateView):
         return HttpResponseRedirect(request.get_full_path())
 
 
-class CustomPasswordResetView(PasswordResetView):
+class CustomPasswordResetView(InkTemplateMixin, PasswordResetView):
     title = gettext_lazy('Password reset')
     from_email = settings.SERVER_EMAIL
     template_name = 'registration/password_reset.html'
+    ink_template_name = 'ink/auth/password-form.html'
     html_email_template_name = 'registration/password_reset_email.html'
     email_template_name = 'registration/password_reset_email.txt'
 
@@ -789,3 +796,15 @@ class CustomPasswordResetView(PasswordResetView):
         }
 
         return super().post(request, *args, **kwargs)
+
+
+class CustomPasswordResetConfirmView(InkTemplateMixin, PasswordResetConfirmView):
+    ink_template_name = 'ink/auth/password-form.html'
+
+
+class CustomPasswordResetCompleteView(InkTemplateMixin, PasswordResetCompleteView):
+    ink_template_name = 'ink/auth/password-result.html'
+
+
+class CustomPasswordResetDoneView(InkTemplateMixin, PasswordResetDoneView):
+    ink_template_name = 'ink/auth/password-result.html'

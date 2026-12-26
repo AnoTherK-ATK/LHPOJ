@@ -776,8 +776,9 @@ class ContestICal(TitleMixin, ContestListMixin, BaseListView):
         return HttpResponse(self.generate_ical(), content_type='text/calendar')
 
 
-class ContestStats(TitleMixin, ContestMixin, DetailView):
+class ContestStats(InkTemplateMixin, TitleMixin, ContestMixin, DetailView):
     template_name = 'contest/stats.html'
+    ink_template_name = 'ink/contest/stats.html'
 
     def get_title(self):
         return _('%s Statistics') % self.object.name
@@ -835,7 +836,19 @@ class ContestStats(TitleMixin, ContestMixin, DetailView):
             ),
         }
 
-        context['stats'] = mark_safe(json.dumps(stats))
+        if self.uses_ink():
+            count_data = stats['language_count']
+            rate_data = stats['language_ac_rate']
+            rates = dict(zip(rate_data['labels'], rate_data['datasets'][0]['data']))
+            context['language_statistics'] = [
+                (name, count, rates.get(name, 0))
+                for name, count in zip(count_data['labels'], count_data['datasets'][0]['data'])
+            ]
+            context['result_distribution'] = stats['problem_status_count']
+            rate_data = stats['problem_ac_rate']
+            context['problem_acceptance'] = list(zip(rate_data['labels'], rate_data['datasets'][0]['data']))
+        else:
+            context['stats'] = mark_safe(json.dumps(stats))
 
         return context
 
@@ -1539,8 +1552,9 @@ class ContestTagDetailAjax(DetailView):
     template_name = 'contest/tag-ajax.html'
 
 
-class ContestTagDetail(TitleMixin, ContestTagDetailAjax):
+class ContestTagDetail(InkTemplateMixin, TitleMixin, ContestTagDetailAjax):
     template_name = 'contest/tag.html'
+    ink_template_name = 'ink/contest/tag.html'
 
     def get_title(self):
         return _('Contest tag: %s') % self.object.name
