@@ -26,6 +26,8 @@
     <header class="site-header">
         <div class="site-bar">
             {% set org = request.organization|default(none) %}
+            {% set info_item = nav_bar|selectattr('key', 'equalto', 'about')|first|default(none) %}
+            {% set info_href = info_item.path if info_item and not org else url('status_all') %}
             <a class="brand" href="{{ url('organization_home', org.slug) if org else url('home') }}" aria-label="{{ SITE_NAME }}">
                 {% if logo_override_image|default(none) %}
                     {% include 'site-logo-fragment.html' %}
@@ -47,7 +49,7 @@
                     <a class="secondary-nav-link" href="{{ url('user_list') }}">{{ _('Users') }}</a>
                     <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
                 {% endif %}
-                <a class="secondary-nav-link" href="{{ url('status_all') }}">{{ _('Info') }}</a>
+                <a class="secondary-nav-link" href="{{ info_href }}">{{ _('Info') }}</a>
             </nav>
             {% endblock %}
             <div class="site-actions">
@@ -82,17 +84,21 @@
                         <div class="mobile-menu-nav">
                             {% if org %}<a href="{{ org.get_users_url() }}">{{ _('Users') }}</a>
                             {% else %}<a href="{{ url('user_list') }}">{{ _('Users') }}</a>{% endif %}
-                            <a href="{{ url('status_all') }}">{{ _('Info') }}</a>
+                            <a href="{{ info_href }}">{{ _('Info') }}</a>
                         </div>
                         {% if not org %}
+                            {% set existing_paths = [url('home'), url('problem_list'), url('all_submissions'), url('user_list'), url('contest_list'), info_href, url('blog_modern_list')]|map('trim', '/')|list %}
                             <ul class="extra-nav">
                                 {% for node in mptt_tree(nav_bar) recursive %}
-                                    <li>
-                                        <a href="{{ node.path }}">{{ _(node.label) }}</a>
-                                        {% with children=node.get_children() %}
+                                    {% with children=node.get_children() %}
+                                        {% if node.path|trim('/') in existing_paths %}
+                                            {% if children %}{{ loop(children) }}{% endif %}
+                                        {% else %}
+                                            <li><a href="{{ node.path }}">{{ _(node.label) }}</a>
                                             {% if children %}<ul>{{ loop(children) }}</ul>{% endif %}
-                                        {% endwith %}
-                                    </li>
+                                            </li>
+                                        {% endif %}
+                                    {% endwith %}
                                 {% endfor %}
                             </ul>
                         {% endif %}

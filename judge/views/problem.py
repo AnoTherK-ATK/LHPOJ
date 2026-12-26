@@ -196,6 +196,12 @@ class ProblemClarificationsMixin(object):
     problem page and its lazy-loaded comments fragment."""
 
     contest_problem = None
+    ink_comment_list = True
+    hide_locked_ink_comments = True
+
+    def get_ink_thread_urls(self):
+        code = self.object.code
+        return reverse('problem_detail', args=[code]), reverse('problem_comments', args=[code])
 
     def get_object(self, queryset=None):
         problem = super(ProblemClarificationsMixin, self).get_object(queryset)
@@ -223,10 +229,14 @@ class ProblemClarificationsMixin(object):
         return {}
 
 
-class ProblemComments(ProblemMixin, ProblemClarificationsMixin, CommentedDetailView):
+class ProblemComments(ProblemMixin, ProblemClarificationsMixin, InkTemplateMixin, CommentedDetailView):
     context_object_name = 'problem'
     template_name = 'problem/comments-tab.html'
+    ink_template_name = 'ink/problem/discussion.html'
     skip_comment_list = False
+
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and super().uses_ink()
 
     def get_context_data(self, **kwargs):
         context = super(ProblemComments, self).get_context_data(**kwargs)
@@ -475,9 +485,6 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
     context_object_name = 'problem'
     template_name = 'problem/problem.html'
     ink_template_name = 'ink/problem/detail.html'
-
-    def uses_ink(self):
-        return self.request.GET.get('discussion') != '1' and super().uses_ink()
 
     def get_context_data(self, **kwargs):
         context = super(ProblemDetail, self).get_context_data(**kwargs)

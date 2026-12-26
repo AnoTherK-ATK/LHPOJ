@@ -160,7 +160,9 @@ export function setupCommunity() {
         if (elt?.id !== 'comments') return
         enablePreview(elt)
         mathIn(elt)
-        elt.querySelector<HTMLElement>('#comments-title')?.focus({ preventScroll: true })
+        elt.querySelector<HTMLElement>('#comments-title')?.focus({
+            preventScroll: !elt.classList.contains('problem-discussion'),
+        })
     }, listen)
     return () => {
         lifetime.abort()

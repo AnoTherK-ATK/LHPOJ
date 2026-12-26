@@ -8,6 +8,9 @@
             <a href="{{ url('contest_ranking', request.resolver_match.kwargs.contest) }}">{{ _('Rankings') }}</a>
         {% endif %}
         {% if all_submissions_link %}<a href="{{ all_submissions_link }}">{{ _('All submissions') }}</a>{% endif %}
+        {% if best_submissions_link and tab != 'best_submissions_list' %}
+            <a href="{{ best_submissions_link }}">{{ _('Best submissions') }}</a>
+        {% endif %}
         {% if my_submissions_link %}<a href="{{ my_submissions_link }}">{{ _('My submissions') }}</a>
         {% elif request.user.is_authenticated %}
             <a href="{{ url('all_user_submissions', request.user.username) }}">{{ _('My submissions') }}</a>
@@ -45,13 +48,15 @@
             <a class="button" href="{{ ink_list_url }}">{{ _('Clear filters') }}</a>
         </div>
     </form>
-    <div id="ink-submission-list" data-visible-submissions{% if page_obj.number == 1 %}
+    {% set ranked = tab == 'best_submissions_list' %}
+    <div id="ink-submission-list"{% if not ranked %} data-visible-submissions{% endif %}{% if not ranked and page_obj.number == 1 %}
          data-new-results="{{ _('New submissions are available.') }}"{% endif %}>
         <div class="notice link-bar" data-new-results-note hidden><span role="status"></span>
             <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
         </div>
         <table class="problem-table submission-table" role="table" aria-label="{{ _('Submissions') }}">
             <thead role="rowgroup"><tr role="row">
+                {% if ranked %}<th role="columnheader" scope="col">{{ _('Rank') }}</th>{% endif %}
                 <th role="columnheader" scope="col">{{ _('Result') }}</th>
                 <th role="columnheader" scope="col">{{ _('User') }}</th>
                 {% if show_problem %}<th role="columnheader" scope="col">{{ _('Problem') }}</th>{% endif %}
@@ -59,6 +64,7 @@
                 <th role="columnheader" scope="col">{{ _('Time') }}</th>
                 <th role="columnheader" scope="col">{{ _('Memory') }}</th>
                 <th role="columnheader" scope="col">{{ _('Test score') }}</th>
+                {% if ranked %}<th role="columnheader" scope="col">{{ _('Points') }}</th>{% endif %}
                 <th role="columnheader" scope="col">{{ _('Submitted') }}</th>
             </tr></thead>
             <tbody role="rowgroup">
@@ -69,6 +75,7 @@
                     {% set can_view_tests = request.user.is_superuser or submission.problem.testcase_result_visibility_mode == 'A' %}
                     {% set graded = submission.is_graded and submission.status not in ('CE', 'IE', 'AB') %}
                     <tr role="row" data-submitted-at="{{ submission.date.isoformat() }}">
+                        {% if ranked %}<td role="cell" class="number" data-label="{{ _('Rank') }}">{{ page_obj.start_index() + loop.index0 }}</td>{% endif %}
                         <td role="cell" class="problem-name">
                             {% if can_view %}
                                 <a href="{{ url('submission_status', submission.id) }}">#{{ submission.id }} {{ verdict(submission.short_status, submission.long_status) }}</a>
@@ -90,12 +97,13 @@
                         <td role="cell" class="number" data-label="{{ _('Test score') }}">
                             {% if graded %}{{ submission.case_points|floatformat(-3) }} / {{ submission.case_total|floatformat(-3) }}{% else %}—{% endif %}
                         </td>
+                        {% if ranked %}<td role="cell" class="number" data-label="{{ _('Points') }}">{{ submission.ranking_points|floatformat(-3) }}</td>{% endif %}
                         <td role="cell" data-label="{{ _('Submitted') }}">
                             <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="{{ 8 if show_problem else 7 }}">{{ _('No submissions yet.') }}</td></tr>
+                    <tr><td colspan="{{ 7 + (1 if show_problem else 0) + (2 if ranked else 0) }}">{{ _('No submissions yet.') }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

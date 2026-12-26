@@ -4,14 +4,16 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from judge.models import Judge, Language, Submission, SubmissionSource, SubmissionTestCase
+from judge.models import ContestSubmission, Judge, Language, Submission, SubmissionSource, SubmissionTestCase
 from judge.models.problem import ProblemTestcaseAccess, ProblemTestcaseResultAccess, SubmissionSourceAccess
-from judge.models.tests.util import create_contest, create_contest_participation, create_problem, create_user
+from judge.models.tests.util import create_contest, create_contest_participation, create_contest_problem, \
+    create_problem, create_user
 
 INK_PRACTICE_VIEWS = (
     'home', 'problem_list', 'problem_detail', 'problem_submit', 'auth_login', 'registration_register',
-    'submission_status',
-    'all_submissions', 'all_user_submissions', 'chronological_submissions', 'user_submissions',
+    'submission_status', 'submission_source', 'ranked_submissions', 'contest_ranked_submissions',
+    'all_submissions', 'all_user_submissions', 'all_user_submissions_old', 'chronological_submissions',
+    'user_submissions',
 )
 
 
@@ -53,6 +55,47 @@ class InkPracticeTest(TestCase):
 
     def sign_in(self):
         self.client.force_login(self.student)
+
+    def test_source_keeps_line_links_and_existing_permissions(self):
+        submission = Submission.objects.create(user=self.student.profile, problem=self.problem, language=self.python)
+        SubmissionSource.objects.create(submission=submission, source='print(1)\nprint(2)')
+        path = reverse('submission_source', args=[submission.pk])
+        self.assertEqual(self.client.get(path).status_code, 302)
+        self.sign_in()
+        page = self.client.get(path)
+        self.assertContains(page, 'class="ink-source-scroll"')
+        self.assertContains(page, 'id="line-2" href="#line-2"')
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(path), 'class="ink-source-scroll"', status_code=403)
+
+    def test_ranked_submissions_keep_filters_and_choose_best_visible_attempt(self):
+        contest = create_contest('ink-rank', is_visible=True, format_config={})
+        problem = create_contest_problem(contest, self.problem)
+        participation = create_contest_participation(contest, self.student.profile)
+        common = {'user': self.student.profile, 'problem': self.problem, 'status': 'D', 'result': 'AC'}
+        faster_lower_score = Submission.objects.create(**common, language=self.python, points=.2, time=.1)
+        best_practice = Submission.objects.create(**common, language=self.python, points=.45, time=.8)
+        fastest_other_language = Submission.objects.create(**common, language=self.file_language, points=.45, time=.4)
+        for submission, contest_points in ((faster_lower_score, 50), (best_practice, 30)):
+            submission.contest_object = contest
+            submission.save(update_fields=['contest_object'])
+            ContestSubmission.objects.create(submission=submission, problem=problem, participation=participation,
+                                             points=contest_points)
+
+        self.client.force_login(self.author)
+        practice = reverse('ranked_submissions', args=[self.problem.code])
+        response = self.client.get(practice, {'language': self.python.key})
+        self.assertContains(response, 'data-label="Rank"')
+        self.assertEqual([row.pk for row in response.context_data['submissions']], [best_practice.pk])
+        self.assertIn(self.python.key, response.context_data['selected_languages'])
+        response = self.client.get(practice)
+        self.assertEqual([row.pk for row in response.context_data['submissions']], [fastest_other_language.pk])
+
+        self.sign_in()
+        contest_rank = reverse('contest_ranked_submissions', args=[contest.key, self.problem.code])
+        response = self.client.get(contest_rank)
+        self.assertContains(response, 'data-label="Points">50')
+        self.assertEqual([row.pk for row in response.context_data['submissions']], [faster_lower_score.pk])
 
     def post_wa(self, submission, *args, **kwargs):
         submission.status = 'D'

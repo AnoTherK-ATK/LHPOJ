@@ -8,7 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 from reversion import revisions
 
-from judge.models import Badge, Comment, GeneralIssue, Judge, Language, Notification, Rating, Submission, Ticket
+from judge.models import Badge, Comment, CommentLock, GeneralIssue, Judge, Language, NavigationBar, Notification, \
+    Rating, Submission, Ticket
 from judge.models.tests.util import (
     create_blogpost, create_contest, create_contest_participation, create_organization, create_problem, create_solution,
     create_user,
@@ -94,6 +95,29 @@ class InkCommunityTest(TestCase):
         vote = self.client.post(reverse('comment_upvote'), {'id': comment.pk, 'ink_vote': '1'})
         self.assertEqual(vote['Location'], comment.get_ink_url())
 
+    def test_home_renders_blog_content_and_ink_colours_user_references(self):
+        self.writer.profile.rating = 1500
+        self.writer.profile.save(update_fields=['rating'])
+        self.reader.profile.display_rank = 'admin'
+        self.reader.profile.save(update_fields=['display_rank'])
+        content = '**Full announcement** [user:ink_writer] [ruser:ink_reader] [Details](https://example.com/details)'
+        self.post.content = content
+        self.post.save(update_fields=['content'])
+        self.problem.description = content
+        self.problem.save(update_fields=['description'])
+        problems = reverse('problem_list')
+        NavigationBar.objects.create(key='problems', label='Problems', path=problems, order=1)
+
+        home = self.client.get(reverse('home'))
+        self.assertContains(home, f'href="{problems}"', count=1)
+        self.assertNotContains(self.client.get(reverse('blog_modern_list')), 'Full announcement')
+        for page in (home, self.client.get(self.post.get_absolute_url()),
+                     self.client.get(self.problem.get_absolute_url())):
+            self.assertContains(page, '<strong>Full announcement</strong>')
+            self.assertContains(page, 'class="user-reference"', count=2)
+            self.assertContains(page, 'class="handle role-handle--admin role-handle-name"')
+            self.assertContains(page, '<a href="https://example.com/details">Details</a>', html=True)
+
     def test_new_comment_redirect_loads_its_page(self):
         self.client.force_login(self.reader)
         page = f'b:{self.post.pk}'
@@ -107,6 +131,45 @@ class InkCommunityTest(TestCase):
         response = self.client.get(post['Location'])
         self.assertEqual(response.context_data['comments_page_obj'].number, 2)
         self.assertContains(response, 'A reply on the last page.')
+
+    def test_problem_discussion_keeps_statement_and_paginates_in_place(self):
+        path = self.problem.get_absolute_url()
+        fragment_url = reverse('problem_comments', args=[self.problem.code])
+        page = 'p:' + self.problem.code
+        for number in range(26):
+            Comment.objects.create(page=page, author=self.writer.profile, body=f'Problem comment {number:02d}')
+        last = Comment.objects.filter(page=page).order_by('-tree_id').first()
+
+        home = self.client.get(path, {'discussion': '1'})
+        self.assertContains(home, 'id="statement"')
+        self.assertContains(home, 'problem-discussion')
+        self.assertContains(home, 'Log in to comment')
+        self.assertNotContains(home, last.body)
+        link = self.client.get(last.get_ink_url())
+        self.assertContains(link, 'id="statement"')
+        self.assertContains(link, f'id="comment-{last.pk}"')
+        fragment = self.client.get(fragment_url, {'ink': '1', 'page': 2})
+        self.assertContains(fragment, last.body)
+        self.assertNotContains(fragment, 'id="statement"')
+
+        self.client.force_login(self.reader)
+        rejected = self.client.post(path + '?page=2', {'parent': last.pk, 'body': ''})
+        self.assertContains(rejected, 'id="statement"')
+        self.assertContains(rejected, 'id="reply-%d"' % last.pk)
+        self.assertContains(rejected, 'form-errors')
+        reply = self.client.post(path + '?page=2', {'parent': last.pk, 'body': 'Reply from the problem page'})
+        comment = Comment.objects.get(parent=last)
+        self.assertEqual(reply['Location'], comment.get_ink_url())
+        self.assertContains(self.client.get(reply['Location']), 'Reply from the problem page')
+
+        CommentLock.objects.create(page=page)
+        locked = self.client.get(fragment_url, {'ink': '1', 'page': 2})
+        self.assertContains(locked, 'Comments are disabled on this page.')
+        self.assertNotContains(locked, last.body)
+        self.assertEqual(self.client.post(path, {'body': 'Blocked comment'}).status_code, 403)
+        self.problem.is_public = False
+        self.problem.save(update_fields=['is_public'])
+        self.assertNotContains(self.client.get(fragment_url, {'ink': '1'}), 'Problem comment', status_code=404)
 
     def test_locked_editorial_and_private_post_block_writes_and_revisions(self):
         with revisions.create_revision():

@@ -85,6 +85,7 @@ class CommentForm(ModelForm):
 
 class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
     ink_comment_list = False
+    hide_locked_ink_comments = False
 
     def uses_ink_comments(self):
         return self.ink_comment_list and self.uses_ink()
@@ -167,6 +168,8 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
         context['comment_lock'] = self.is_comment_locked()
         if self.uses_ink_comments():
             context['ink_comment_url'], context['ink_thread_url'] = self.get_ink_thread_urls()
+            if context['comment_lock'] and self.hide_locked_ink_comments:
+                return context
 
         # A comment_form with errors must always be redisplayed with the full
         # comment list around it (see the comment-error fallback in templates),

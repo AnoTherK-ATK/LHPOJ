@@ -13,7 +13,7 @@
             {% for tag in post.tags.all() %}<a class="community-label" href="{{ url('blog_modern_list') }}?tag={{ tag.slug|urlencode }}">{{ tag.name }}</a>{% endfor %}
         </div>
         {% if not post.visible or post.publish_on > ink_now %}<p class="notice">{{ _('Unpublished post') }}</p>{% endif %}
-        <article class="prose-ink" data-ink-math>{{ post.content|markdown('blog', MATH_ENGINE)|reference }}</article>
+        <article class="prose-ink" data-ink-math>{{ post.content|markdown('blog', MATH_ENGINE)|reference(ink=true) }}</article>
         <div class="community-votes">
             <span class="number">{{ post.score }}</span>
             {% if request.user.is_authenticated and not request.profile.mute and not request.profile.is_new_user and request.profile not in post.authors.all() and not post.vote_score %}

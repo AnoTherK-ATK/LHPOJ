@@ -17,6 +17,21 @@ systemTheme.addEventListener('change', ({ matches }) => {
 
 htmx.config.selfRequestsOnly = true
 
+const copySource = document.querySelector<HTMLButtonElement>('[data-copy-source]')
+const sourceCode = document.querySelector('[data-source-code] pre')
+const copyStatus = document.querySelector('[data-copy-source-status]')
+if (copySource && sourceCode && copyStatus && navigator.clipboard) {
+    copySource.hidden = false
+    copySource.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(sourceCode.textContent ?? '')
+            copyStatus.textContent = copySource.dataset.copied ?? ''
+        } catch {
+            copyStatus.textContent = copySource.dataset.copyFailed ?? ''
+        }
+    })
+}
+
 for (const image of document.querySelectorAll<HTMLImageElement>('[data-ink-image]')) {
     const useFallback = () => {
         const alternate = image.dataset.inkImageAlternate

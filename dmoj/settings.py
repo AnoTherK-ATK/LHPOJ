@@ -809,8 +809,9 @@ LHPOJ_INK_ENABLED = os.environ.get('LHPOJ_INK_ENABLED') == '1'
 # Override in dmoj/local_settings.py to use solid rating and role colors.
 LHPOJ_INK_RATING_EFFECTS = True
 LHPOJ_INK_VIEWS = (
-    'home', 'problem_list', 'problem_detail', 'problem_submit', 'auth_login', 'registration_register',
-    'all_submissions', 'all_user_submissions', 'chronological_submissions', 'user_submissions', 'submission_status',
+    'home', 'problem_list', 'problem_detail', 'problem_comments', 'problem_submit', 'auth_login', 'registration_register',
+    'all_submissions', 'all_user_submissions', 'all_user_submissions_old', 'chronological_submissions',
+    'user_submissions', 'submission_status', 'submission_source', 'ranked_submissions', 'contest_ranked_submissions',
     'contest_list', 'contest_calendar', 'contest_view', 'contest_all_problems', 'contest_register', 'contest_join',
     'contest_ranking', 'contest_public_ranking', 'contest_official_ranking', 'contest_list_organization',
     'contest_all_submissions', 'contest_all_user_submissions', 'contest_user_submissions', 'organization_list',

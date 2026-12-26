@@ -109,8 +109,9 @@ class SubmissionDetailBase(LoginRequiredMixin, TitleMixin, SubmissionMixin, Deta
         })
 
 
-class SubmissionSource(SubmissionDetailBase):
+class SubmissionSource(InkTemplateMixin, SubmissionDetailBase):
     template_name = 'submission/source.html'
+    ink_template_name = 'ink/submission/source.html'
 
     def get_queryset(self):
         return super().get_queryset().select_related('source')
@@ -648,8 +649,8 @@ class ProblemSubmissionsBase(SubmissionsListBase):
         return super(ProblemSubmissionsBase, self).get(request, *args, **kwargs)
 
     def get_all_submissions_page(self):
-        if hasattr(self, 'contest'):
-            return reverse('contest_all_submissions', kwargs={'contest': self.contest.key})
+        if self.is_contest_scoped:
+            return super().get_all_submissions_page()
         return reverse('chronological_submissions', kwargs={'problem': self.problem.code})
 
     def get_context_data(self, **kwargs):
@@ -657,7 +658,7 @@ class ProblemSubmissionsBase(SubmissionsListBase):
         if self.dynamic_update:
             context['dynamic_update'] = context['page_obj'].number == 1
             context['dynamic_problem_id'] = self.problem.id
-        if hasattr(self, 'contest'):
+        if self.is_contest_scoped:
             context['best_submissions_link'] = reverse('contest_ranked_submissions',
                                                        kwargs={'problem': self.problem.code,
                                                                'contest': self.contest.key})
@@ -669,7 +670,7 @@ class ProblemSubmissionsBase(SubmissionsListBase):
 class ProblemSubmissions(InfinitePaginationMixin, ProblemSubmissionsBase):
     def get_my_submissions_page(self):
         if self.request.user.is_authenticated:
-            if hasattr(self, 'contest'):
+            if self.is_contest_scoped:
                 return reverse('contest_user_submissions', kwargs={'problem': self.problem.code,
                                                                    'user': self.request.user.username,
                                                                    'contest': self.contest.key})

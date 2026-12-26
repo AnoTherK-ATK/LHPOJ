@@ -13,6 +13,7 @@ from markupsafe import Markup
 
 from judge.highlight_code import highlight_code
 from judge.jinja2.markdown.lazy_load import lazy_load as lazy_load_processor
+from judge.jinja2.reference import rereference
 from judge.utils.camo import client as camo_client
 from judge.utils.texoid import TEXOID_ENABLED, TexoidRenderer
 from .bleach_whitelist import all_styles, mathml_attrs, mathml_tags
@@ -24,6 +25,17 @@ NOFOLLOW_WHITELIST = settings.NOFOLLOW_EXCLUDED
 
 
 cleaner_cache = {}
+
+
+class UserReferences(markdown2.Extra):
+    name = 'user-references'
+    order = ((markdown2.Stage.ESCAPE_SPECIAL,), ())
+
+    def run(self, text):
+        return rereference.sub(lambda match: match[0].replace('_', r'\_'), text)
+
+
+UserReferences.register()
 
 
 def get_cleaner(name, params):
@@ -96,7 +108,7 @@ def markdown(text, style, math_engine=None, lazy_load=False, strip_paragraphs=Fa
     else:
         safe_mode = None
 
-    extras = ['latex', 'spoiler', 'fenced-code-blocks', 'cuddled-lists', 'tables', 'strike']
+    extras = ['latex', 'spoiler', 'fenced-code-blocks', 'cuddled-lists', 'tables', 'strike', 'user-references']
     if styles.get('nofollow', True):
         extras.append('nofollow')
 

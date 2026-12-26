@@ -57,6 +57,24 @@ def get_user_info(usernames):
                    .values_list('user__username', 'display_rank', 'rating')}
 
 
+def get_ink_user(username, data):
+    if not data:
+        return get_user(username, data)
+
+    rank, rating = data
+    link = Element('a', {'class': 'user-reference', 'href': reverse('user_page', args=[username])})
+    if rank == 'admin':
+        classes = 'handle role-handle--admin role-handle-name'
+    elif rank in ('staff', 'contributor'):
+        classes = 'handle role-handle--contributor role-handle-name'
+    else:
+        classes = 'handle ' + (rating_class(rating) if rating is not None else 'rate-none')
+    label = Element('span', {'class': classes})
+    label.text = username
+    link.append(label)
+    return link
+
+
 reference_map = {
     'user': (get_user, get_user_info),
     'ruser': (get_user_rating, get_user_info),
@@ -89,11 +107,12 @@ def populate_list(queries, list, element, tail, children):
         list.append((element, tail, children))
 
 
-def update_tree(list, results, is_tail=False):
+def update_tree(list, results, is_tail=False, ink=False):
     for element, text, children in list:
         after = []
         for type, name, tail in children:
-            child = reference_map[type][0](name, results[type].get(name))
+            render_user = get_ink_user if ink else reference_map[type][0]
+            child = render_user(name, results[type].get(name))
             child.tail = tail
             after.append(child)
 
@@ -114,20 +133,22 @@ def update_tree(list, results, is_tail=False):
 
 
 @registry.filter
-def reference(text):
+def reference(text, ink=False):
     tree = lxml_tree.fromstring(text)
     texts = []
     tails = []
     queries = defaultdict(list)
     for element in tree.iter():
-        if element.text:
+        if ink and any(parent.tag in ('a', 'code', 'pre') for parent in element.iterancestors()):
+            continue
+        if element.text and not (ink and element.tag in ('a', 'code', 'pre')):
             populate_list(queries, texts, element, *process_reference(element.text))
         if element.tail:
             populate_list(queries, tails, element, *process_reference(element.tail))
 
     results = {type: reference_map[type][1](values) for type, values in queries.items()}
-    update_tree(texts, results, is_tail=False)
-    update_tree(tails, results, is_tail=True)
+    update_tree(texts, results, is_tail=False, ink=ink)
+    update_tree(tails, results, is_tail=True, ink=ink)
     return tree
 
 

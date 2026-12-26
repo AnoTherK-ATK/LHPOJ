@@ -8,7 +8,7 @@
         </nav>
         {% if not has_solved_problem %}<p class="notice">{{ _('Use this editorial when stuck. Write your own solution before submitting.') }}</p>{% endif %}
         <div class="community-meta">{% for author in solution.authors.all() %}{{ person(author) }}{% endfor %}</div>
-        <article class="prose-ink" data-ink-math>{{ solution.content|markdown('solution', MATH_ENGINE)|reference }}</article>
+        <article class="prose-ink" data-ink-math>{{ solution.content|markdown('solution', MATH_ENGINE)|reference(ink=true) }}</article>
         {% include 'ink/community/thread.html' %}
     </div>
 {% endblock %}

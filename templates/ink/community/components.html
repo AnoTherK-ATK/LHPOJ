@@ -23,7 +23,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro post_list(posts, counts) %}
+{% macro post_list(posts, counts, full_content=false) %}
     <ul class="community-posts">
         {% for post in posts %}
             <li>
@@ -36,7 +36,11 @@
                         <a href="{{ post.get_absolute_url() }}#comments">{{ counts[post.id] }} {{ _('Comments')|lower }}</a>
                     {% endif %}
                 </div>
-                {% if post.summary %}<p>{{ post.summary|striptags|truncate(240) }}</p>{% endif %}
+                {% if full_content %}
+                    <div class="prose-ink home-post-body" data-ink-math>{{ post.content|markdown('blog', MATH_ENGINE)|reference(ink=true) }}</div>
+                {% elif post.summary %}
+                    <p>{{ post.summary|striptags|truncate(240) }}</p>
+                {% endif %}
             </li>
         {% else %}<li>{{ _('No posts yet.') }}</li>{% endfor %}
     </ul>
