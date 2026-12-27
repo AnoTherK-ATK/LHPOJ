@@ -26,7 +26,7 @@ Rà theo 127 mẫu path chính trong danh mục `.agents/frontend/lhpoj-danh-muc
 | Trạng thái | `/status/oj/` với bộ chọn thời gian và các biểu đồ hiện có |
 | Rút gọn URL | Danh sách, tạo, chi tiết, sửa, xác nhận xóa |
 
-Các biến thể ngoài số đếm cần được duyệt riêng. Bình luận luyện tập đã nằm trong trang đề Ink, kể cả khi mở từ liên kết cũ `?discussion=1#comments`. Các trang lỗi 403, 404, 500 còn thiếu bố cục Ink dùng chung. Tài liệu hướng dẫn viết blog và custom checker cần đối chiếu đích liên kết trước khi tiếp tục dùng lại trong form. Trang thi chính thức và những lượt thi dùng giao diện theo điều kiện hiện có cần kiểm tra riêng với trạng thái thời gian, freeze và quyền xem.
+Các biến thể ngoài số đếm cần được duyệt riêng. Bình luận luyện tập đã nằm trong trang đề Ink, kể cả khi mở từ liên kết cũ `?discussion=1#comments`. Trang lỗi 403, 404 và 500 dùng chung bố cục ngoài danh mục chính. Tài liệu hướng dẫn viết blog và custom checker cần đối chiếu đích liên kết trước khi tiếp tục dùng lại trong form. Trang thi chính thức và những lượt thi dùng giao diện theo điều kiện hiện có cần kiểm tra riêng với trạng thái thời gian, freeze và quyền xem.
 
 ## Dùng lại bố cục theo luồng
 

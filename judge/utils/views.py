@@ -4,9 +4,12 @@ from django.views.generic import FormView
 from django.views.generic.detail import SingleObjectMixin
 
 from judge.utils.diggpaginator import DiggPaginator
+from judge.views.error import render_error, uses_ink_errors
 
 
 def generic_message(request, title, message, status=None):
+    if status in (403, 404) and uses_ink_errors(request):
+        return render_error(request, status, title, message)
     return render(request, 'generic-message.html', {
         'message': message,
         'title': title,
