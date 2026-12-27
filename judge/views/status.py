@@ -7,7 +7,7 @@ from django.utils.translation import gettext as _
 from packaging import version
 
 from judge.models import Judge, Language, RuntimeVersion
-from judge.utils.views import render_ink
+from judge.utils.views import ink_enabled, render_ink
 
 __all__ = ['status_all', 'status_table']
 
@@ -33,8 +33,9 @@ def status_oj(request):
     if not request.user.is_superuser:
         return HttpResponseBadRequest(_('You must be admin to view this content.'), content_type='text/plain')
 
-    return render(request, 'status/oj-status.html', {
+    return render_ink(request, 'status/oj-status.html', 'status/oj-status.html', {
         'title': _('OJ Status'),
+        'ink_dashboard': ink_enabled(request),
     })
 
 

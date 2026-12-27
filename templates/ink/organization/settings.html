@@ -1,0 +1,71 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import field with context %}
+{% set create = request.resolver_match.url_name == 'organization_create' %}
+{% block media %}{{ form.media.css }}{% endblock %}
+{% block js_media %}
+    {% include 'ink/components/jquery.html' %}
+    {{ form.media.js }}
+    <script src="{{ static('libs/featherlight/featherlight.min.js') }}"></script>
+{% endblock %}
+{% block body %}
+    {% if create %}<nav class="link-bar"><a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a></nav>
+    {% else %}{% include 'ink/organization/nav.html' %}{% endif %}
+    <form method="post" class="community-reading ink-panel settings-fields" data-ink-math-preview>
+        {% csrf_token %}{{ form.non_field_errors() }}
+        {% for input in form.visible_fields() %}
+            {% if input.name == 'about' %}
+                <div class="tool-field settings-wide">{{ input.label_tag() }}{{ input }}{{ input.errors }}</div>
+            {% elif input.name in ('admins', 'logo_override_image') %}
+                <div class="settings-wide">{{ field(input) }}</div>
+            {% else %}{{ field(input) }}{% endif %}
+        {% endfor %}
+        <div class="link-bar settings-wide"><button class="primary" type="submit">{{ _('Create') if create else _('Update') }}</button></div>
+    </form>
+    {% if quota_form %}
+        <section class="ink-panel community-reading">
+            <h2>{{ _('Quota Grants') }}</h2>
+            {% if existing_quotas %}
+                <div class="statistics-scroll">
+                    <table class="statistics-table">
+                        <thead><tr>
+                            {% for label in [_('Start'), _('End'), _('+ Problems'), _('+ Storage'), _('Actions')] %}<th scope="col">{{ label }}</th>{% endfor %}
+                        </tr></thead>
+                        <tbody>{% for quota in existing_quotas %}
+                            <tr>
+                                <td>{{ quota.start_date }}</td><td>{{ quota.end_date }}</td><td>{{ quota.added_problems }}</td><td>{{ quota.added_storage|filesizeformat }}</td>
+                                <td><details><summary>{{ _('Delete') }}</summary>
+                                    <form method="post" action="{{ url('organization_quota_delete', organization.slug, quota.id) }}">
+                                        {% csrf_token %}<button class="danger-button" type="submit">{{ _('Delete this quota grant?') }}</button>
+                                    </form>
+                                </details></td>
+                            </tr>
+                        {% endfor %}</tbody>
+                    </table>
+                </div>
+            {% else %}<p>{{ _('No quota grants yet.') }}</p>{% endif %}
+            <h3>{{ _('Add Quota Grant') }}</h3>
+            <form method="post" action="{{ url('organization_quota_add', organization.slug) }}" class="community-form" data-quota-form>
+                {% csrf_token %}
+                <div class="settings-fields">{% for input in quota_form.visible_fields() %}{{ field(input) }}{% endfor %}</div>
+                <button type="submit" class="primary">{{ _('Add') }}</button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}
+{% block bodyend %}{% if quota_form %}
+    <script>
+        (() => {
+            const form = document.querySelector('[data-quota-form]');
+            const start = form.elements.namedItem('start_date');
+            const end = form.elements.namedItem('end_date');
+            function suggestEnd() {
+                if (!start.value) return;
+                const date = new Date(start.value + 'T00:00:00Z');
+                date.setUTCFullYear(date.getUTCFullYear() + 1);
+                end.value = date.toISOString().slice(0, 10);
+            }
+            start.addEventListener('change', suggestEnd);
+            if (!end.value) suggestEnd();
+        })();
+    </script>
+{% endif %}{% endblock %}

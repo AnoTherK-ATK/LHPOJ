@@ -1,0 +1,98 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/macros.html' import avatar, copy_button, handle with context %}
+{% macro profile_field(field) %}
+    <div class="tool-field">{{ field.label_tag() }}{{ field }}{{ field.errors }}</div>
+{% endmacro %}
+{% block media %}{{ form.media.css }}{% endblock %}
+{% block js_media %}
+    {% include 'ink/components/jquery.html' %}
+    {% for script in form.media.render_js() %}
+        {{ script }}
+        {% if 'admin/js/jquery.init.js' in script %}<script>window.$ = window.jQuery = django.jQuery;</script>{% endif %}
+    {% endfor %}
+    <script src="{{ static('libs/featherlight/featherlight.min.js') }}"></script>
+{% endblock %}
+{% block body %}
+    {% include 'ink/community/profile-nav.html' %}
+    <div class="profile-settings-layout">
+        <form method="post" class="community-form" id="edit-profile-form" data-ink-math-preview>
+            {% csrf_token %}
+            {{ form.non_field_errors() }}{{ form_user.non_field_errors() }}
+            <section class="ink-panel">
+                <div class="profile-editor-identity">
+                    {{ avatar(profile, 74, eager=true) }}
+                    <div>
+                        <h2>{{ handle(profile.display_name, profile.rating, profile.display_rank) }}</h2>
+                        {% if profile.display_name != profile.user.username %}<div class="code-label">@{{ profile.user.username }}</div>{% endif %}
+                        <a href="https://www.gravatar.com/" target="_blank" rel="noopener">{{ _('Change your avatar') }}</a>
+                    </div>
+                </div>
+                <div class="settings-fields">
+                    {% if form_user.first_name %}{{ profile_field(form_user.first_name) }}{% endif %}
+                    {% if form.display_badge %}{{ profile_field(form.display_badge) }}{% endif %}
+                    {% if form.about %}<div class="settings-wide">{{ profile_field(form.about) }}</div>{% endif %}
+                </div>
+            </section>
+            <section class="ink-panel">
+                <h2>{{ _('Preferences') }}</h2>
+                <div class="settings-fields">
+                    {% for name in ('timezone', 'language', 'site_theme', 'ace_theme', 'math_engine') %}
+                        {% if name in form.fields %}{{ profile_field(form[name]) }}{% endif %}
+                    {% endfor %}
+                    {% if form.organizations %}<div class="settings-wide">{{ profile_field(form.organizations) }}</div>{% endif %}
+                    {% for name in ('newsletter', 'test_site') %}
+                        {% if name in form.fields %}
+                            <div><label class="check">{{ form[name] }}{{ form[name].label }}</label>{{ form[name].errors }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </section>
+            <button type="submit" class="primary">{{ _('Update profile') }}</button>
+        </form>
+        <aside class="settings-aside" id="account-security">
+            <section class="ink-panel">
+                <h2>{{ _('Security') }}</h2>
+                <p><a href="{{ url('password_change') }}">{{ _('Change your password') }}</a></p>
+                {% if profile.is_totp_enabled %}
+                    <h3>{{ _('Two-factor authentication is enabled:') }}</h3>
+                    <div class="link-bar">
+                        <a class="button" href="{{ url('refresh_2fa') }}">{{ _('Refresh') }}</a>
+                        {% if require_staff_2fa and request.user.is_staff and not profile.is_webauthn_enabled %}
+                            <button type="button" disabled>{{ _('Disable') }}</button>
+                        {% else %}<a class="button" href="{{ url('disable_2fa') }}">{{ _('Disable') }}</a>{% endif %}
+                    </div>
+                    {% if require_staff_2fa and request.user.is_staff and not profile.is_webauthn_enabled %}
+                        <p class="form-note">{{ _('The administrators for this site require all the staff to have Two-factor Authentication enabled, so it may not be disabled at this time.') }}</p>
+                    {% endif %}
+                    <h3>{{ _('Scratch codes:') }}</h3>
+                    <button id="profile-scratch" type="button" data-url="{{ url('generate_scratch_codes') }}">{{ _('Regenerate') if profile.scratch_codes else _('Generate') }}</button>
+                    <div id="profile-scratch-result" hidden>
+                        <p>{{ _('You will not be able to view your scratch codes after you leave this page!') }}</p>
+                        <pre><code id="profile-scratch-codes"></code></pre>
+                        {{ copy_button('profile-scratch-codes') }}
+                    </div>
+                {% else %}
+                    <h3>{{ _('Two-factor Authentication is disabled:') }}</h3>
+                    <a class="button" href="{{ url('enable_2fa') }}">{{ _('Enable') }}</a>
+                {% endif %}
+                {% if HAS_WEBAUTHN %}
+                    <h3>{{ _('Security keys:') }}</h3>
+                    <ul class="ink-link-list">
+                        {% for credential in profile.webauthn_credentials.all() %}
+                            <li class="security-key-row"><span>{{ credential.name }}</span>
+                                <button type="button" data-security-key-delete="{{ url('webauthn_delete', credential.id) }}">{{ _('Delete') }}</button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <label class="tool-field" for="new-webauthn-name">{{ _('Enter a name for this key') }}
+                        <input id="new-webauthn-name" type="text" maxlength="100">
+                    </label>
+                    <button type="button" id="new-webauthn" data-url="{{ url('webauthn_attest') }}">{{ _('Add') }}</button>
+                {% endif %}
+                <p id="profile-security-status" role="status" hidden></p>
+            </section>
+            {% if can_download_data %}<section class="ink-panel"><h2>{{ _('Data') }}</h2><a href="{{ url('user_prepare_data') }}">{{ _('Download your data') }}</a></section>{% endif %}
+        </aside>
+    </div>
+{% endblock %}
+{% block bodyend %}{% include 'ink/account/profile-actions.html' %}{% endblock %}

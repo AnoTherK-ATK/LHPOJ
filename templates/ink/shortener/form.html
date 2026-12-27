@@ -1,0 +1,21 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import field with context %}
+{% block media %}{{ form.media.css }}{% endblock %}
+{% block js_media %}
+    {% include 'ink/components/jquery.html' %}
+    {% include 'leave-warning.html' %}
+    {{ form.media.js }}
+{% endblock %}
+{% block body %}
+    {% include 'ink/shortener/nav.html' %}
+    <form method="post" class="community-form community-reading ink-panel">
+        {% csrf_token %}{{ form.non_field_errors() }}
+        {{ field(form.original_url) }}
+        {{ field(form.short_code) }}
+        {{ field(form.is_active) }}
+        <div class="link-bar">
+            <button type="submit" class="primary">{{ _('Save') if is_edit else _('Create') }}</button>
+            {% if is_edit and perms.urlshortener.view_urlshortener %}<a class="button" href="{{ object.get_absolute_url() }}">{{ _('Cancel') }}</a>{% endif %}
+        </div>
+    </form>
+{% endblock %}

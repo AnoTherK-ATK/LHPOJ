@@ -33,7 +33,7 @@ from judge.utils.organization import add_admin_to_group, add_quota_context
 from judge.utils.ranker import ranker
 from judge.utils.stats import get_lines_chart, get_pie_chart
 from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, QueryStringSortMixin, TitleMixin, generic_message, \
-    paginate_query_context
+    paginate_query_context, render_ink
 from judge.views.blog import BlogPostCreate, PostListBase
 from judge.views.contests import ContestList, CreateContest
 from judge.views.problem import ProblemCreate, ProblemList
@@ -445,8 +445,9 @@ class OrganizationRequestLog(OrganizationRequestBaseView):
         return context
 
 
-class CreateOrganization(PermissionRequiredMixin, TitleMixin, CreateView):
+class CreateOrganization(PermissionRequiredMixin, InkTemplateMixin, TitleMixin, CreateView):
     template_name = 'organization/edit.html'
+    ink_template_name = 'ink/organization/settings.html'
     model = Organization
     form_class = OrganizationForm
     permission_required = 'judge.add_organization'
@@ -477,7 +478,7 @@ class CreateOrganization(PermissionRequiredMixin, TitleMixin, CreateView):
         if self.has_permission():
             if self.request.user.profile.admin_of.count() >= settings.VNOJ_ORGANIZATION_ADMIN_LIMIT and \
                not self.request.user.has_perm('spam_organization'):
-                return render(request, 'organization/create-limit-error.html', {
+                return render_ink(request, 'organization/create-limit-error.html', 'ink/organization/create-limit.html', {
                     'admin_of': self.request.user.profile.admin_of.all(),
                     'admin_limit': settings.VNOJ_ORGANIZATION_ADMIN_LIMIT,
                     'title': _("Can't create organization"),
@@ -488,8 +489,9 @@ class CreateOrganization(PermissionRequiredMixin, TitleMixin, CreateView):
                                    _('You are not allowed to create new organizations.'), status=403)
 
 
-class EditOrganization(LoginRequiredMixin, TitleMixin, AdminOrganizationMixin, UpdateView):
+class EditOrganization(LoginRequiredMixin, InkTemplateMixin, TitleMixin, AdminOrganizationMixin, UpdateView):
     template_name = 'organization/edit.html'
+    ink_template_name = 'ink/organization/settings.html'
     model = Organization
     form_class = OrganizationForm
 
@@ -878,10 +880,11 @@ class ContestCreateOrganization(AdminOrganizationMixin, CreateContest):
         return context
 
 
-class OrganizationStorageDashboard(LoginRequiredMixin, TitleMixin, AdminOrganizationMixin,
+class OrganizationStorageDashboard(LoginRequiredMixin, InkTemplateMixin, TitleMixin, AdminOrganizationMixin,
                                    InfinitePaginationMixin, ListView):
     """Dashboard showing storage usage for organization admins."""
     template_name = 'organization/usage.html'
+    ink_template_name = template_name
     context_object_name = 'problems'
     paginate_by = MAX_BULK_DELETE_PROBLEMS
 
@@ -996,6 +999,7 @@ class OrganizationStorageDashboard(LoginRequiredMixin, TitleMixin, AdminOrganiza
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        context['ink_dashboard'] = self.uses_ink()
         org = self.organization
         add_quota_context(org, context)
 

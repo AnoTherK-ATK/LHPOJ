@@ -45,12 +45,12 @@ def ink_enabled(request, view_name=None, allow_active_contest=False):
             not getattr(request, 'official_contest_mode', False))
 
 
-def render_ink(request, template, ink_template, context):
+def render_ink(request, template, ink_template, context, status=None):
     if ink_enabled(request):
-        response = render(request, ink_template, context)
+        response = render(request, ink_template, context, status=status)
         response['Cache-Control'] = 'private, no-store'
         return response
-    return render(request, template, context)
+    return render(request, template, context, status=status)
 
 
 class InkTemplateMixin:

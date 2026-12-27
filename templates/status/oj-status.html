@@ -1,6 +1,13 @@
-{% extends "base.html" %}
+{% extends 'base_ink.html' if ink_dashboard else 'base.html' %}
+
+{% block main_class %} ink-dashboard{% endblock %}
 
 {% block js_media %}
+    {% if ink_dashboard %}
+        {% include 'ink/components/jquery.html' %}
+        <script src="{{ static('libs/moment.js') }}"></script>
+        <script>moment.locale({{ LANGUAGE_CODE|tojson }});</script>
+    {% endif %}
     {% compress js %}
         {% include "stats/media-js.html" %}
         <script type="text/javascript" src="{{ static('vnoj/daterangepicker/daterangepicker.min.js') }}"></script>
@@ -21,6 +28,7 @@
                         utc_offset: moment().utcOffset()
                     },
                     success: function (stats) {
+                        $('#oj-chart-error').prop('hidden', true);
                         if (by_day_chart == null) {
                             by_day_chart = draw_vertical_stacked_bar_chart(stats.by_day, $('#by-day'));
                         } else {
@@ -28,13 +36,13 @@
                             by_day_chart.update();
                         }
                         if (by_language_chart == null) {
-                            by_language_chart = draw_pie_chart(stats.by_language, $('#by-language'));
+                            by_language_chart = draw_pie_chart(stats.by_language, $('#by-language'){{ ', { responsive: true }' if ink_dashboard else '' }});
                         } else {
                             by_language_chart.data = stats.by_language;
                             by_language_chart.update();
                         }
                         if (result_chart == null) {
-                            result_chart = draw_pie_chart(stats.result, $('#result'));
+                            result_chart = draw_pie_chart(stats.result, $('#result'){{ ', { responsive: true }' if ink_dashboard else '' }});
                         } else {
                             result_chart.data = stats.result;
                             result_chart.update();
@@ -52,9 +60,7 @@
                             org_by_day_chart.update();
                         }
                     },
-                    error: function (data) {
-                        console.log('Could not load OJ stats');
-                    }
+                    error: function () { $('#oj-chart-error').prop('hidden', false); }
                 });
             }
 
@@ -92,10 +98,15 @@
                 $('#daterange').on('apply.daterangepicker', function(ev, picker) {
                     draw_charts(picker.startDate, picker.endDate);
                 });
+                {% if ink_dashboard %}
+                    var range = $('#daterange').data('daterangepicker');
+                    cb(range.startDate, range.endDate);
+                    draw_charts(range.startDate, range.endDate);
+                {% endif %}
             });
         </script>
     {% endcompress %}
-    {% include "contest/media-js.html" %}
+    {% if not ink_dashboard %}{% include 'contest/media-js.html' %}{% endif %}
 {% endblock %}
 
 {% block media %}
@@ -107,15 +118,35 @@
 {% block title_ruler %}{% endblock %}
 
 {% block title_row %}
-    {% set tab = 'OJ' %}
-    {% include "status/status-tabs.html" %}
+    {% if ink_dashboard %}{{ super() }}
+    {% else %}{% set tab = 'OJ' %}{% include 'status/status-tabs.html' %}{% endif %}
 {% endblock %}
 
 {% block body %}
-    <div id="daterange" style="background: #fff; cursor: pointer; padding: 5px 10px; border: 1px solid #ccc;">
+    {% if ink_dashboard %}
+        {% include 'ink/community/status/nav.html' %}
+        <button type="button" id="daterange" aria-label="{{ _('Custom Range') }}"><span></span></button>
+    {% else %}<div id="daterange" style="cursor: pointer; padding: 5px 10px; border: 1px solid #ccc;">
         <i class="fa fa-calendar"></i>&nbsp;
         <span></span> <i class="fa fa-caret-down"></i>
-    </div>
+    </div>{% endif %}
+    <p id="oj-chart-error" class="notice" role="status" hidden>{{ _('Could not load OJ stats') }}</p>
+    {% if ink_dashboard %}
+        <div class="oj-chart-grid">
+            {% for id, label, wide in [
+                ('by-day', _('Submissions by Day'), true), ('by-language', _('Submissions by Language'), false),
+                ('result', _('Submissions Result'), false), ('queue-time', _('Queue Time'), true),
+                ('org-by-day', _('Organization Submissions/New Problems by Day'), true),
+            ] %}
+                <section class="ink-panel{% if wide %} settings-wide{% endif %}">
+                    <h2 id="{{ id }}-title">{{ label }}</h2>
+                    <div class="oj-chart{% if wide and id != 'queue-time' %} oj-chart-wide{% endif %}" id="{{ id }}">
+                        <canvas role="img" aria-labelledby="{{ id }}-title"></canvas>
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
+    {% else %}
     <table id="stats-table" class="table">
         <tr>
             <th colspan="2">{{ _('Submissions by Day') }}</th>
@@ -164,4 +195,5 @@
             </td>
         </tr>
     </table>
+    {% endif %}
 {% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'ink/auth/base.html' %}
+{% block body %}
+    {% set route = request.resolver_match.url_name %}
+    <section class="ink-panel password-result">
+        {% if route == 'auth_logout' %}
+            <p>{{ _('See you later!') }}</p>
+        {% elif route == 'registration_complete' and send_activation_email %}
+            <p>{{ _('You have successfully been registered. An email has been sent to the email address you provided to confirm your registration.') }}</p>
+            {% if misc_config.discord_invite_link and misc_config.discord_invite_shieldio %}
+                <p>{{ _('See you soon! If you have problems activating your account, feel free to shoot us a message at: ') }} <a href="{{ misc_config.discord_invite_link }}">Discord</a></p>
+            {% endif %}
+        {% elif route == 'registration_complete' or route == 'registration_activation_complete' %}
+            <p>{{ _('Your account has been successfully activated.') }}</p>
+        {% elif route == 'registration_disallowed' %}
+            <p>{{ _('Registration is currently closed. Please contact an administrator.') }}</p>
+        {% elif route == 'registration_activate' %}
+            <p>{{ _('The activation link is invalid or has expired.') }}</p>
+        {% elif route == 'social_auth_error' and message %}
+            <p class="literal-notes">{{ message }}</p>
+        {% endif %}
+        <div class="link-bar">
+            <a class="button primary" href="{{ url('auth_login') }}">{{ _('Log in') }}</a>
+            <a href="{{ url('home') }}">{{ _('Home') }}</a>
+        </div>
+    </section>
+{% endblock %}

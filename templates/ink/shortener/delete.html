@@ -1,0 +1,18 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    {% include 'ink/shortener/nav.html' %}
+    <form method="post" class="ink-panel community-reading">
+        {% csrf_token %}
+        <p class="notice">{{ _('Are you sure you want to delete this URL shortener? This action cannot be undone.') }}</p>
+        <dl class="settings-details">
+            <dt>{{ _('Short Code') }}</dt><dd><code>{{ shortener.short_code }}</code></dd>
+            <dt>{{ _('Original URL') }}</dt><dd class="settings-url">{{ shortener.original_url }}</dd>
+            <dt>{{ _('Access Count') }}</dt><dd>{{ shortener.access_count }}</dd>
+            <dt>{{ _('Created') }}</dt><dd>{{ shortener.created_time|date('d/m/Y H:i') }}</dd>
+        </dl>
+        <div class="link-bar">
+            <button class="danger-button" type="submit">{{ _('Delete') }}</button>
+            {% if perms.urlshortener.view_urlshortener %}<a class="button" href="{{ shortener.get_absolute_url() }}">{{ _('Cancel') }}</a>{% endif %}
+        </div>
+    </form>
+{% endblock %}

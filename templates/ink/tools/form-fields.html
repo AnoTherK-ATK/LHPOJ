@@ -1,11 +1,6 @@
 {% from 'ink/community/components.html' import markdown_preview with context %}
 
-{% macro fields(form, identify=false) %}
-    {{ form.non_field_errors() }}
-    {% for field in form.hidden_fields() %}
-        {{ field }}{{ field.errors }}
-    {% endfor %}
-    {% for field in form.visible_fields() %}
+{% macro field(field, identify=false) %}
         <div class="tool-field"{% if identify %} data-field-name="{{ field.name }}"{% endif %}>
             {% set preview = field.field.widget.attrs.get('data-markdownfy-url') %}
             {% if field.widget_type == 'checkbox' %}
@@ -23,5 +18,14 @@
             {% endif %}
             {% if field.help_text %}<div class="form-note">{{ field.help_text|safe }}</div>{% endif %}
         </div>
+{% endmacro %}
+
+{% macro fields(form, identify=false) %}
+    {{ form.non_field_errors() }}
+    {% for hidden in form.hidden_fields() %}
+        {{ hidden }}{{ hidden.errors }}
+    {% endfor %}
+    {% for visible in form.visible_fields() %}
+        {{ field(visible, identify) }}
     {% endfor %}
 {% endmacro %}

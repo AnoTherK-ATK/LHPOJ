@@ -48,7 +48,7 @@ from judge.utils.ranker import ranker
 from judge.utils.subscription import Subscription
 from judge.utils.unicode import utf8text
 from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, QueryStringSortMixin, SingleObjectFormView, \
-    TitleMixin, add_file_response, generic_message
+    TitleMixin, add_file_response, generic_message, ink_enabled, render_ink
 from judge.views.blog import PostListBase
 from .contests import ContestRanking
 
@@ -243,8 +243,9 @@ class UserAboutPage(UserPage):
         return context
 
 
-class UserBan(UserMixin, TitleMixin, SingleObjectFormView):
+class UserBan(InkTemplateMixin, UserMixin, TitleMixin, SingleObjectFormView):
     template_name = 'user/ban.html'
+    ink_template_name = 'ink/account/moderation.html'
     form_class = UserBanForm
 
     def get_title(self):
@@ -417,8 +418,9 @@ class UserDataMixin:
         return super().dispatch(request, *args, **kwargs)
 
 
-class UserPrepareData(LoginRequiredMixin, UserDataMixin, TitleMixin, FormView):
+class UserPrepareData(LoginRequiredMixin, UserDataMixin, InkTemplateMixin, TitleMixin, FormView):
     template_name = 'user/prepare-data.html'
+    ink_template_name = 'ink/account/export.html'
     form_class = UserDownloadDataForm
 
     @cached_property
@@ -505,11 +507,18 @@ def edit_profile(request):
         return generic_message(request, _("Can't edit profile"), _('Your part is silent, little toad.'), status=403)
     if request.method == 'POST':
         form = ProfileForm(request.POST, instance=request.profile, user=request.user)
+        if ink_enabled(request):
+            form.fields['user_script'].disabled = True
         form_user = UserForm(request.POST, instance=request.user)
         if form.is_valid() and form_user.is_valid():
             with revisions.create_revision(atomic=True):
-                form_user.save()
-                form.save()
+                if form_user.has_changed():
+                    form_user.save(commit=False).save(update_fields=form_user.changed_data)
+                profile = form.save(commit=False)
+                profile_fields = set(form.changed_data).intersection(form.Meta.fields) - {'organizations'}
+                if profile_fields:
+                    profile.save(update_fields=profile_fields)
+                form.save_m2m()
                 revisions.set_user(request.user)
                 revisions.set_comment(_('Updated on site'))
 
@@ -542,7 +551,7 @@ def edit_profile(request):
                 form.fields['newsletter'].initial = subscription.subscribed
         form.fields['test_site'].initial = request.user.has_perm('judge.test_site')
 
-    return render(request, 'user/edit-profile.html', {
+    return render_ink(request, 'user/edit-profile.html', 'ink/account/profile-edit.html', {
         'require_staff_2fa': settings.DMOJ_REQUIRE_STAFF_2FA, 'form_user': form_user,
         'form': form, 'title': _('Edit profile'), 'profile': request.profile,
         'can_download_data': bool(settings.DMOJ_USER_DATA_DOWNLOAD),
@@ -767,8 +776,9 @@ def user_contributor_redirect(request):
                                               username))
 
 
-class UserLogoutView(TitleMixin, TemplateView):
+class UserLogoutView(InkTemplateMixin, TitleMixin, TemplateView):
     template_name = 'registration/logout.html'
+    ink_template_name = 'ink/auth/account-result.html'
     title = gettext_lazy('You have been successfully logged out.')
 
     def post(self, request, *args, **kwargs):

@@ -1,0 +1,86 @@
+<script>
+    (() => {
+        {% include 'user/webauthn-helpers.js' %}
+        const form = document.getElementById('edit-profile-form');
+        const status = document.getElementById('profile-security-status');
+        const csrf = form.elements.namedItem('csrfmiddlewaretoken').value;
+        const scratch = document.getElementById('profile-scratch');
+        const addKey = document.getElementById('new-webauthn');
+
+        form.addEventListener('click', event => {
+            if (event.target.matches('.sortedm2m input[type=checkbox]') && !event.target.checked &&
+                !confirm({{ _('Are you sure you want to leave this organization?')|tojson }} + '\n' +
+                         {{ _('You will have to rejoin to show up on the organization leaderboard.')|tojson }})) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+
+        async function send(url, data) {
+            const options = data === undefined ? {} : {
+                method: 'POST', headers: { 'X-CSRFToken': csrf }, body: new URLSearchParams(data),
+            };
+            const response = await fetch(url, options);
+            if (!response.ok || response.redirected) throw new Error();
+            return response;
+        }
+
+        async function perform(button, action) {
+            status.hidden = true;
+            button.disabled = true;
+            try { await action(); }
+            catch {
+                status.textContent = {{ _('The request could not be completed. Please try again.')|tojson }};
+                status.hidden = false;
+            } finally { button.disabled = false; }
+        }
+
+        scratch?.addEventListener('click', () => {
+            if (!confirm({{ _('Are you sure you want to generate or regenerate a new set of scratch codes?')|tojson }} + '\n' +
+                         {{ _('This will invalidate any previous scratch codes you have.')|tojson }})) return;
+            perform(scratch, async () => {
+                const response = await send(scratch.dataset.url, {});
+                const { data } = await response.json();
+                document.getElementById('profile-scratch-codes').textContent = data.codes.join('\n');
+                document.getElementById('profile-scratch-result').hidden = false;
+                scratch.textContent = {{ _('Regenerate')|tojson }};
+            });
+        });
+
+        addKey?.addEventListener('click', () => {
+            if (!window.PublicKeyCredential) {
+                status.textContent = {{ _('WebAuthn is not supported by your browser.')|tojson }};
+                status.hidden = false;
+                return;
+            }
+            perform(addKey, async () => {
+                const response = await send(addKey.dataset.url);
+                const publicKey = await response.json();
+                decodeJSONBytes(publicKey);
+                const credential = await navigator.credentials.create({ publicKey });
+                const { attestationObject, clientDataJSON } = credential.response;
+                await send(addKey.dataset.url, {
+                    name: document.getElementById('new-webauthn-name').value,
+                    credential: JSON.stringify({
+                        id: credential.id,
+                        response: {
+                            attObj: urlSafeBase64Encode(attestationObject),
+                            clientData: urlSafeBase64Encode(clientDataJSON),
+                        },
+                    }),
+                });
+                location.reload();
+            });
+        });
+
+        document.querySelectorAll('[data-security-key-delete]').forEach(button => {
+            button.addEventListener('click', () => {
+                if (!confirm({{ _('Are you sure you want to delete this security key?')|tojson }})) return;
+                perform(button, async () => {
+                    await send(button.dataset.securityKeyDelete, {});
+                    location.reload();
+                });
+            });
+        });
+    })();
+</script>

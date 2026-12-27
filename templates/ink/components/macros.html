@@ -47,6 +47,11 @@
     </span>
 {%- endmacro %}
 
+{% macro copy_button(element_id) -%}
+    <button type="button" data-ink-copy="{{ element_id }}" data-copy-done="{{ _('Copied!') }}"
+            data-copy-failed="{{ _('Could not copy') }}" aria-live="polite" hidden>{{ _('Copy') }}</button>
+{%- endmacro %}
+
 {% macro verdict(code, description) %}
     <abbr class="verdict" data-verdict="{{ code }}" title="{{ description }}">{{ code }}</abbr>
 {% endmacro %}

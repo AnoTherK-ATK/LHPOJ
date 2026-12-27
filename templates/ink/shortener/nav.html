@@ -1,0 +1,4 @@
+<nav class="link-bar" aria-label="{{ _('URL Shorteners') }}">
+    {% if perms.urlshortener.view_urlshortener %}<a href="{{ url('urlshortener_list') }}">{{ _('URL Shorteners') }}</a>{% endif %}
+    {% if perms.urlshortener.add_urlshortener %}<a href="{{ url('urlshortener_create') }}">{{ _('Create New') }}</a>{% endif %}
+</nav>

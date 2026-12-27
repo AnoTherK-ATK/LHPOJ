@@ -1,0 +1,15 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person with context %}
+{% from 'ink/tools/form-fields.html' import fields with context %}
+{% block body %}
+    {% set unban = request.resolver_match.url_name == 'user_unban' %}
+    <form method="post" class="community-form ink-panel community-reading">
+        {% csrf_token %}
+        <div class="community-meta">{{ person(object, avatar_size=32) }}</div>
+        {{ fields(form) }}
+        <div class="link-bar">
+            <button type="submit" class="primary">{{ _('Unban') if unban else _('Ban') }}</button>
+            <a class="button" href="{{ url('user_page', object.user.username) }}">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

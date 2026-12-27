@@ -7876,6 +7876,38 @@ msgstr "Đường dẫn đặt lại mật khẩu không hợp lệ."
 msgid "Reveal spoiler"
 msgstr "Hiện nội dung ẩn"
 
+#: templates/ink/account/profile-edit.html
+msgid "Preferences"
+msgstr "Tùy chọn"
+
+#: templates/ink/account/profile-edit.html
+msgid "Security"
+msgstr "Bảo mật"
+
+#: templates/ink/account/profile-edit.html
+msgid "Data"
+msgstr "Dữ liệu"
+
+#: templates/ink/components/macros.html
+msgid "Could not copy"
+msgstr "Không sao chép được"
+
+#: templates/ink/auth/account-result.html
+msgid "The activation link is invalid or has expired."
+msgstr "Liên kết kích hoạt không hợp lệ hoặc đã hết hạn."
+
+#: templates/ink/auth/two-factor.html
+msgid "Could not verify the security key. Try again or use a code."
+msgstr "Không xác minh được khóa bảo mật. Hãy thử lại hoặc dùng mã xác thực."
+
+#: templates/ink/account/profile-actions.html
+msgid "The request could not be completed. Please try again."
+msgstr "Không thể hoàn thành yêu cầu. Vui lòng thử lại."
+
+#: templates/status/oj-status.html
+msgid "Could not load OJ stats"
+msgstr "Không tải được thống kê hệ thống"
+
 #: templates/registration/password_reset_done.html:4
 msgid ""
 "We've emailed you instructions for setting your password. You should be "

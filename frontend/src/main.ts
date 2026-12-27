@@ -17,6 +17,34 @@ systemTheme.addEventListener('change', ({ matches }) => {
 
 htmx.config.selfRequestsOnly = true
 
+document.addEventListener('ink:markdown-preview', event => {
+    const preview = event.target
+    if (!(preview instanceof HTMLElement) || !preview.closest('[data-ink-math-preview]')) return
+    preview.classList.add('prose-ink')
+    delete preview.dataset.mathReady
+    void import('./features/math').then(({ renderMath }) => renderMath(preview)).catch(() => {})
+})
+
+if (navigator.clipboard) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-ink-copy]')) {
+        const source = document.getElementById(button.dataset.inkCopy ?? '')
+        if (!source) continue
+        const label = button.textContent
+        let restoreLabel = 0
+        button.hidden = false
+        button.addEventListener('click', async () => {
+            window.clearTimeout(restoreLabel)
+            try {
+                await navigator.clipboard.writeText(source.textContent ?? '')
+                button.textContent = button.dataset.copyDone ?? label
+            } catch {
+                button.textContent = button.dataset.copyFailed ?? label
+            }
+            restoreLabel = window.setTimeout(() => { button.textContent = label }, 1800)
+        })
+    }
+}
+
 const copySource = document.querySelector<HTMLButtonElement>('[data-copy-source]')
 const sourceCode = document.querySelector('[data-source-code] pre')
 const copyStatus = document.querySelector('[data-copy-source-status]')

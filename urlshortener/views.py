@@ -4,7 +4,7 @@ from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, RedirectView, UpdateView
 
-from judge.utils.views import DiggPaginatorMixin, TitleMixin, paginate_query_context
+from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, TitleMixin, paginate_query_context
 from urlshortener.forms import URLShortenerForm
 from urlshortener.models import URLShortener
 
@@ -15,9 +15,10 @@ class URLShortenerMixin:
     slug_url_kwarg = 'short_code'
 
 
-class URLShortenerListView(PermissionRequiredMixin, TitleMixin, DiggPaginatorMixin, ListView):
+class URLShortenerListView(PermissionRequiredMixin, InkTemplateMixin, TitleMixin, DiggPaginatorMixin, ListView):
     model = URLShortener
     template_name = 'urlshortener/list.html'
+    ink_template_name = 'ink/shortener/list.html'
     context_object_name = 'shorteners'
     paginate_by = 20
     permission_required = 'urlshortener.view_urlshortener'
@@ -31,10 +32,11 @@ class URLShortenerListView(PermissionRequiredMixin, TitleMixin, DiggPaginatorMix
         return context
 
 
-class URLShortenerCreateView(PermissionRequiredMixin, TitleMixin, CreateView):
+class URLShortenerCreateView(PermissionRequiredMixin, InkTemplateMixin, TitleMixin, CreateView):
     model = URLShortener
     form_class = URLShortenerForm
     template_name = 'urlshortener/form.html'
+    ink_template_name = 'ink/shortener/form.html'
     permission_required = 'urlshortener.add_urlshortener'
 
     def get_title(self):
@@ -46,9 +48,10 @@ class URLShortenerCreateView(PermissionRequiredMixin, TitleMixin, CreateView):
         return context
 
 
-class URLShortenerDetailView(PermissionRequiredMixin, URLShortenerMixin, TitleMixin, DetailView):
+class URLShortenerDetailView(PermissionRequiredMixin, InkTemplateMixin, URLShortenerMixin, TitleMixin, DetailView):
     model = URLShortener
     template_name = 'urlshortener/detail.html'
+    ink_template_name = 'ink/shortener/detail.html'
     context_object_name = 'shortener'
     permission_required = 'urlshortener.view_urlshortener'
 
@@ -56,10 +59,11 @@ class URLShortenerDetailView(PermissionRequiredMixin, URLShortenerMixin, TitleMi
         return _('URL Shortener: %s') % self.object.short_code
 
 
-class URLShortenerEditView(PermissionRequiredMixin, URLShortenerMixin, TitleMixin, UpdateView):
+class URLShortenerEditView(PermissionRequiredMixin, InkTemplateMixin, URLShortenerMixin, TitleMixin, UpdateView):
     model = URLShortener
     form_class = URLShortenerForm
     template_name = 'urlshortener/form.html'
+    ink_template_name = 'ink/shortener/form.html'
     permission_required = 'urlshortener.change_urlshortener'
 
     def get_title(self):
@@ -71,9 +75,10 @@ class URLShortenerEditView(PermissionRequiredMixin, URLShortenerMixin, TitleMixi
         return context
 
 
-class URLShortenerDeleteView(PermissionRequiredMixin, URLShortenerMixin, TitleMixin, DeleteView):
+class URLShortenerDeleteView(PermissionRequiredMixin, InkTemplateMixin, URLShortenerMixin, TitleMixin, DeleteView):
     model = URLShortener
     template_name = 'urlshortener/confirm_delete.html'
+    ink_template_name = 'ink/shortener/delete.html'
     context_object_name = 'shortener'
     success_url = reverse_lazy('urlshortener_list')
     permission_required = 'urlshortener.delete_urlshortener'

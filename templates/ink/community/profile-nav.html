@@ -7,5 +7,5 @@
     <a href="{{ url('all_user_submissions', subject.user.username) }}">{{ _('Submissions') }}</a>
     <a href="{{ url('user_blog', subject.user.username) }}">{{ _('Blog posts') }}</a>
     {% if perms.judge.view_all_user_comment %}<a href="{{ url('user_comment', subject.user.username) }}">{{ _('Comments') }}</a>{% endif %}
-    {% if request.user == subject.user %}<a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a>{% endif %}
+    {% if request.user == subject.user %}<a href="{{ url('user_edit_profile') }}"{% if request.resolver_match.url_name == 'user_edit_profile' %} aria-current="page"{% endif %}>{{ _('Edit profile') }}</a>{% endif %}
 </nav>

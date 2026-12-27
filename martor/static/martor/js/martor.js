@@ -50,6 +50,9 @@
             var editorId     = 'martor-' + field_name;
             var editor       = ace.edit(editorId);
             var editorConfig = JSON.parse(textareaId.data('enable-configs').replace(/'/g, '"'));
+            var csrfToken = function () {
+                return textareaId.closest('form').find('input[name="csrfmiddlewaretoken"]').val() || getCookie('csrftoken');
+            };
 
             var setupTheme = function () {
                 if (isDarkMode()) {
@@ -115,7 +118,7 @@
                             url: textareaId.data('search-users-url'),
                             data: {
                                 'username': username,
-                                'csrfmiddlewaretoken': getCookie('csrftoken')
+                                'csrfmiddlewaretoken': csrfToken()
                             },
                             success: function (data) {
                                 if (data['status'] == 200) {
@@ -172,7 +175,8 @@
                 var value = textareaId.val();
                 var form = new FormData();
                 form.append('content', value);
-                form.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+                form.append('csrfmiddlewaretoken', csrfToken());
+                if (mainMartor.closest('[data-ink-math-preview]').length) form.append('ink', '1');
                 currentTab.addClass('martor-preview-stale');
 
                 $.ajax({
@@ -577,7 +581,7 @@
                 if (imageData) {
                     form.append('markdown-image-upload', imageData);
                 }
-                form.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+                form.append('csrfmiddlewaretoken', csrfToken());
 
                 $.ajax({
                     url: textareaId.data('upload-url'),

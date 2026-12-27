@@ -8,22 +8,22 @@ Rà theo 127 mẫu path chính trong danh mục `.agents/frontend/lhpoj-danh-muc
 | Bài tập, tác giả và tag | 23 | 23 | 0 | 0 |
 | Bài nộp | 6 | 6 | 0 | 0 |
 | Kỳ thi | 21 | 21 | 0 | 0 |
-| Thành viên và tài khoản | 29 | 15 | 14 | 0 |
-| Tổ chức | 18 | 15 | 3 | 0 |
-| Báo cáo, thông báo và trạng thái | 13 | 12 | 1 | 0 |
-| Rút gọn URL | 5 | 0 | 5 | 0 |
-| **Tổng** | **127** | **103** | **23** | **1** |
+| Thành viên và tài khoản | 29 | 29 | 0 | 0 |
+| Tổ chức | 18 | 18 | 0 | 0 |
+| Báo cáo, thông báo và trạng thái | 13 | 13 | 0 | 0 |
+| Rút gọn URL | 5 | 5 | 0 | 0 |
+| **Tổng** | **127** | **126** | **0** | **1** |
 
-`/about/` và `/about/comment/` tính vào hai FlatPage có thể dùng Ink qua middleware. `/post/{id}-{slug}/delete` xử lý POST từ bước xác nhận trên form sửa blog. Luồng đăng xuất vẫn có màn hình kết quả, còn kích hoạt có màn hình khi liên kết thiếu hiệu lực, nên cả hai được tính vào Classic.
+`/about/` và `/about/comment/` tính vào hai FlatPage có thể dùng Ink qua middleware. `/post/{id}-{slug}/delete` xử lý POST từ bước xác nhận trên form sửa blog.
 
-## Những trang vẫn dùng Classic
+## Các màn hình đã chuyển trong lượt này
 
-| Nhóm | Mẫu hoặc họ URL |
+| Nhóm | Màn hình và thao tác |
 |---|---|
-| Hồ sơ và điều hành | `/edit/profile/`, `/user/{user}/ban`, `/user/{user}/unban`, `/data/prepare/`, `/misc_config/` |
-| Tài khoản | `/accounts/logout/`, đăng ký hoàn tất và đăng ký đóng, hai màn kích hoạt, đăng nhập 2FA và form bật/tắt 2FA, lỗi đăng nhập liên kết |
+| Hồ sơ và điều hành | Sửa hồ sơ với Ace, chỉnh thứ tự tổ chức, cấm và bỏ cấm thành viên, xuất dữ liệu cá nhân, cấu hình site và tải ảnh thương hiệu |
+| Tài khoản | Kết quả đăng xuất, đăng ký, kích hoạt và đăng nhập liên kết. Đăng nhập 2FA, bật, làm mới, tắt, mã dự phòng và quản lý khóa bảo mật theo cấu hình |
 | Tổ chức | Tạo tổ chức, sửa tổ chức và trang quản lý dung lượng |
-| Trạng thái | `/status/oj/` |
+| Trạng thái | `/status/oj/` với bộ chọn thời gian và các biểu đồ hiện có |
 | Rút gọn URL | Danh sách, tạo, chi tiết, sửa, xác nhận xóa |
 
 Các biến thể ngoài số đếm cần được duyệt riêng. Bình luận luyện tập đã nằm trong trang đề Ink, kể cả khi mở từ liên kết cũ `?discussion=1#comments`. Các trang lỗi 403, 404, 500 còn thiếu bố cục Ink dùng chung. Tài liệu hướng dẫn viết blog và custom checker cần đối chiếu đích liên kết trước khi tiếp tục dùng lại trong form. Trang thi chính thức và những lượt thi dùng giao diện theo điều kiện hiện có cần kiểm tra riêng với trạng thái thời gian, freeze và quyền xem.
@@ -38,9 +38,6 @@ Các biến thể ngoài số đếm cần được duyệt riêng. Bình luận
 | Báo cáo → thống kê kỳ thi | Bộ lọc và bảng dữ liệu Ink, bố cục kỳ thi hiện có | Thống kê dùng bảng có tiêu đề, đơn vị và dữ liệu đọc được bằng bàn phím. Biểu đồ bổ sung khi cần so sánh xu hướng. |
 | Quản trị và tiện ích | Form Ink hiện có cho tạo, sửa, nhân bản. Một mẫu xác nhận cho thao tác xóa | Hiện rõ đối tượng, hậu quả và đường quay lại. Quota, xuất dữ liệu và số liệu sử dụng cần trạng thái đang xử lý, lỗi và hoàn tất. |
 
-## Thứ tự tiếp theo
+## Phạm vi theo cấu hình
 
-1. Giữ liền mạch hành trình làm bài. Hai bảng lời giải tốt nhất, trang mã nguồn, alias bài nộp người dùng và bình luận trong trang đề đã dùng Ink. Phân trang bình luận cập nhật riêng phần thảo luận, và liên kết sâu mở đúng trang chứa bình luận.
-2. Đổi mật khẩu, đặt lại mật khẩu và các màn kết quả tương ứng đã có bố cục Ink. Tiếp tục với trang sửa hồ sơ, các trạng thái đăng ký và 2FA.
-3. Trang chủ, thành viên, kho bài, bài nộp và luồng xin tham gia tổ chức đã có Ink. Các màn quản trị còn lại gồm tạo, sửa và quản lý dung lượng.
-4. Thống kê kỳ thi, mô tả tag kỳ thi và hai thao tác tạo bài gắn tag, gắn tag đã có Ink. Duyệt giao diện theo quyền và trạng thái thực tế, gồm khách, học sinh, tác giả, điều hành, không có dữ liệu và thiếu quyền.
+Các màn hình dùng Ink khi `LHPOJ_INK_ENABLED=1` và thỏa điều kiện quyền, trạng thái thi và cấu hình của từng tính năng. Xuất dữ liệu cá nhân cần bật `DMOJ_USER_DATA_DOWNLOAD`. Khóa bảo mật dùng cấu hình WebAuthn của site. `/accounts/2fa/refresh/` dùng lại màn hình thiết lập 2FA và nằm ngoài 127 mẫu chính.

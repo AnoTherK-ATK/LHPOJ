@@ -21,11 +21,12 @@ from judge.forms import TOTPEnableForm, TOTPForm, TwoFactorLoginForm
 from judge.jinja2.gravatar import gravatar
 from judge.models import WebAuthnCredential
 from judge.utils.two_factor import WebAuthnJSONEncoder, webauthn_encode
-from judge.utils.views import TitleMixin
+from judge.utils.views import InkTemplateMixin, TitleMixin
 
 
-class TOTPView(TitleMixin, LoginRequiredMixin, FormView):
+class TOTPView(InkTemplateMixin, TitleMixin, LoginRequiredMixin, FormView):
     form_class = TOTPForm
+    ink_template_name = 'ink/auth/two-factor.html'
 
     def get_form_kwargs(self):
         result = super(TOTPView, self).get_form_kwargs()
@@ -69,7 +70,7 @@ class TOTPEnableView(TOTPView):
         return self.profile.is_totp_enabled
 
     def post(self, request, *args, **kwargs):
-        if not request.session['totp_enable_key']:
+        if not request.session.get('totp_enable_key'):
             return HttpResponseBadRequest('No TOTP key generated on server side?')
         return super(TOTPEnableView, self).post(request, *args, **kwargs)
 
@@ -94,7 +95,7 @@ class TOTPEnableView(TOTPView):
     @classmethod
     def render_qr_code(cls, username, key):
         totp = pyotp.TOTP(key)
-        uri = totp.provisioning_uri(username, settings.SITE_NAME)
+        uri = totp.provisioning_uri(name=username, issuer_name=settings.SITE_NAME)
 
         qr = qrcode.QRCode(box_size=1)
         qr.add_data(uri)
@@ -127,7 +128,7 @@ class TOTPDisableView(TOTPView):
         self.profile.is_totp_enabled = False
         self.profile.totp_key = None
         self.profile.scratch_codes = None
-        self.profile.save()
+        self.profile.save(update_fields=['is_totp_enabled', 'totp_key', 'scratch_codes'])
         return self.next_page()
 
 
