@@ -9,7 +9,7 @@
                     {{ field.label_tag() }}
                 </div>
                 {{ field.errors }}
-            {% elif preview %}
+            {% elif preview and field.widget_type != 'martor' %}
                 {{ markdown_preview(field, preview) }}
             {% else %}
                 {{ field.label_tag() }}

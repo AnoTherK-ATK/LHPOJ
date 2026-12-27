@@ -17,6 +17,8 @@ export function setupSubmit(form: HTMLFormElement) {
     const uploadGroup = upload?.closest<HTMLElement>('[data-upload-input]')
     if (!source || !language || !upload || !submit || !feedback || !errors) return () => {}
 
+    const submitUnavailable = form.hasAttribute('data-submit-unavailable')
+    const languageUnavailable = language.disabled
     const status = feedback.querySelector<HTMLElement>('[role=status]')
     const resume = feedback.querySelector<HTMLButtonElement>('[data-resume-submit]')
     const reconcile = feedback.querySelector<HTMLAnchorElement>('[data-check-submissions]')
@@ -41,8 +43,8 @@ export function setupSubmit(form: HTMLFormElement) {
 
     function setState(next: SubmitState) {
         state = next
-        if (submit) submit.disabled = next !== 'editing'
-        if (language) language.disabled = next === 'sending'
+        if (submit) submit.disabled = submitUnavailable || next !== 'editing'
+        if (language) language.disabled = languageUnavailable || next === 'sending'
         if (source) source.readOnly = next === 'sending'
         editor?.setReadOnly(next === 'sending')
         form.setAttribute('aria-busy', String(next === 'sending'))
@@ -54,7 +56,7 @@ export function setupSubmit(form: HTMLFormElement) {
     }
 
     function saveTemplate() {
-        if (!source || !language || source.disabled || form.dataset.otherSource === '1' || state === 'sending') return
+        if (!source || !language?.value || source.disabled || form.dataset.otherSource === '1' || state === 'sending') return
         try {
             if (source.value.length > 65536) {
                 report(form.dataset.sourceLong || '')
@@ -154,7 +156,7 @@ export function setupSubmit(form: HTMLFormElement) {
         }, listen)
     }
 
-    if (loadTemplate) {
+    if (loadTemplate && !languageUnavailable) {
         loadTemplate.hidden = false
         loadTemplate.addEventListener('click', async () => {
             // An explicit load still leaves any current solution untouched.
@@ -201,7 +203,7 @@ export function setupSubmit(form: HTMLFormElement) {
 
     form.addEventListener('submit', async event => {
         event.preventDefault()
-        if (state !== 'editing') return
+        if (submitUnavailable || state !== 'editing') return
         errors.hidden = true
         if (!source.disabled && source.value.length > 65536) {
             report(form.dataset.sourceLong || '', { focus: true })

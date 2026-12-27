@@ -1,11 +1,16 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/tools/form-fields.html' import fields with context %}
+{% block media %}
+    {% if ink_martor_editors %}
+        {{ form.description.field.widget.media.css }}
+        <link rel="stylesheet" href="{{ static('featherlight.css') }}">
+    {% endif %}
+{% endblock %}
 {% block js_media %}
-    {% if request.resolver_match.url_name == 'problem_edit' %}
-        <script defer src="{{ static('plugins/js/ace.js') }}"></script>
-        <script defer src="{{ static('plugins/js/mode-markdown.js') }}"></script>
-        <script defer src="{{ static('plugins/js/theme-github.js') }}"></script>
-        <script defer src="{{ static('plugins/js/theme-twilight.js') }}"></script>
+    {% if ink_martor_editors %}
+        {% include 'ink/components/jquery.html' %}
+        {{ form.description.field.widget.media.js }}
+        <script src="{{ static('libs/featherlight/featherlight.min.js') }}"></script>
     {% endif %}
 {% endblock %}
 {% block body %}
@@ -25,7 +30,7 @@
         {% if request.resolver_match.url_name == 'blog_post_new' %}
             <p><a href="/about/blog/">{{ _('Blog guidelines') }}</a></p>
         {% endif %}
-        <form method="post" enctype="multipart/form-data" class="community-form">
+        <form method="post" enctype="multipart/form-data" class="community-form"{% if ink_martor_editors %} data-ink-math-preview{% endif %}>
             {% csrf_token %}
             {% if problem_editor %}
                 <div class="ink-panel problem-editor-fields">{{ fields(form, identify=true) }}</div>

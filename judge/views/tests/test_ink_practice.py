@@ -169,6 +169,23 @@ class InkPracticeTest(TestCase):
                     self.assertTrue(response.context_data['form'].errors)
             judge.assert_not_called()
 
+    def test_editor_keeps_configured_languages_when_no_judge_can_run_the_problem(self):
+        self.judge.problems.remove(self.problem)
+        self.sign_in()
+        for url in (self.detail, self.submit):
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, 'name="language" id="id_language"')
+                self.assertContains(page, f'<option value="{self.python.pk}" data-language=')
+                self.assertContains(page, f'<option value="{self.file_language.pk}" data-language=')
+                self.assertContains(page, 'class="primary" disabled aria-describedby="judging-unavailable"')
+                self.assertFalse(page.context_data['form'].fields['language'].queryset.exists())
+
+                rejected = self.client.post(url, self.payload)
+                self.assertContains(rejected, 'print(0)')
+                self.assertTrue(rejected.context_data['form'].has_error('language', 'invalid_choice'))
+        self.assertFalse(Submission.objects.filter(problem=self.problem).exists())
+
     def test_upload_validation_and_dispatch(self):
         self.sign_in()
         data = {'language': self.file_language.pk, 'ink_practice': '1'}

@@ -359,9 +359,12 @@ class ProblemSubmitMixin(InkTemplateMixin):
 
         return form
 
-    def get_submit_context(self):
-        return {
-            'form': self.get_submit_form(),
+    def get_submit_context(self, form=None):
+        if form is None:
+            form = self.get_submit_form()
+        context = {
+            'form': form,
+            'no_judges': form is None or not form.fields['language'].queryset,
             'langs': Language.objects.all(),
             'submission_limit': self.contest_problem and self.contest_problem.max_submissions,
             'submissions_left': self.remaining_submission_count,
@@ -369,6 +372,12 @@ class ProblemSubmitMixin(InkTemplateMixin):
             'ink_old_submission': getattr(self, 'old_submission', None) if self.uses_ink() else None,
             'default_lang': self.default_language,
         }
+        if form is not None and self.uses_ink():
+            context['editor_languages'] = (
+                self.object.allowed_languages.order_by('name', 'key') if context['no_judges']
+                else form.fields['language'].queryset
+            )
+        return context
 
     def handle_submission_post(self, request):
         if request.POST.get('ink_practice') == '1' and (request.in_contest or request.official_contest_mode):
@@ -541,11 +550,7 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         context['og_image'] = self.object.og_image or metadata[1]
 
         if user.is_authenticated:
-            submit_context = self.get_submit_context()
-            context.update(submit_context)
-            if 'ink_bound_submit_form' in kwargs:
-                context['form'] = kwargs['ink_bound_submit_form']
-            context['no_judges'] = not context['form'].fields['language'].queryset if context.get('form') else True
+            context.update(self.get_submit_context(kwargs.get('ink_bound_submit_form')))
 
         return context
 
@@ -949,8 +954,7 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, ProblemSubmitM
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(self.get_submit_context())
-        context['no_judges'] = not context['form'].fields['language'].queryset if context.get('form') else True
+        context.update(self.get_submit_context(context.get('form')))
         return context
 
     def form_valid(self, form):
@@ -1184,6 +1188,7 @@ class ProblemUpdatePolygon(ProblemImportPolygon, ProblemMixin, SingleObjectMixin
 
 
 class ProblemEdit(InkToolFormMixin, ProblemMixin, TitleMixin, UpdateView):
+    ink_martor_editors = True
     ink_formsets = (
         ('lang_limit_formset', gettext_lazy('Language-specific resource limit'), True),
         ('solution_formset', gettext_lazy('Editorial'), False),

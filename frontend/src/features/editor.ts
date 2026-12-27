@@ -1,12 +1,25 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { bracketMatching, HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view'
+import { tags } from '@lezer/highlight'
 
 interface EditorOptions {
     chooseFile: () => void
     saveTemplate: () => void
 }
+
+const codeHighlightStyle = HighlightStyle.define([
+    { tag: tags.comment, class: 'syntax-comment' },
+    { tag: tags.keyword, class: 'syntax-keyword' },
+    { tag: [tags.typeName, tags.className, tags.namespace, tags.standard(tags.name)], class: 'syntax-type' },
+    { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], class: 'syntax-function' },
+    { tag: [tags.string, tags.regexp], class: 'syntax-string' },
+    { tag: [tags.number, tags.bool, tags.atom, tags.null, tags.escape, tags.constant(tags.name)], class: 'syntax-value' },
+    { tag: [tags.operator, tags.punctuation], class: 'syntax-symbol' },
+    { tag: [tags.meta, tags.annotation, tags.macroName], class: 'syntax-directive' },
+    { tag: tags.invalid, class: 'syntax-error' },
+])
 
 async function languageSupport(mode: string): Promise<Extension> {
     switch (mode) {
@@ -15,6 +28,11 @@ async function languageSupport(mode: string): Promise<Extension> {
         case 'java': return (await import('@codemirror/lang-java')).java()
         case 'javascript': return (await import('@codemirror/lang-javascript')).javascript()
         case 'typescript': return (await import('@codemirror/lang-javascript')).javascript({ typescript: true })
+        case 'pascal': return StreamLanguage.define((await import('@codemirror/legacy-modes/mode/pascal')).pascal)
+        case 'golang': return StreamLanguage.define((await import('@codemirror/legacy-modes/mode/go')).go)
+        case 'rust': return StreamLanguage.define((await import('@codemirror/legacy-modes/mode/rust')).rust)
+        case 'csharp': return StreamLanguage.define((await import('@codemirror/legacy-modes/mode/clike')).csharp)
+        case 'kotlin': return StreamLanguage.define((await import('@codemirror/legacy-modes/mode/clike')).kotlin)
         default: return []
     }
 }
@@ -32,7 +50,8 @@ export function mountEditor(textarea: HTMLTextAreaElement, options: EditorOption
             lineNumbers(),
             history(),
             drawSelection(),
-            syntaxHighlighting(defaultHighlightStyle),
+            syntaxHighlighting(codeHighlightStyle),
+            bracketMatching(),
             language.of([]),
             writable.of([]),
             EditorView.contentAttributes.of({

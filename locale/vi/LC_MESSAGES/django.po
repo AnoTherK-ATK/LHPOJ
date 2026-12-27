@@ -7703,7 +7703,15 @@ msgstr "Ngôn ngữ này chỉ chấp nhận nộp bằng file."
 
 #: templates/problem/submit-form.html:68
 msgid "No judge is available for this problem."
-msgstr "Bài tập này hiện tại không chấm."
+msgstr "Hiện chưa có máy chấm cho bài này."
+
+#: templates/ink/problem/submit-form.html
+msgid "You can still write your solution."
+msgstr "Bạn vẫn có thể soạn lời giải."
+
+#: templates/ink/problem/submit-form.html
+msgid "No languages configured"
+msgstr "Bài này chưa được cấu hình ngôn ngữ"
 
 #: templates/problem/submit-form.html:72
 msgid "Submit!"

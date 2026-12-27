@@ -155,9 +155,13 @@
             $(obj).find('.modal-help-guide').attr({ 'data-field-name': field_name });
 
             // Set if editor has changed.
+            var inkAuthoringForm = mainMartor.closest('[data-ink-tool-form]').length;
             editor.on('change', function (evt) {
                 var value = editor.getValue();
                 textareaId.val(value);
+                if (inkAuthoringForm) {
+                    textareaId[0].dispatchEvent(new Event('input', { bubbles: true }));
+                }
             });
 
             // resize the editor using `resizable.min.js`

@@ -1,5 +1,6 @@
 <form method="post" enctype="multipart/form-data" id="ink-submit" class="solve-form"
       action="{{ request.get_full_path() }}" data-ink-submit
+      {% if no_judges %}data-submit-unavailable{% endif %}
       {% if ink_old_submission and ink_old_submission.user_id != request.profile.id %}data-other-source="1"{% endif %}
       data-return-url="{{ url('user_submissions', problem.code, request.user.username) }}"
       data-login-url="{{ url('auth_login') }}"
@@ -32,19 +33,22 @@
     </div>
 
     {% if no_judges %}
-        <p class="notice">{{ _('No judge is available for this problem.') }}</p>
-    {% else %}
-        <label for="id_language">{{ _('Language') }}</label>
-        <select name="language" id="id_language" required>
-            {% for lang in form.fields.language.queryset %}
-                <option value="{{ lang.id }}" data-language="{{ lang.ace }}" data-file-only="{{ '1' if lang.file_only else '0' }}"
-                        data-extension="{{ lang.extension }}" data-file-limit="{{ lang.file_size_limit }}"
-                        {% if form.language.value()|string == lang.id|string %}selected{% endif %}>
-                    {{ lang.display_name }}
-                </option>
-            {% endfor %}
-        </select>
+        <p id="judging-unavailable" class="notice">{{ _('No judge is available for this problem.') }} {{ _('You can still write your solution.') }}</p>
     {% endif %}
+    <label for="id_language">{{ _('Language') }}</label>
+    <select name="language" id="id_language"
+            {% if not editor_languages %}disabled{% elif not no_judges %}required{% endif %}
+            {% if no_judges %}aria-describedby="judging-unavailable"{% endif %}>
+        {% for lang in editor_languages %}
+            <option value="{{ lang.id }}" data-language="{{ lang.ace }}" data-file-only="{{ '1' if lang.file_only else '0' }}"
+                    data-extension="{{ lang.extension }}" data-file-limit="{{ lang.file_size_limit }}"
+                    {% if form.language.value()|string == lang.id|string %}selected{% endif %}>
+                {{ lang.display_name }}
+            </option>
+        {% else %}
+            <option value="">{{ _('No languages configured') }}</option>
+        {% endfor %}
+    </select>
     <div class="source-input" data-source-input>
         <label for="id_source">{{ _('Source code') }}</label>
         {{ form.source }}
@@ -70,7 +74,5 @@
     {% else %}
         {{ form.judge }}
     {% endif %}
-    {% if not no_judges %}
-        <div><button type="submit" class="primary">{{ _('Submit!') }}</button></div>
-    {% endif %}
+    <div><button type="submit" class="primary"{% if no_judges %} disabled aria-describedby="judging-unavailable"{% endif %}>{{ _('Submit!') }}</button></div>
 </form>
