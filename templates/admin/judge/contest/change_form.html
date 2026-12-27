@@ -12,14 +12,26 @@
                 event.stopImmediatePropagation();
                 return false;
             });
-            $('.rescore-link').click(function () {
-                return confirm('{{ _('Are you sure you want to rescore ALL the submissions?') }}');
+            $('.rescore-link').click(function (event) {
+                if (confirm('{{ _('Are you sure you want to rescore ALL the submissions?') }}')) {
+                    return true;
+                }
+                event.stopImmediatePropagation();
+                return false;
             });
-            $('.resend-link').click(function () {
-                return confirm('{{ _('Are you sure you want to resend this announcement?') }}');
+            $('.resend-link').click(function (event) {
+                if (confirm('{{ _('Are you sure you want to resend this announcement?') }}')) {
+                    return true;
+                }
+                event.stopImmediatePropagation();
+                return false;
             });
-            $('.invalidate-replay-link').click(function () {
-                return confirm('{{ _('Invalidate replay cache? Users will need to re-fetch the replay data.') }}');
+            $('.invalidate-replay-link').click(function (event) {
+                if (confirm('{{ _('Invalidate replay cache? Users will need to re-fetch the replay data.') }}')) {
+                    return true;
+                }
+                event.stopImmediatePropagation();
+                return false;
             });
         });
     </script>
