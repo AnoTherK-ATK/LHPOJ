@@ -29,11 +29,7 @@
             {% set info_item = nav_bar|selectattr('key', 'equalto', 'about')|first|default(none) %}
             {% set info_href = info_item.path if info_item and not org else url('status_all') %}
             <a class="brand" href="{{ url('organization_home', org.slug) if org else url('home') }}" aria-label="{{ SITE_NAME }}">
-                {% if logo_override_image|default(none) %}
-                    {% include 'site-logo-fragment.html' %}
-                {% else %}
-                    <span aria-hidden="true">LHP <b>OJ</b></span>
-                {% endif %}
+                {% include 'site-logo-fragment.html' %}
             </a>
             {% block primary_nav %}
             <nav aria-label="{{ _('Main navigation') }}" class="primary-nav">
