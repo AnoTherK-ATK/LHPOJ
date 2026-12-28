@@ -211,8 +211,16 @@ class ModernBlogList(InkTemplateMixin, PostListBase):
 class PostList(InkTemplateMixin, PostListBase):
     template_name = 'blog/list.html'
     ink_template_name = 'ink/home.html'
+    ink_in_active_contest = True
     show_all_blogs = False
     tab = 'home'
+
+    def paginate_queryset(self, queryset, page_size):
+        # Home URL route sets kwargs={'page': 1}; honor ?page=N query param so
+        # Home pagination stays on Home instead of jumping to /posts/.
+        if self.request.resolver_match and self.request.resolver_match.url_name == 'home' and 'page' in self.request.GET:
+            self.kwargs = {**self.kwargs, 'page': self.request.GET.get('page')}
+        return super().paginate_queryset(queryset, page_size)
 
     def get_queryset(self):
         queryset = super(PostList, self).get_queryset()
@@ -238,6 +246,12 @@ class PostList(InkTemplateMixin, PostListBase):
 
         context['newsfeed_link'] = f"{reverse('home')}?show_all_blogs=false"
         context['all_blogs_link'] = f"{reverse('home')}?show_all_blogs=true"
+
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        query = params.urlencode()
+        context['home_page_prefix'] = f"{reverse('home')}?{query}&page=" if query else f"{reverse('home')}?page="
+        context['home_first_page'] = f"{reverse('home')}?{query}" if query else reverse('home')
 
         context['show_all_blogs'] = self.show_all_blogs
         context['gcse_url'] = settings.GOOGLE_SEARCH_ENGINE_URL

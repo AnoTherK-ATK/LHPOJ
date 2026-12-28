@@ -1,21 +1,23 @@
 {% extends 'base_ink.html' %}
+{% from 'ink/contest/badges.html' import contest_badges with context %}
 {% block body %}
     {% include 'ink/contest/nav.html' %}
-    <section class="ink-panel contest-summary">
+    <section class="ink-panel contest-summary contest-room-hero">
         {% if is_in_contest %}
             {% set end = request.participation.end_time %}
-            <h2>{{ _('Virtual participation') if request.participation.virtual > 0 else
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-live" aria-hidden="true"></span>{{ _('Virtual participation') if request.participation.virtual > 0 else
                 (_('Spectating') if request.participation.spectate else _('Participating')) }}</h2>
         {% elif contest.start_time > now %}
             {% set end = contest.start_time %}
-            <h2>{{ _('Upcoming contest') }}</h2>
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-upcoming" aria-hidden="true"></span>{{ _('Upcoming contest') }}</h2>
         {% elif contest.ended %}
             {% set end = none %}
-            <h2>{{ _('Contest has ended') }}</h2>
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-ended" aria-hidden="true"></span>{{ _('Contest has ended') }}</h2>
         {% else %}
             {% set end = contest.end_time %}
-            <h2>{{ _('Your contest window has ended') if live_participation and live_participation.ended else _('Contest in progress') }}</h2>
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-live" aria-hidden="true"></span>{{ _('Your contest window has ended') if live_participation and live_participation.ended else _('Contest in progress') }}</h2>
         {% endif %}
+        {{ contest_badges(contest) }}
         <p class="contest-dates"><time datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
             <span aria-hidden="true">–</span>
             <time datetime="{{ contest.end_time.isoformat() }}">{{ contest.end_time|date('d/m/Y H:i T') }}</time>
@@ -58,18 +60,18 @@
     {% if is_in_contest or contest.ended or request.user.is_superuser or is_editor or is_tester %}
         <section class="ink-panel" aria-labelledby="contest-problems">
             <h2 id="contest-problems">{{ _('Problems') }}</h2>
-            <table class="problem-table" role="table" aria-labelledby="contest-problems">
+            <table class="problem-table ui-table contest-problems-table" role="table" aria-labelledby="contest-problems">
                 <thead role="rowgroup"><tr role="row">
-                    <th role="columnheader" scope="col">#</th>
-                    <th role="columnheader" scope="col">{{ _('Problem') }}</th>
-                    <th role="columnheader" scope="col">{{ _('Contest points') }}</th>
-                    {% if request.user.is_authenticated %}<th role="columnheader" scope="col">{{ _('My status') }}</th>{% endif %}
+                    <th role="columnheader" scope="col" class="col-index">#</th>
+                    <th role="columnheader" scope="col" class="col-name">{{ _('Problem') }}</th>
+                    <th role="columnheader" scope="col" class="col-points">{{ _('Contest points') }}</th>
+                    {% if request.user.is_authenticated %}<th role="columnheader" scope="col" class="col-status">{{ _('My status') }}</th>{% endif %}
                 </tr></thead>
                 <tbody role="rowgroup">
                     {% for problem in contest_problems %}
                         <tr role="row">
-                            <td role="cell" data-label="#">{{ contest.get_label_for_problem(loop.index0) }}</td>
-                            <td role="cell" class="problem-name">
+                            <td role="cell" class="col-index" data-label="#">{{ contest.get_label_for_problem(loop.index0) }}</td>
+                            <td role="cell" class="col-name problem-name">
                                 {% if can_view_all_problems or problem.is_public %}
                                     <a href="{{ url('problem_detail', problem.code) }}">{{ problem.i18n_name or problem.name }}</a>
                                     {% if contest.ended and problem.is_public and problem.has_public_editorial %} ·
@@ -77,10 +79,10 @@
                                     {% endif %}
                                 {% else %}{{ _('Unavailable problem') }}{% endif %}
                             </td>
-                            <td role="cell" class="number" data-label="{{ _('Contest points') }}">{{ problem.points|floatformat(-3) }}</td>
-                            {% if request.user.is_authenticated %}<td role="cell" data-label="{{ _('My status') }}">
-                                {% if (can_view_all_problems or problem.is_public) and problem.id in completed_problem_ids %}{{ _('Solved') }}
-                                {% elif (can_view_all_problems or problem.is_public) and problem.id in attempted_problem_ids %}{{ _('Attempted') }}
+                            <td role="cell" class="col-points number" data-label="{{ _('Contest points') }}">{{ problem.points|floatformat(-3) }}</td>
+                            {% if request.user.is_authenticated %}<td role="cell" class="col-status" data-label="{{ _('My status') }}">
+                                {% if (can_view_all_problems or problem.is_public) and problem.id in completed_problem_ids %}<span class="contest-status-icon is-solved" title="{{ _('Solved') }}" aria-label="{{ _('Solved') }}">✓</span>
+                                {% elif (can_view_all_problems or problem.is_public) and problem.id in attempted_problem_ids %}<span class="contest-status-icon is-attempted" title="{{ _('Attempted') }}" aria-label="{{ _('Attempted') }}">!</span>
                                 {% else %}—{% endif %}
                             </td>{% endif %}
                         </tr>
@@ -115,5 +117,5 @@
         {% endif %}
     {% endif %}
     <article class="prose-ink" data-ink-math>{{ contest.description|markdown('contest', MATH_ENGINE)|reference(ink=true) }}</article>
-    {% if not comment_lock %}<a id="comments" href="{{ url('contest_view', contest.key) }}?discussion=1#comments">{{ _('Comments') }}</a>{% endif %}
+    {% include 'ink/community/thread.html' %}
 {% endblock %}

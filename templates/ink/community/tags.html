@@ -2,7 +2,13 @@
 {% from 'ink/community/components.html' import page_links with context %}
 {% from 'ink/components/filters.html' import search_field %}
 {% block body %}
-    {% include 'ink/community/status/nav.html' %}
+    <nav class="link-bar tab-bar" aria-label="{{ _('Problems') }}">
+        <a href="{{ url('problem_list') }}">{{ _('Problem list') }}</a>
+        <a href="{{ url('tagproblem_list') }}" aria-current="page">{{ _('Tag problem list') }}</a>
+        {% if request.user.is_authenticated and request.profile.can_tag_problems %}
+            <a href="{{ url('tagproblem_create') }}">{{ _('Add a tagged problem') }}</a>
+        {% endif %}
+    </nav>
     <form method="get" class="filter-panel community-filters">
         {{ search_field(_('Search problems'), 'search', search_query or '') }}
         <label>{{ _('Tag') }}<select name="tag_id">
@@ -14,7 +20,7 @@
             </optgroup>{% endfor %}
         </select></label>
         <label>{{ _('OJ') }}<select name="judge" multiple size="3">
-            {% for key in judges %}<option value="{{ key }}"{% if key in selected_judges %} selected{% endif %}>{{ key }}</option>{% endfor %}
+            {% for key, label in judges %}<option value="{{ key }}"{% if key in selected_judges %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select></label>
         <button type="submit" class="primary">{{ _('Search') }}</button>
     </form>

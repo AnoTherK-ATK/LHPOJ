@@ -43,6 +43,26 @@ class ProblemListInkTest(TestCase):
         )
         self.assertIn('no-store', ink['Cache-Control'])
 
+    def test_advanced_filters_count_only_active_advanced_options(self):
+        response = self.client.get(self.url, {'type': self.dp.pk})
+        self.assertContains(response, 'data-advanced-filters>')
+        self.assertContains(response, 'data-advanced-count hidden>0</span>')
+        response = self.client.get(self.url, {'has_public_editorial': '1', 'show_types': '1'})
+        self.assertContains(response, 'data-advanced-filters open>')
+        self.assertContains(response, 'data-advanced-count>2</span>')
+
+    def test_tag_modal_filters_with_and_and_or(self):
+        create_problem('both_tags', is_public=True, types=('graphs', 'dp'))
+        query = {'type': [self.graphs.id, self.dp.id], 'type_mode': 'and'}
+        page = self.client.get(self.url, query)
+        self.assertContains(page, 'id="problem-types-modal"')
+        self.assertContains(page, 'id="problem-both_tags"')
+        self.assertNotContains(page, 'id="problem-graphs_1"')
+        self.assertNotContains(page, 'id="problem-dp_1"')
+        page = self.client.get(self.url, {**query, 'type_mode': 'or'})
+        self.assertContains(page, 'id="problem-graphs_1"')
+        self.assertContains(page, 'id="problem-dp_1"')
+
     def test_hx_get_is_a_full_document_and_keeps_repeated_types_in_links(self):
         response = self.client.get(
             self.url, {'type': [self.graphs.id, self.dp.id], 'point_start': '0'}, HTTP_HX_REQUEST='true',
@@ -50,7 +70,8 @@ class ProblemListInkTest(TestCase):
         self.assertContains(response, '<!doctype html>')
         self.assertContains(response, 'id="problem-results"', count=1)
         self.assertContains(response, f'type={self.graphs.id}&amp;type={self.dp.id}')
-        self.assertContains(response, 'name="point_start" type="number" step="any" value="0.0"')
+        self.assertContains(response, 'type="hidden" name="point_start" value="0.0"')
+        self.assertNotContains(response, 'Tag problem list')
 
     def test_removing_type_chip_preserves_the_other_filters(self):
         response = self.client.get(self.url, {

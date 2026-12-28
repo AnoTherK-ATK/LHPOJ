@@ -7,7 +7,6 @@
       data-submitting="{{ _('Submitting…') }}"
       data-unknown="{{ _('The submission could not be confirmed. Check My submissions before submitting again.') }}"
       data-rejected="{{ _('The server rejected this submission. Your code is still here.') }}"
-      data-theme-failed="{{ _('Could not save your theme. Your code is still here.') }}"
       data-template-in-use="{{ _('Clear the source field before loading a language template.') }}"
       data-expired="{{ _('Your session changed. Sign in again in another tab before continuing.') }}"
       data-file-invalid="{{ _('Check the file type and size for this language.') }}"
@@ -18,7 +17,6 @@
     {% csrf_token %}
     <input type="hidden" name="ink_practice" value="1">
     <p class="form-note">{{ _('Practice submission') }}</p>
-    <p data-theme-notice class="notice" role="status" hidden></p>
     <div class="form-errors" data-submit-errors{% if not form.errors %} hidden{% endif %} tabindex="-1">
         {{ form.non_field_errors() }}
         {% for field in form if field.errors %}

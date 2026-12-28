@@ -6,7 +6,7 @@
 {% endwith %}
 
 {% set ink_statement = ink_statement|default(false) %}
-{% set statement_cache = 'ink_statement_html' if ink_statement else 'problem_html' %}
+{% set statement_cache = 'ink_statement_html_v2' if ink_statement else 'problem_html_v2' %}
 {% cache 86400 statement_cache problem.id MATH_ENGINE LANGUAGE_CODE %}
     {{ (description or problem.i18n_description or problem.description)|markdown(problem.markdown_style, MATH_ENGINE)|reference(ink=ink_statement)|str|safe }}
 {% endcache %}

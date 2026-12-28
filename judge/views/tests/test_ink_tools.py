@@ -1,3 +1,4 @@
+import re
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 from uuid import uuid4
@@ -59,6 +60,13 @@ class InkToolsTest(TestCase):
         self.assertContains(edit, 'martor/js/martor.js')
         self.assertNotContains(edit, 'data-community-preview')
         self.assertNotContains(self.client.get(edit_url + '?ui=classic'), 'data-ink-tool-form')
+        contest_edit = self.client.get(reverse('contest_edit', args=contest))
+        self.assertContains(contest_edit, 'cp-editor-table')
+        self.assertContains(contest_edit, 'data-order-mode-toggle')
+        self.assertContains(contest_edit, 'ui-subnav-bar')
+        announce = self.client.get(reverse('contest_announce', args=contest))
+        self.assertContains(announce, 'data-ink-math-preview')
+        self.assertContains(announce, 'martor-toolbar')
         self.client.force_login(self.reader)
         self.assertEqual(self.client.get(edit_url).status_code, 403)
         self.assertEqual(self.client.get(reverse('blog_post_edit', args=blog)).status_code, 403)
@@ -181,7 +189,8 @@ class InkToolsTest(TestCase):
             preview = self.client.post(preview_url, selected)
             self.assertContains(preview, 'name="confirmation"')
             task.assert_not_called()
-            payload = {'ink_manage': '1', 'confirmation': preview.context['confirmation']}
+            token = re.search(r'name="confirmation" value="([^"]+)"', preview.content.decode()).group(1)
+            payload = {'ink_manage': '1', 'confirmation': token}
             self.assertEqual(self.client.post(rejudge_url, {**payload, 'confirmation': 'bad'}).status_code, 400)
             self.assertEqual(self.client.post(rejudge_url, payload).status_code, 302)
             self.assertEqual(self.client.post(rejudge_url, payload)['Location'],

@@ -61,6 +61,37 @@ class InkCommunityTest(TestCase):
         self.enqueue_comment = comment_delivery.start()
         self.addCleanup(comment_delivery.stop)
 
+    def test_home_shows_open_tickets_to_authorized_staff(self):
+        home = reverse('home')
+        self.assertNotContains(self.client.get(home), self.ticket.title)
+        unrelated = create_user('ink_unrelated_staff', is_staff=True)
+        self.client.force_login(unrelated)
+        self.assertNotContains(self.client.get(home), self.ticket.title)
+
+        self.assignee.is_staff = True
+        self.assignee.save(update_fields=['is_staff'])
+        self.client.force_login(self.assignee)
+        page = self.client.get(home)
+        self.assertContains(page, 'id="home-tickets-title"')
+        self.assertContains(page, reverse('ticket', args=[self.ticket.id]))
+        self.assertContains(page, self.ticket.title)
+        self.assertNotContains(page, self.ticket.notes)
+
+        Ticket.objects.filter(id=self.ticket.id).update(is_open=False)
+        self.assertNotContains(self.client.get(home), self.ticket.title)
+
+    def test_user_search_handles_case_and_missing_users(self):
+        path = reverse('user_ranking_redirect')
+        matched = self.client.get(path, {'handle': 'INK_READER'})
+        self.assertEqual(matched.status_code, 302)
+        self.assertTrue(matched.url.endswith('#!ink_reader'))
+        partial = self.client.get(path, {'handle': 'ink_'}, follow=True)
+        self.assertEqual(partial.status_code, 200)
+        self.assertContains(partial, 'ink_reader')
+        self.assertContains(partial, 'ink_writer')
+        missing = self.client.get(path, {'handle': 'missing_ui_feedback_user'}, follow=True)
+        self.assertContains(missing, 'No matching users for')
+
     def test_home_blog_and_direct_fragments_share_visibility(self):
         for path in (reverse('home'), reverse('blog_modern_list'), reverse('blog_post_list')):
             with self.subTest(path=path):
@@ -339,7 +370,8 @@ class InkCommunityTest(TestCase):
         self.assertNotContains(public, 'ink-private-2024')
         self.assertNotContains(public, 'Account settings')
         self.client.force_login(self.writer)
-        self.assertContains(self.client.get(path), 'Account settings')
+        self.assertNotContains(self.client.get(path), 'Account settings')
+        self.assertContains(self.client.get(reverse('user_edit_profile')), 'Account settings')
         language = Language.get_python3()
         submissions = [
             Submission.objects.create(user=self.writer.profile, problem=self.problem, language=language,
@@ -441,9 +473,13 @@ class InkCommunityTest(TestCase):
         flat.sites.add(Site.objects.get_current())
         self.assertContains(self.client.get(flat.url), 'community-reading')
         self.assertNotContains(self.client.get(reverse('status_all')), 'ink-offline-fixture')
-        for name in ('runtime_list', 'version_matrix', 'tagproblem_list', 'magazine'):
+        for name in ('runtime_list', 'version_matrix', 'magazine'):
             with self.subTest(name=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+        for name in ('tagproblem_list', 'tagproblem_random', 'tagproblem_find'):
+            with self.subTest(name=name):
+                self.assertRedirects(self.client.get(reverse(name)), reverse('problem_list'),
+                                     fetch_redirect_response=False)
         admin = create_user('ink_staff_fixture', is_staff=True)
         self.client.force_login(admin)
         self.assertContains(self.client.get(reverse('status_all')), 'ink-offline-fixture')

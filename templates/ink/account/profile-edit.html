@@ -12,8 +12,8 @@
     {% endfor %}
     <script src="{{ static('libs/featherlight/featherlight.min.js') }}"></script>
 {% endblock %}
+{% block title_row %}{% with profile_subject=profile %}{% include 'ink/community/profile-header.html' %}{% endwith %}{% endblock %}
 {% block body %}
-    {% include 'ink/community/profile-nav.html' %}
     <div class="profile-settings-layout">
         <form method="post" class="community-form" id="edit-profile-form" data-ink-math-preview>
             {% csrf_token %}
@@ -51,7 +51,7 @@
         </form>
         <aside class="settings-aside" id="account-security">
             <section class="ink-panel">
-                <h2>{{ _('Security') }}</h2>
+                <h2>{{ _('Account settings') }}</h2>
                 <p><a href="{{ url('password_change') }}">{{ _('Change your password') }}</a></p>
                 {% if profile.is_totp_enabled %}
                     <h3>{{ _('Two-factor authentication is enabled:') }}</h3>

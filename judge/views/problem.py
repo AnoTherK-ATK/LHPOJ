@@ -700,8 +700,9 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
         if recjk.search(query):
             # MariaDB can't tokenize CJK properly, fallback to LIKE '%term%' for each term.
             for term in query.split():
-                queryset = queryset.filter(Q(code__icontains=term) | Q(name__icontains=term) |
-                                           Q(description__icontains=term))
+                queryset = queryset.filter(Q(name__icontains=term) | Q(description__icontains=term) |
+                                           Q(contests__contest__name__icontains=term) |
+                                           Q(types__name__icontains=term))
             return queryset
         return queryset.search(query, queryset.BOOLEAN).extra(order_by=['-relevance'])
 
@@ -731,7 +732,11 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
         if self.category is not None:
             queryset = queryset.filter(group__id=self.category)
         if self.selected_types:
-            queryset = queryset.filter(types__in=self.selected_types)
+            if self.type_mode == 'and':
+                for type_id in self.selected_types:
+                    queryset = queryset.filter(types=type_id)
+            else:
+                queryset = queryset.filter(types__in=self.selected_types)
         if 'search' in self.request.GET:
             self.search_query = query = ' '.join(self.request.GET.getlist('search')).strip()
             if query:
@@ -739,7 +744,11 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
                     queryset = self.apply_full_text(queryset, query)
                 else:
                     queryset = queryset.filter(
-                        Q(code__icontains=query) | Q(name__icontains=query) | Q(source__icontains=query) |
+                        Q(name__icontains=query) | Q(source__icontains=query) |
+                        Q(contests__contest__name__icontains=query) |
+                        Q(types__name__icontains=query) |
+                        Q(types__full_name__icontains=query) |
+                        Q(description__icontains=query) |
                         Q(translations__name__icontains=query, translations__language=self.request.LANGUAGE_CODE))
         self.prepoint_queryset = queryset
         if self.point_start is not None:
@@ -767,6 +776,7 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
         context['category'] = self.category
         context['categories'] = ProblemGroup.objects.all()
         context['selected_types'] = self.selected_types
+        context['type_mode'] = self.type_mode
         context['problem_types'] = ProblemType.objects.all()
         context['has_fts'] = settings.ENABLE_FTS
         context['search_query'] = self.search_query
@@ -870,6 +880,9 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
             self.all_sorts.discard('type')
 
         self.category = safe_int_or_none(request.GET.get('category'))
+        self.type_mode = request.GET.get('type_mode', 'or').lower()
+        if self.type_mode not in ('and', 'or'):
+            self.type_mode = 'or'
         if 'type' in request.GET:
             try:
                 self.selected_types = list(map(int, request.GET.getlist('type')))

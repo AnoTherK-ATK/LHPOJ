@@ -1,7 +1,7 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import page_links, person with context %}
+{% block title_row %}{% include 'ink/community/profile-header.html' %}{% endblock %}
 {% block body %}
-    {% include 'ink/community/profile-nav.html' %}
     <div class="community-reading">
         {% for comment in comments if comment.link and comment.link != 'invalid' %}
             <article class="ink-panel">

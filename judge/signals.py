@@ -46,7 +46,7 @@ def problem_update(sender, instance, **kwargs):
         'problem_tls:%s' % instance.id, 'problem_mls:%s' % instance.id,
     ])
     cache.delete_many([make_template_fragment_key(fragment, (instance.id, engine, lang))
-                       for fragment in ('problem_html', 'ink_statement_html')
+                       for fragment in ('problem_html_v2', 'ink_statement_html_v2')
                        for lang, _ in settings.LANGUAGES for engine in EFFECTIVE_MATH_ENGINES])
     cache.delete_many([make_template_fragment_key('problem_authors', (instance.id, lang))
                        for lang, _ in settings.LANGUAGES])

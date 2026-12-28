@@ -65,15 +65,15 @@
                                 {% if row.virtual > 0 %}<small>{{ _('Virtual') }}</small>{% endif %}
                             </th>
                             <td class="number">{{ row.score|floatformat(-3) }}</td>
-                            <td class="number">{{ row.cumtime|floatformat(-3) }}</td>
+                            <td class="number">{{ row.cumtime|floatformat(0) }}</td>
                             <td class="number">{{ row.tiebreaker|floatformat(-3) }}</td>
                             {% for problem in ranking_snapshot.problems %}
                                 {% set entry = row.format_data.get(problem.id|string) %}
-                                <td class="number{% if entry and (entry.is_frozen or entry.pending) %} pending-cell{% endif %}">
+                                <td class="number{% if entry and (entry.is_frozen or entry.pending) %} pending-cell{% elif entry and entry.points >= problem.points and problem.points > 0 %} solved-cell{% elif entry and entry.points == 0 %} failed-cell{% elif entry %} partial-cell{% endif %}">
                                     {% if entry %}
                                         {{ entry.points|floatformat(-3) }}
                                         {% if entry.is_frozen or entry.pending %}<small>{{ _('Pending') }}{% if entry.pending %} ({{ entry.pending }}){% endif %}</small>{% endif %}
-                                        {% if entry.time is defined %}<small>{{ entry.time|floatformat(-2) }} s</small>{% endif %}
+                                        {% if entry.time is defined %}<small>{{ entry.time|floatformat(0) }} s</small>{% endif %}
                                         {% if entry.tries is defined %}<small>{{ _('Attempts') }} {{ entry.tries }}</small>{% endif %}
                                         {% if entry.penalty is defined %}<small>{{ _('Penalty') }} {{ entry.penalty|floatformat(-3) }}</small>{% endif %}
                                         {% if entry.bonus is defined %}<small>{{ _('Bonus') }} {{ entry.bonus|floatformat(-3) }}</small>{% endif %}

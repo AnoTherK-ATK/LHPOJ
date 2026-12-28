@@ -1,9 +1,12 @@
+import json
+from pathlib import Path
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -12,6 +15,15 @@ from django.utils.translation import gettext as _
 def uses_ink_errors(request):
     return (settings.LHPOJ_INK_ENABLED and not getattr(request, 'in_contest', False) and
             not getattr(request, 'official_contest_mode', settings.VNOJ_OFFICIAL_CONTEST_MODE))
+
+
+def error_stylesheets():
+    try:
+        config = settings.DJANGO_VITE['ink']
+        manifest = json.loads(Path(config['manifest_path']).read_text(encoding='utf-8'))
+        return [static(f"{config['static_url_prefix']}/{path}") for path in manifest['src/main.ts']['css']]
+    except (OSError, KeyError, TypeError, ValueError):
+        return []
 
 
 def render_error(request, status, title, message):
@@ -39,6 +51,7 @@ def render_error(request, status, title, message):
         'home_url': home[1],
         'primary': primary,
         'secondary': secondary,
+        'stylesheets': error_stylesheets(),
     }, using='django')
     return HttpResponse(html, status=status, headers={'Cache-Control': 'private, no-store'})
 

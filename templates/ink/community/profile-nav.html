@@ -1,11 +1,12 @@
 {% from 'ink/community/components.html' import person with context %}
 {% set subject = user if user is defined and user.user is defined else profile %}
-<nav class="link-bar" aria-label="{{ _('Profile') }}">
-    {% if show_profile_identity|default(true) %}{{ person(subject, avatar_size=32) }}
-    {% else %}<a href="{{ url('user_page', subject.user.username) }}" aria-current="page">{{ _('Profile') }}</a>{% endif %}
-    <a href="{{ url('user_problems', subject.user.username) }}">{{ _('Solved problems') }}</a>
-    <a href="{{ url('all_user_submissions', subject.user.username) }}">{{ _('Submissions') }}</a>
-    <a href="{{ url('user_blog', subject.user.username) }}">{{ _('Blog posts') }}</a>
-    {% if perms.judge.view_all_user_comment %}<a href="{{ url('user_comment', subject.user.username) }}">{{ _('Comments') }}</a>{% endif %}
-    {% if request.user == subject.user %}<a href="{{ url('user_edit_profile') }}"{% if request.resolver_match.url_name == 'user_edit_profile' %} aria-current="page"{% endif %}>{{ _('Edit profile') }}</a>{% endif %}
+{% set route = request.resolver_match.url_name %}
+<nav class="link-bar tab-bar profile-tabs" aria-label="{{ _('Profile') }}">
+    {% if show_profile_identity|default(true) %}{{ person(subject, avatar_size=32) }}{% endif %}
+    <a href="{{ url('user_page', subject.user.username) }}"{% if route == 'user_page' %} aria-current="page"{% endif %}>{{ _('Profile') }}</a>
+    <a href="{{ url('user_problems', subject.user.username) }}"{% if route == 'user_problems' %} aria-current="page"{% endif %}>{{ _('Solved problems') }}</a>
+    <a href="{{ url('all_user_submissions', subject.user.username) }}"{% if route in ('all_user_submissions', 'all_user_submissions_old') %} aria-current="page"{% endif %}>{{ _('Submissions') }}</a>
+    <a href="{{ url('user_blog', subject.user.username) }}"{% if route == 'user_blog' %} aria-current="page"{% endif %}>{{ _('Blog posts') }}</a>
+    {% if perms.judge.view_all_user_comment %}<a href="{{ url('user_comment', subject.user.username) }}"{% if route == 'user_comment' %} aria-current="page"{% endif %}>{{ _('Comments') }}</a>{% endif %}
+    {% if request.user == subject.user %}<a href="{{ url('user_edit_profile') }}"{% if route == 'user_edit_profile' %} aria-current="page"{% endif %}>{{ _('Edit profile') }}</a>{% endif %}
 </nav>

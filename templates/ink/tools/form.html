@@ -1,60 +1,172 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/tools/form-fields.html' import fields with context %}
+{% set contest_editor = request.resolver_match.url_name in ('contest_new', 'contest_edit', 'contest_create_organization') %}
 {% block media %}
+    {% if contest_editor %}<link rel="stylesheet" href="{{ static('libs/select2/select2.css') }}">{% endif %}
     {% if ink_martor_editors %}
-        {{ form.description.field.widget.media.css }}
+        {{ form.media.css }}
         <link rel="stylesheet" href="{{ static('featherlight.css') }}">
     {% endif %}
 {% endblock %}
 {% block js_media %}
     {% if ink_martor_editors %}
         {% include 'ink/components/jquery.html' %}
-        {{ form.description.field.widget.media.js }}
+        {{ form.media.js }}
         <script src="{{ static('libs/featherlight/featherlight.min.js') }}"></script>
+    {% endif %}
+    {% if contest_editor %}
+        {% if not ink_martor_editors %}{% include 'ink/components/jquery.html' %}{% endif %}
+        <script src="{{ static('libs/select2/select2.js') }}"></script>
     {% endif %}
 {% endblock %}
 {% block body %}
-    {% set problem_editor = request.resolver_match.url_name == 'problem_edit' %}
-    <div class="{% if problem_editor %}problem-editor{% else %}community-reading{% endif %}" data-ink-tool-form>
-        <nav class="link-bar" aria-label="{{ _('Actions') }}">
+    {% set route_name = request.resolver_match.url_name %}
+    {% set problem_editor = route_name == 'problem_edit' %}
+    {% set problem_data_editor = route_name == 'problem_data' %}
+    {% set identify_fields = problem_editor or problem_data_editor or contest_editor %}
+    <div class="{% if problem_editor %}problem-editor{% elif problem_data_editor %}problem-data-editor{% elif contest_editor %}contest-editor{% else %}community-reading{% endif %}" data-ink-tool-form>
+        <nav class="link-bar tab-bar ui-tabs ui-subnav-bar" aria-label="{{ _('Actions') }}">
             {% if object %}<a href="{{ object.get_absolute_url() }}">{{ _('Back') }}</a>{% endif %}
             <a href="?ui=classic">{{ _('Classic form') }}</a>
-            {% if request.resolver_match.url_name == 'problem_edit_type_group' and request.user.is_staff %}
+            {% if route_name == 'blog_post_new' %}
+                <a href="/about/blog/">{{ _('Blog guidelines') }}</a>
+            {% endif %}
+            {% if route_name == 'problem_edit_type_group' and request.user.is_staff %}
                 {% if perms.judge.change_problemgroup %}<a href="{{ url('admin:judge_problemgroup_changelist') }}">{{ _('Groups') }}</a>{% endif %}
                 {% if perms.judge.change_problemtype %}<a href="{{ url('admin:judge_problemtype_changelist') }}">{{ _('Types') }}</a>{% endif %}
             {% endif %}
-            {% if request.resolver_match.url_name == 'problem_edit' and perms.judge.import_polygon_package %}
+            {% if problem_editor and perms.judge.import_polygon_package %}
                 <a href="{{ url('problem_update_polygon', object.code) }}">{{ _('Update problem from Codeforces Polygon package') }}</a>
             {% endif %}
         </nav>
-        {% if request.resolver_match.url_name == 'blog_post_new' %}
-            <p><a href="/about/blog/">{{ _('Blog guidelines') }}</a></p>
-        {% endif %}
         <form method="post" enctype="multipart/form-data" class="community-form"{% if ink_martor_editors %} data-ink-math-preview{% endif %}>
             {% csrf_token %}
             {% if problem_editor %}
                 <div class="ink-panel problem-editor-fields">{{ fields(form, identify=true) }}</div>
+            {% elif problem_data_editor %}
+                <div class="ink-panel problem-data-fields">{{ fields(form, identify=true) }}</div>
+            {% elif contest_editor %}
+                <div class="ink-panel contest-editor-fields">{{ fields(form, identify=true) }}</div>
             {% else %}
                 {{ fields(form) }}
             {% endif %}
             {% for label, formset, template_form in tool_formsets %}
-                <fieldset class="ink-panel tool-formset" data-tool-formset="{{ formset.prefix }}"
-                          data-max-forms="{{ formset.max_num }}">
-                    <legend>{{ label }}</legend>
-                    {{ formset.management_form }}
-                    {{ formset.non_form_errors() }}
-                    <div data-formset-rows>
-                        {% for row in formset %}
-                            <div class="tool-formset-row">{{ fields(row, identify=problem_editor) }}</div>
-                        {% endfor %}
-                    </div>
-                    {% if template_form %}
-                        <template data-formset-template><div class="tool-formset-row">{{ fields(template_form, identify=problem_editor) }}</div></template>
-                        <button type="button" data-add-form hidden>{{ _('Add row') }}</button>
-                    {% endif %}
-                </fieldset>
+                {% if contest_editor and loop.first %}
+                    <fieldset class="ink-panel tool-formset contest-problems-fieldset" data-tool-formset="{{ formset.prefix }}"
+                              data-max-forms="{{ formset.max_num }}" data-contest-problems-table
+                              data-picker-placeholder="{{ _('Search problems') }}" data-picker-empty="{{ _('No results found') }}"
+                              data-picker-searching="{{ _('Searching…') }}" data-picker-loading="{{ _('Loading more results…') }}"
+                              data-picker-failed="{{ _('Could not load search results.') }}">
+                        <legend>{{ label }}</legend>
+                        {{ formset.management_form }}
+                        {{ formset.non_form_errors() }}
+                        <div class="contest-problems-toolbar">
+                            {% if contest_org %}
+                                <label class="cp-source">{{ _('Problem source') }}
+                                    <select data-cp-source>
+                                        <option value="{{ url('org_problem_select2', org_pk=contest_org.id) }}">{{ _('Organization problems') }}</option>
+                                        <option value="{{ url('public_problem_select2') }}">{{ _('Public problems') }}</option>
+                                    </select>
+                                </label>
+                            {% endif %}
+                            <button type="button" class="ui-btn ui-btn--secondary" data-order-mode-toggle aria-pressed="false"
+                                    data-drag-label="{{ _('Switch to drag and drop mode') }}"
+                                    data-manual-label="{{ _('Switch to manual order mode') }}" hidden>{{ _('Switch to drag and drop mode') }}</button>
+                        </div>
+                        <div class="contest-problems-scroll">
+                            <table class="ui-table cp-editor-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="cp-col-problem">{{ _('Problems') }}</th>
+                                        <th scope="col" class="cp-col-points">{{ _('Points') }}</th>
+                                        <th scope="col" class="cp-col-order">{{ _('Order in contest') }}</th>
+                                        <th scope="col" class="cp-col-max">
+                                            {{ _('Max submission') }}
+                                            <small class="cp-helptext">{{ _('Leave blank for no limit.') }}</small>
+                                        </th>
+                                        <th scope="col" class="cp-col-delete">{{ _('Delete') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-formset-rows>
+                                    {% for row in formset %}
+                                        <tr class="contest-problem-tr" data-cp-row>
+                                            <td class="cp-col-problem">
+                                                {% for hidden in row.hidden_fields() %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+                                                {{ row.non_field_errors() }}
+                                                <label class="sr-only" for="{{ row.problem.id_for_label }}">{{ _('Problems') }}</label>
+                                                {{ row.problem }}{{ row.problem.errors }}
+                                            </td>
+                                            <td class="cp-col-points"><label class="cp-field-label" for="{{ row.points.id_for_label }}">{{ _('Points') }}</label>{{ row.points }}{{ row.points.errors }}</td>
+                                            <td class="cp-col-order">
+                                                <label class="cp-field-label" for="{{ row.order.id_for_label }}">{{ _('Order in contest') }}</label>
+                                                <span class="cp-drag-handle" aria-hidden="true" hidden>⋮⋮</span>
+                                                <span class="cp-order-badge" hidden></span>
+                                                {{ row.order }}{{ row.order.errors }}
+                                            </td>
+                                            <td class="cp-col-max"><label class="cp-field-label" for="{{ row.max_submissions.id_for_label }}">{{ _('Max submission') }}</label>{{ row.max_submissions }}{{ row.max_submissions.errors }}</td>
+                                            <td class="cp-col-delete">
+                                                {% if row.DELETE is defined %}
+                                                    <label class="cp-delete-toggle" title="{{ _('Delete') }}">
+                                                        {{ row.DELETE }}
+                                                        <span class="cp-trash-icon" aria-hidden="true">🗑</span>
+                                                        <span class="sr-only">{{ _('Delete') }}</span>
+                                                    </label>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if template_form %}
+                            <template data-formset-template>
+                                <tr class="contest-problem-tr" data-cp-row>
+                                    <td class="cp-col-problem">
+                                        {% for hidden in template_form.hidden_fields() %}{{ hidden }}{% endfor %}
+                                        <label class="sr-only" for="{{ template_form.problem.id_for_label }}">{{ _('Problems') }}</label>
+                                        {{ template_form.problem }}
+                                    </td>
+                                    <td class="cp-col-points"><label class="cp-field-label" for="{{ template_form.points.id_for_label }}">{{ _('Points') }}</label>{{ template_form.points }}</td>
+                                    <td class="cp-col-order">
+                                        <label class="cp-field-label" for="{{ template_form.order.id_for_label }}">{{ _('Order in contest') }}</label>
+                                        <span class="cp-drag-handle" aria-hidden="true" hidden>⋮⋮</span>
+                                        <span class="cp-order-badge" hidden></span>
+                                        {{ template_form.order }}
+                                    </td>
+                                    <td class="cp-col-max"><label class="cp-field-label" for="{{ template_form.max_submissions.id_for_label }}">{{ _('Max submission') }}</label>{{ template_form.max_submissions }}</td>
+                                    <td class="cp-col-delete">
+                                        {% if template_form.DELETE is defined %}
+                                            <label class="cp-delete-toggle" title="{{ _('Delete') }}">
+                                                {{ template_form.DELETE }}
+                                                <span class="cp-trash-icon" aria-hidden="true">🗑</span>
+                                                <span class="sr-only">{{ _('Delete') }}</span>
+                                            </label>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </template>
+                            <button type="button" class="cp-add ui-btn ui-btn--secondary" data-add-form hidden><span aria-hidden="true">+</span> {{ _('add another') }}</button>
+                        {% endif %}
+                    </fieldset>
+                {% else %}
+                    <fieldset class="ink-panel tool-formset" data-tool-formset="{{ formset.prefix }}"
+                              data-max-forms="{{ formset.max_num }}">
+                        <legend>{{ label }}</legend>
+                        {{ formset.management_form }}
+                        {{ formset.non_form_errors() }}
+                        <div data-formset-rows>
+                            {% for row in formset %}
+                                <div class="tool-formset-row">{{ fields(row, identify=identify_fields) }}</div>
+                            {% endfor %}
+                        </div>
+                        {% if template_form %}
+                            <template data-formset-template><div class="tool-formset-row">{{ fields(template_form, identify=identify_fields) }}</div></template>
+                            <button type="button" class="ui-btn ui-btn--secondary" data-add-form hidden>{{ _('Add row') }}</button>
+                        {% endif %}
+                    </fieldset>
+                {% endif %}
             {% endfor %}
-            <button type="submit" class="primary">{{ _('Save') }}</button>
+            <button type="submit" class="primary ui-btn ui-btn--primary">{{ _('Save') }}</button>
         </form>
         {% if delete and post %}
             <details class="ink-panel community-section">

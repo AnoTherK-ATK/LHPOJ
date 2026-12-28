@@ -28,69 +28,46 @@
             {% set org = request.organization|default(none) %}
             {% set info_item = nav_bar|selectattr('key', 'equalto', 'about')|first|default(none) %}
             {% set info_href = info_item.path if info_item and not org else url('status_all') %}
+            {% set route = request.resolver_match.url_name %}
+            <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="primary-nav" aria-label="{{ _('Menu') }}">
+                <span aria-hidden="true">☰</span>
+            </button>
             <a class="brand" href="{{ url('organization_home', org.slug) if org else url('home') }}" aria-label="{{ SITE_NAME }}">
                 {% include 'site-logo-fragment.html' %}
             </a>
             {% block primary_nav %}
-            <nav aria-label="{{ _('Main navigation') }}" class="primary-nav">
-                <a href="{{ url('home') }}">{{ _('Home') }}</a>
+            <div class="nav-backdrop" data-nav-backdrop hidden></div>
+            <nav id="primary-nav" aria-label="{{ _('Main navigation') }}" class="primary-nav" data-primary-nav>
+                <div class="drawer-header">
+                    <span class="drawer-title">{{ SITE_NAME }}</span>
+                    <button type="button" class="drawer-close" data-nav-close aria-label="{{ _('Close') }}">×</button>
+                </div>
+                <a href="{{ url('home') }}"{% if route == 'home' %} aria-current="page"{% endif %}>{{ _('Home') }}</a>
                 {% if org %}
-                    <a href="{{ url('problem_list_organization', org.slug) }}">{{ _('Problems') }}</a>
-                    <a href="{{ url('submission_list_organization', org.slug) }}">{{ _('Submissions') }}</a>
-                    <a class="secondary-nav-link" href="{{ org.get_users_url() }}">{{ _('Users') }}</a>
-                    <a href="{{ url('contest_list_organization', org.slug) }}">{{ _('Contests') }}</a>
+                    <a href="{{ url('problem_list_organization', org.slug) }}"{% if route == 'problem_list_organization' %} aria-current="page"{% endif %}>{{ _('Problems') }}</a>
+                    <a href="{{ url('submission_list_organization', org.slug) }}"{% if route == 'submission_list_organization' %} aria-current="page"{% endif %}>{{ _('Submissions') }}</a>
+                    <a href="{{ org.get_users_url() }}"{% if route == 'organization_users' %} aria-current="page"{% endif %}>{{ _('Users') }}</a>
+                    <a href="{{ url('contest_list_organization', org.slug) }}"{% if route == 'contest_list_organization' %} aria-current="page"{% endif %}>{{ _('Contests') }}</a>
                 {% else %}
-                    <a href="{{ url('problem_list') }}" {% if request.resolver_match.url_name in ('problem_list', 'problem_detail', 'problem_submit') %}aria-current="page"{% endif %}>{{ _('Problem list') }}</a>
-                    <a href="{{ url('all_submissions') }}">{{ _('Submissions') }}</a>
-                    <a class="secondary-nav-link" href="{{ url('user_list') }}">{{ _('Users') }}</a>
-                    <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
+                    <a href="{{ url('problem_list') }}"{% if route in ('problem_list', 'problem_detail', 'problem_submit') %} aria-current="page"{% endif %}>{{ _('Problem list') }}</a>
+                    <a href="{{ url('all_submissions') }}"{% if route in ('all_submissions', 'submission_status', 'submission_source') %} aria-current="page"{% endif %}>{{ _('Submissions') }}</a>
+                    <a href="{{ url('user_list') }}"{% if route in ('user_list', 'contributors_list', 'organization_list') %} aria-current="page"{% endif %}>{{ _('Users') }}</a>
+                    <a href="{{ url('contest_list') }}"{% if route in ('contest_list', 'contest_calendar', 'contest_view', 'contest_ranking') %} aria-current="page"{% endif %}>{{ _('Contests') }}</a>
                 {% endif %}
-                <a class="secondary-nav-link" href="{{ info_href }}">{{ _('Info') }}</a>
-            </nav>
-            {% endblock %}
-            <div class="site-actions">
-                {% block user_menu %}
-                <details class="site-menu">
-                    <summary{% if request.user.is_authenticated %} aria-label="{{ _('Menu for %(username)s', username=request.user.username) }}"{% endif %}>
-                        {% if request.user.is_authenticated %}
-                            {{ avatar(request.profile, 24, eager=true) }}
-                            {{ handle(request.user.username, request.profile.rating, request.profile.display_rank) }}
-                        {% else %}{{ _('Menu') }}{% endif %}
-                    </summary>
-                    <div class="menu-panel">
-                        {% if request.user.is_authenticated %}
-                            <a href="{{ url('user_page') }}">{{ _('Profile') }}</a>
-                            <a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a>
-                            <a href="{{ url('notification_list') }}">{{ _('Notifications') }}{% if UNREAD_NOTIFICATION_COUNT %} ({{ UNREAD_NOTIFICATION_COUNT }}){% endif %}</a>
-                            <a href="{{ url('ticket_list') }}">{{ _('Tickets') }}</a>
-                            {% if request.user.is_staff %}
-                                <a href="{{ url('admin:index') }}">{{ _('Admin') }}</a>
-                            {% endif %}
-                            {% if request.user.is_impersonate %}
-                                <a href="{{ url('impersonate-stop') }}">{{ _('Stop impersonating') }}</a>
-                            {% endif %}
-                            <form action="{{ url('auth_logout') }}" method="post">
-                                {% csrf_token %}
-                                <button type="submit">{{ _('Log out') }}</button>
-                            </form>
-                        {% else %}
-                            <a href="{{ url('auth_login') }}?next={{ request.get_full_path()|urlencode }}">{{ _('Log in') }}</a>
-                            {% if REGISTRATION_OPEN %}
-                                <a href="{{ url('registration_register') }}">{{ _('Sign up') }}</a>
-                            {% endif %}
-                        {% endif %}
-                        <a href="{{ url('blog_modern_list') }}">{{ _('Blog') }}</a>
-                        <div class="mobile-menu-nav">
-                            {% if org %}<a href="{{ org.get_users_url() }}">{{ _('Users') }}</a>
-                            {% else %}<a href="{{ url('user_list') }}">{{ _('Users') }}</a>{% endif %}
-                            <a href="{{ info_href }}">{{ _('Info') }}</a>
-                        </div>
+                <a href="{{ url('status_all') }}"{% if route in ('status_all', 'runtime_list', 'version_matrix', 'magazine', 'status_oj') %} aria-current="page"{% endif %}>{{ _('Status') }}</a>
+                <details class="nav-more-menu ui-dropdown" data-ui-dropdown>
+                    <summary>{{ _('More') }}</summary>
+                    <div class="menu-panel more-panel ui-dropdown-panel">
+                        <a href="{{ url('blog_modern_list') }}">{{ _('Blogs') }}</a>
+                        <a href="{{ url('magazine') }}">{{ _('Magazine') }}</a>
+                        <a href="{{ info_href }}">{{ _('Info') }}</a>
                         {% if not org %}
-                            {% set existing_paths = [url('home'), url('problem_list'), url('all_submissions'), url('user_list'), url('contest_list'), info_href, url('blog_modern_list')]|map('trim', '/')|list %}
+                            {% set existing_paths = [url('home'), url('problem_list'), url('all_submissions'), url('user_list'), url('contest_list'), url('status_all'), info_href, url('blog_modern_list'), url('magazine')]|map('trim', '/')|list %}
                             <ul class="extra-nav">
                                 {% for node in mptt_tree(nav_bar) recursive %}
                                     {% with children=node.get_children() %}
-                                        {% if node.path|trim('/') in existing_paths %}
+                                        {% if node.path|trim('/') == url('tagproblem_list')|trim('/') %}
+                                        {% elif node.path|trim('/') in existing_paths %}
                                             {% if children %}{{ loop(children) }}{% endif %}
                                         {% else %}
                                             <li><a href="{{ node.path }}">{{ _(node.label) }}</a>
@@ -101,7 +78,52 @@
                                 {% endfor %}
                             </ul>
                         {% endif %}
-                        {% include 'ink/components/theme-form.html' %}
+                    </div>
+                </details>
+            </nav>
+            {% endblock %}
+            <div class="site-actions">
+                {% include 'ink/components/site-preferences.html' %}
+                {% block user_menu %}
+                <details class="site-menu ui-dropdown" data-ui-dropdown>
+                    <summary{% if request.user.is_authenticated %} aria-label="{{ _('Menu for %(username)s', username=request.user.username) }}"{% endif %}>
+                        {% if request.user.is_authenticated %}
+                            {{ avatar(request.profile, 24, eager=true) }}
+                            <span class="site-menu-name">{{ handle(request.user.username, request.profile.rating, request.profile.display_rank) }}</span>
+                        {% else %}{{ _('Account') }}{% endif %}
+                    </summary>
+                    <div class="menu-panel profile-menu-panel ui-dropdown-panel">
+                        {% if request.user.is_authenticated %}
+                            <div class="menu-group">
+                                <a href="{{ url('user_page') }}">{{ _('Profile') }}</a>
+                                <a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a>
+                                <a href="{{ url('notification_list') }}">{{ _('Notifications') }}{% if UNREAD_NOTIFICATION_COUNT %} ({{ UNREAD_NOTIFICATION_COUNT }}){% endif %}</a>
+                                <a href="{{ url('ticket_list') }}">{{ _('Tickets') }}</a>
+                            </div>
+                            {% if request.user.is_staff or request.user.is_impersonate %}
+                                <div class="menu-group">
+                                    {% if request.user.is_staff %}
+                                        <a href="{{ url('admin:index') }}">{{ _('Admin') }}</a>
+                                    {% endif %}
+                                    {% if request.user.is_impersonate %}
+                                        <a href="{{ url('impersonate-stop') }}">{{ _('Stop impersonating') }}</a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                            <div class="menu-group menu-group-footer">
+                                <form action="{{ url('auth_logout') }}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="menu-logout-btn">{{ _('Log out') }}</button>
+                                </form>
+                            </div>
+                        {% else %}
+                            <div class="menu-group">
+                                <a href="{{ url('auth_login') }}?next={{ request.get_full_path()|urlencode }}">{{ _('Log in') }}</a>
+                                {% if REGISTRATION_OPEN %}
+                                    <a href="{{ url('registration_register') }}">{{ _('Sign up') }}</a>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                     </div>
                 </details>
                 {% endblock %}
@@ -109,6 +131,13 @@
         </div>
     </header>
     <main id="main" class="site-main{% block main_class %}{% endblock %}">
+        {% if contest is defined and contest and contest.key is defined %}
+            <nav class="contest-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
+                <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
+                <span aria-hidden="true">/</span>
+                <span class="sr-only" aria-current="page">{{ contest.name }}</span>
+            </nav>
+        {% endif %}
         {% block title_row %}<h1>{% block content_title %}{{ content_title|default(title) }}{% endblock %}</h1>{% endblock %}
         {% block header %}{% endblock %}
         {% block title_ruler %}{% endblock %}

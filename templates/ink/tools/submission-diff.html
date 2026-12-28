@@ -1,24 +1,59 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import person with context %}
+{% from 'ink/components/macros.html' import verdict with context %}
 {% block body %}
     <nav class="link-bar">
         <a href="{{ url('problem_manage_submissions', problem.code) }}">{{ _('Back') }}</a>
-        <a href="{{ request.get_full_path() }}{{ '&' if request.GET else '?' }}ui=classic">{{ _('Detailed case comparison') }}</a>
     </nav>
-    <form method="get" action="{{ url('diff_submissions') }}" class="community-form community-reading">
+    <form method="get" action="{{ url('diff_submissions') }}" class="community-form">
         <fieldset class="ink-panel">
             <legend>{{ _('Compare submissions') }}</legend>
-            <ul class="tool-comparison">
-                {% for submission in submissions %}
-                    <li>
-                        <a href="{{ url('submission_status', submission.id) }}">#{{ submission.id }}</a>
-                        {{ person(submission.user) }} · {{ submission.result or submission.status }}
-                        <label><input type="radio" name="first_id" value="{{ submission.id }}" required> {{ _('First submission') }}</label>
-                        <label><input type="radio" name="second_id" value="{{ submission.id }}" required> {{ _('Second submission') }}</label>
-                    </li>
-                {% endfor %}
-            </ul>
-            <button type="submit">{{ _('Compare') }}</button>
+            <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Compare submissions') }}">
+                <table class="problem-table submission-diff-table" role="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('1st') }}</th>
+                            <th scope="col">{{ _('2nd') }}</th>
+                            <th scope="col">{{ _('ID') }}</th>
+                            <th scope="col">{{ _('User') }}</th>
+                            <th scope="col">{{ _('Result') }}</th>
+                            <th scope="col">{{ _('Language') }}</th>
+                            <th scope="col">{{ _('Date') }}</th>
+                            {% for _ in range(num_cases) %}
+                                <th scope="col" class="number">{{ loop.index }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for submission in submissions %}
+                            {% set highlighted = request.GET.get('highlight') == submission.id|string %}
+                            <tr{% if highlighted %} class="own-row"{% endif %}>
+                                <td><input type="radio" name="first_id" value="{{ submission.id }}" aria-label="{{ _('First submission') }} #{{ submission.id }}" required></td>
+                                <td><input type="radio" name="second_id" value="{{ submission.id }}" aria-label="{{ _('Second submission') }} #{{ submission.id }}"{% if highlighted %} checked{% endif %} required></td>
+                                <td class="number"><a href="{{ url('submission_source', submission.id) }}">#{{ submission.id }}</a></td>
+                                <td>{{ person(submission.user) }}</td>
+                                <td>{{ verdict(submission.short_status, submission.long_status) }}</td>
+                                <td>{{ submission.language.short_display_name }}</td>
+                                <td><time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date('d/m/Y H:i') }}</time></td>
+                                {% for case in submission.test_cases.all() %}
+                                    <td class="number">
+                                        {% if case.status == 'SC' %}—
+                                        {% elif case.status == 'AC' %}
+                                            <span class="verdict" data-verdict="AC" title="{{ case.status }}">{{ case.time|floatformat(2) }}</span>
+                                        {% else %}
+                                            <span class="verdict" data-verdict="{{ case.status }}">{{ case.status }}</span>
+                                        {% endif %}
+                                        {% if case.output %}
+                                            <details><summary>{{ _('Output') }}</summary><pre class="tool-code">{{ case.output }}</pre></details>
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="primary">{{ _('Compare') }}</button>
         </fieldset>
     </form>
 {% endblock %}

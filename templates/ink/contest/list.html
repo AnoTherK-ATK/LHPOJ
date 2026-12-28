@@ -1,26 +1,48 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/components/filters.html' import search_field %}
-{% macro contest_rows(contests) %}
+{% from 'ink/contest/badges.html' import contest_badges with context %}
+{% macro contest_rows(contests, show_virtual_join=false) %}
     <ul class="contest-list">
         {% for contest in contests %}
             {% set image = contest.logo_override_image or contest.og_image %}
             <li class="contest-list-item">
-                <a class="contest-list-heading" href="{{ url('contest_view', contest.key) }}" title="{{ contest.name }}">
-                    {% if image %}
-                        <img class="contest-list-image" data-ink-image src="{{ image }}" alt=""
-                             width="112" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer"
-                             {% if contest.og_image and image != contest.og_image %}data-ink-image-alternate="{{ contest.og_image }}"{% endif %}>
-                    {% endif %}
-                    <span>{{ contest.name }}</span>
-                </a>
-                <div class="contest-list-meta">
-                    <div class="contest-dates">
-                        <time datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
-                        <span aria-hidden="true">–</span>
-                        <time datetime="{{ contest.end_time.isoformat() }}">{{ contest.end_time|date('d/m/Y H:i T') }}</time>
+                <div class="contest-list-row">
+                    <div class="contest-list-body">
+                        <a class="contest-list-heading" href="{{ url('contest_view', contest.key) }}" title="{{ contest.name }}">
+                            {% if image %}
+                                <img class="contest-list-image" data-ink-image src="{{ image }}" alt=""
+                                     width="112" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer"
+                                     {% if contest.og_image and image != contest.og_image %}data-ink-image-alternate="{{ contest.og_image }}"{% endif %}>
+                            {% endif %}
+                            <span>{{ contest.name }}</span>
+                        </a>
+                        <div class="contest-list-meta">
+                            <div class="contest-dates">
+                                <time datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
+                                <span aria-hidden="true">–</span>
+                                <time datetime="{{ contest.end_time.isoformat() }}">{{ contest.end_time|date('d/m/Y H:i T') }}</time>
+                                <span class="contest-duration">
+                                    ({{ contest.contest_window_length|timedelta('localized-no-seconds') }})
+                                </span>
+                            </div>
+                            <span class="contest-participants" title="{{ _('Participants') }}">
+                                {% if contest.can_see_own_scoreboard(request.user) %}
+                                    <a href="{{ url('contest_ranking', contest.key) }}">{{ contest.user_count }}</a>
+                                {% else %}
+                                    {{ contest.user_count }}
+                                {% endif %}
+                                {% if contest.virtual_count %}<span class="muted-text">(+{{ contest.virtual_count }})</span>{% endif %}
+                                {{ _('participants') }}
+                            </span>
+                            {{ contest_badges(contest) }}
+                            {% for tag in contest.tags.all() %}<a class="community-label" href="{{ url('contest_tag', tag.name) }}">{{ tag.name }}</a>{% endfor %}
+                        </div>
                     </div>
-                    {% if contest.is_private or contest.is_organization_private %}<span class="community-label">{{ _('Private') }}</span>{% endif %}
-                    {% for tag in contest.tags.all() %}<a class="community-label" href="{{ url('contest_tag', tag.name) }}">{{ tag.name }}</a>{% endfor %}
+                    {% if show_virtual_join and not request.in_contest and not contest.disallow_virtual %}
+                        <div class="contest-list-actions">
+                            <a class="button" href="{{ url('contest_join', contest.key) }}">{{ _('Virtual join') }}</a>
+                        </div>
+                    {% endif %}
                 </div>
             </li>
         {% else %}<li>{{ _('No contests') }}</li>{% endfor %}
@@ -30,7 +52,8 @@
     {% if request.resolver_match.url_name == 'contest_list_organization' %}
         {% include 'ink/organization/nav.html' %}
     {% else %}
-    <nav class="link-bar">
+    <nav class="link-bar tab-bar" aria-label="{{ _('Contests') }}">
+        <a href="{{ url('contest_list') }}" aria-current="page">{{ _('Contests') }}</a>
         <a href="{{ url('contest_calendar', now.year, now.month) }}">{{ _('Calendar') }}</a>
         <a href="{{ url('contest_ical') }}">{{ _('iCal') }}</a>
         <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
@@ -47,7 +70,7 @@
     <section class="ink-panel" id="past-contests">
         <h2>{{ _('Past contests') }}</h2>
         <form method="get" class="community-filters" action="{{ ink_list_url }}#past-contests">
-            {{ search_field(_('Search contests'), 'search', search_query or '', 'contest-search', _('Name or ID')) }}
+            {{ search_field(_('Search contests'), 'search', search_query or '', 'contest-search', _('Contest name')) }}
             {% if request.resolver_match.url_name == 'contest_list' %}
                 <label>{{ _('Private contests') }}
                     <select name="hide_private_contests">
@@ -58,7 +81,7 @@
             {% endif %}
             <button type="submit" class="primary">{{ _('Search') }}</button>
         </form>
-        {{ contest_rows(past_contests) }}
+        {{ contest_rows(past_contests, show_virtual_join=true) }}
         {% if page_obj.has_other_pages() %}
             <nav class="pagination" aria-label="{{ _('Pagination') }}">
                 {% if page_obj.has_previous() %}<a rel="prev" href="{{ page_prefix }}{{ page_obj.previous_page_number() }}#past-contests">{{ _('Previous') }}</a>{% endif %}

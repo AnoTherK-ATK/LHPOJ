@@ -78,41 +78,43 @@ function setupWorkspace(signal: AbortSignal) {
     render()
 }
 
-function setupDraftTheme(form: HTMLFormElement, signal: AbortSignal) {
-    const themeForm = document.querySelector<HTMLFormElement>('.theme-form')
-    const select = themeForm?.querySelector<HTMLSelectElement>('[name=theme]')
-    const button = themeForm?.querySelector<HTMLButtonElement>('button')
-    if (!themeForm || !select || !button) return
-
-    themeForm.addEventListener('submit', async event => {
-        event.preventDefault()
-        if (button.disabled) return
-        const theme = select.value
-        const payload = new FormData(themeForm)
-        const oldTheme = document.documentElement.dataset.theme || 'auto'
-        button.disabled = true
-        try {
-            const response = await fetch(themeForm.action, {
-                method: 'POST', body: payload, credentials: 'same-origin', signal,
-            })
-            const page = new DOMParser().parseFromString(await response.text(), 'text/html')
-            if (!response.ok || !response.redirected || page.documentElement.dataset.theme !== theme) {
-                throw new Error('theme preference not saved')
-            }
-            document.documentElement.dataset.theme = theme
-            document.documentElement.classList.toggle('dark', theme === 'dark' ||
-                (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches))
-        } catch {
-            if (!signal.aborted) {
-                select.value = oldTheme
-                const notification = form.querySelector<HTMLElement>('[data-theme-notice]')
-                if (notification) {
-                    notification.textContent = form.dataset.themeFailed || ''
-                    notification.hidden = false
+function setupSampleCopyButtons(signal: AbortSignal) {
+    if (!navigator.clipboard) return
+    const containers = document.querySelectorAll<HTMLElement>('[data-copy-label]')
+    for (const container of containers) {
+        const label = container.dataset.copyLabel || ''
+        const done = container.dataset.copyDone || label
+        const failed = container.dataset.copyFailed || label
+        if (!label) continue
+        for (const pre of container.querySelectorAll<HTMLPreElement>('pre')) {
+            if (pre.parentElement?.classList.contains('sample-io-block')) continue
+            if (pre.closest('.codehilite')) continue
+            const wrapper = document.createElement('div')
+            wrapper.className = 'sample-io-block'
+            const header = document.createElement('div')
+            header.className = 'sample-io-header'
+            const btn = document.createElement('button')
+            btn.type = 'button'
+            btn.className = 'sample-copy-btn ui-btn ui-btn--secondary'
+            btn.textContent = label
+            btn.setAttribute('aria-live', 'polite')
+            let timer = 0
+            btn.addEventListener('click', async () => {
+                window.clearTimeout(timer)
+                const source = pre.querySelector('code') ?? pre
+                try {
+                    await navigator.clipboard.writeText(source.textContent ?? '')
+                    btn.textContent = done
+                } catch {
+                    btn.textContent = failed
                 }
-            }
-        } finally { button.disabled = false }
-    }, { signal })
+                timer = window.setTimeout(() => { btn.textContent = label }, 1800)
+            }, { signal })
+            header.append(btn)
+            pre.before(wrapper)
+            wrapper.append(header, pre)
+        }
+    }
 }
 
 export function setupPractice() {
@@ -121,7 +123,7 @@ export function setupPractice() {
     const tracker = document.querySelector<HTMLElement>('[data-submission-tracker]')
     const list = document.querySelector<HTMLElement>('[data-visible-submissions]')
     setupWorkspace(lifetime.signal)
-    if (form) setupDraftTheme(form, lifetime.signal)
+    setupSampleCopyButtons(lifetime.signal)
     const dispose = [
         form ? setupSubmit(form) : undefined,
         tracker ? setupTracker(tracker) : undefined,

@@ -819,7 +819,7 @@ LHPOJ_INK_VIEWS = (
     'urlshortener_list', 'urlshortener_create', 'urlshortener_detail', 'urlshortener_edit', 'urlshortener_delete',
     'all_submissions', 'all_user_submissions', 'all_user_submissions_old', 'chronological_submissions',
     'user_submissions', 'submission_status', 'submission_source', 'ranked_submissions', 'contest_ranked_submissions',
-    'contest_list', 'contest_calendar', 'contest_view', 'contest_all_problems', 'contest_register', 'contest_join',
+    'contest_list', 'contest_calendar', 'contest_view', 'contest_comments', 'contest_all_problems', 'contest_register', 'contest_join',
     'contest_ranking', 'contest_public_ranking', 'contest_official_ranking', 'contest_list_organization',
     'contest_all_submissions', 'contest_all_user_submissions', 'contest_user_submissions', 'contest_stats', 'contest_tag',
     'organization_list', 'organization_home', 'organization_users', 'problem_list_organization',

@@ -9271,9 +9271,6 @@ msgstr "URL rút gọn này không hoạt động."
 #~ msgid "Participation ended."
 #~ msgstr "Thời gian tham gia đã kết thúc."
 
-#~ msgid "Penalty"
-#~ msgstr "Penalty"
-
 #~ msgid "Storage"
 #~ msgstr "Lưu trữ"
 
@@ -9294,9 +9291,6 @@ msgstr "URL rút gọn này không hoạt động."
 
 #~ msgid "Apply!"
 #~ msgstr "Áp dụng!"
-
-#~ msgid "Order in contest"
-#~ msgstr "Thứ tự của bài tập trong kỳ thi"
 
 #, python-format
 #~ msgid "Enter access code for \"%s\""
@@ -9934,3 +9928,270 @@ msgstr "Đang hiển thị"
 
 msgid "Performance points"
 msgstr "Điểm hiệu suất"
+
+msgid "Breadcrumb"
+msgstr "Đường dẫn điều hướng"
+
+msgid "New here?"
+msgstr "Chưa có tài khoản?"
+
+msgid "Username or display name"
+msgstr "Tên đăng nhập hoặc tên hiển thị"
+
+#, python-format
+msgid "No matching users for \"%(query)s\"."
+msgstr "Không tìm thấy người dùng nào khớp với \"%(query)s\"."
+
+#, python-format
+msgid "Showing %(count)s matching users for \"%(query)s\"."
+msgstr "Hiển thị %(count)s người dùng khớp với \"%(query)s\"."
+
+msgid "Select visible"
+msgstr "Chọn các mục đang hiển thị"
+
+msgid "Posts"
+msgstr "Bài viết"
+
+msgid "Leave blank for no limit."
+msgstr "Để trống nếu không giới hạn."
+
+msgid "add another"
+msgstr "Thêm dòng khác"
+
+msgid "Switch to drag and drop mode"
+msgstr "Chuyển sang chế độ kéo thả"
+
+msgid "Switch to manual order mode"
+msgstr "Chuyển sang chế độ nhập thứ tự"
+
+msgid "Order in contest"
+msgstr "Thứ tự trong kỳ thi"
+
+msgid "Input"
+msgstr "Đầu vào"
+
+msgid "Output"
+msgstr "Đầu ra"
+
+msgid "Magazine"
+msgstr "Tạp chí"
+
+msgid "Points range"
+msgstr "Khoảng điểm"
+
+msgid "AND"
+msgstr "VÀ"
+
+msgid "OR"
+msgstr "HOẶC"
+
+#, python-format
+msgid "%(count)s characters"
+msgstr "%(count)s ký tự"
+
+msgid "Could not save your theme."
+msgstr "Không lưu được giao diện đã chọn."
+
+msgid "Account"
+msgstr "Tài khoản"
+
+msgid "Profile"
+msgstr "Hồ sơ"
+
+msgid "Tickets"
+msgstr "Phiếu hỗ trợ"
+
+msgid "Home sections"
+msgstr "Các mục trên trang chủ"
+
+msgid "Unban"
+msgstr "Bỏ cấm"
+
+msgid "Ban"
+msgstr "Cấm"
+
+msgid "Account settings"
+msgstr "Cài đặt tài khoản"
+
+msgid "Terms & Conditions"
+msgstr "Điều khoản sử dụng"
+
+msgid "Log in to vote"
+msgstr "Đăng nhập để bình chọn"
+
+msgid "Time limit"
+msgstr "Giới hạn thời gian"
+
+msgid "Memory limit"
+msgstr "Giới hạn bộ nhớ"
+
+msgid "Contribution"
+msgstr "Đóng góp"
+
+msgid "Unrated"
+msgstr "Chưa có rating"
+
+msgid "Blog posts"
+msgstr "Bài blog"
+
+msgid "Log in to comment"
+msgstr "Đăng nhập để bình luận"
+
+msgid "Open"
+msgstr "Đang mở"
+
+msgid "Closed"
+msgstr "Đã đóng"
+
+msgid "All tickets"
+msgstr "Tất cả phiếu hỗ trợ"
+
+msgid "Contest views"
+msgstr "Các chế độ xem kỳ thi"
+
+msgid "Calendar months"
+msgstr "Chuyển tháng"
+
+msgid "Starts"
+msgstr "Bắt đầu"
+
+msgid "Ends"
+msgstr "Kết thúc"
+
+msgid "Remaining"
+msgstr "Còn lại"
+
+msgid "Registered"
+msgstr "Đã đăng ký"
+
+msgid "Participants"
+msgstr "Người tham gia"
+
+msgid "participants"
+msgstr "người tham gia"
+
+msgid "Private"
+msgstr "Riêng tư"
+
+msgid "New contest"
+msgstr "Tạo kỳ thi"
+
+msgid "Contest name"
+msgstr "Tên kỳ thi"
+
+msgid "members"
+msgstr "thành viên"
+
+msgid "Virtual"
+msgstr "Thi ảo"
+
+msgid "Disqualified"
+msgstr "Đã bị loại"
+
+msgid "Show ghost participations"
+msgstr "Hiện lượt thi tham chiếu"
+
+msgid "Penalty"
+msgstr "Điểm phạt"
+
+msgid "Bonus"
+msgstr "Điểm thưởng"
+
+msgid "Membership"
+msgstr "Tư cách thành viên"
+
+msgid "No pending requests."
+msgstr "Không có yêu cầu đang chờ."
+
+msgid "No requests."
+msgstr "Không có yêu cầu."
+
+msgid "Group"
+msgstr "Nhóm"
+
+msgid "Problem name, contest, or tag"
+msgstr "Tên bài, kỳ thi hoặc dạng bài"
+
+msgid "Filter tags…"
+msgstr "Tìm dạng bài…"
+
+msgid "Filter tags"
+msgstr "Tìm dạng bài"
+
+msgid "Tag match mode"
+msgstr "Điều kiện khớp dạng bài"
+
+msgid "Submission views"
+msgstr "Các chế độ xem bài nộp"
+
+msgid "Source"
+msgstr "Mã nguồn"
+
+msgid "Diff"
+msgstr "So sánh"
+
+msgid "Memory"
+msgstr "Bộ nhớ"
+
+msgid "Confirm"
+msgstr "Xác nhận"
+
+msgid "Could not copy source."
+msgstr "Không sao chép được mã nguồn."
+
+msgid "Back to contest"
+msgstr "Quay lại kỳ thi"
+
+msgid "Back"
+msgstr "Quay lại"
+
+msgid "Groups"
+msgstr "Nhóm bài"
+
+msgid "Back to test data"
+msgstr "Quay lại dữ liệu kiểm thử"
+
+msgid "Generated configuration"
+msgstr "Cấu hình đã tạo"
+
+msgid "The submissions are identical."
+msgstr "Hai bài nộp giống nhau."
+
+msgid "Diff Result"
+msgstr "Kết quả so sánh"
+
+msgid "Submission"
+msgstr "Bài nộp"
+
+msgid "Compare"
+msgstr "So sánh"
+
+msgid "Back to problem"
+msgstr "Quay lại bài tập"
+
+msgid "Submission ID"
+msgstr "Mã bài nộp"
+
+msgid "Progress"
+msgstr "Tiến độ"
+
+msgid "Continue"
+msgstr "Tiếp tục"
+
+msgid "Offline"
+msgstr "Ngoại tuyến"
+
+msgid "Runtime"
+msgstr "Môi trường chạy"
+
+msgid "Searching…"
+msgstr "Đang tìm…"
+
+msgid "Loading more results…"
+msgstr "Đang tải thêm kết quả…"
+
+msgid "Organization only"
+msgstr "Chỉ dành cho tổ chức"
+
+msgid "Rated"
+msgstr "Tính rating"

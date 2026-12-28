@@ -21,7 +21,7 @@ from judge.tasks import on_new_tag, on_new_tag_problem
 from judge.utils.diggpaginator import DiggPaginator
 from judge.utils.judge_api import APIError, OJAPI
 from judge.utils.views import InkTemplateMixin, SingleObjectFormView, TitleMixin, generic_message, \
-    paginate_query_context
+    ink_enabled, paginate_query_context
 
 
 class TagAllowingMixin(object):
@@ -61,6 +61,11 @@ class TagProblemList(InkTemplateMixin, TitleMixin, ListView):
     template_name = 'tag/list.html'
     paginate_by = 50
     paginator_class = DiggPaginator
+
+    def get(self, request, *args, **kwargs):
+        if ink_enabled(request, 'tagproblem_list'):
+            return HttpResponseRedirect(reverse('problem_list'))
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         self.tag_id = None
@@ -114,6 +119,8 @@ class TagProblemList(InkTemplateMixin, TitleMixin, ListView):
 
 class TagRandomProblem(TagProblemList):
     def get(self, request, *args, **kwargs):
+        if ink_enabled(request, 'tagproblem_list'):
+            return HttpResponseRedirect(reverse('problem_list'))
         queryset = self.get_queryset()
         count = queryset.count()
         if not count:
@@ -124,6 +131,8 @@ class TagRandomProblem(TagProblemList):
 
 class TagFindProblem(View):
     def get(self, request, *args, **kwargs):
+        if ink_enabled(request, 'tagproblem_list'):
+            return HttpResponseRedirect(reverse('problem_list'))
         problem_url = self.request.GET.get('problem_url')
         if not problem_url:
             return HttpResponseRedirect(reverse('tagproblem_list'))

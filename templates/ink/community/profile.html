@@ -1,33 +1,9 @@
 {% extends 'base_ink.html' %}
-{% from 'ink/components/macros.html' import avatar, handle with context %}
 {% block title_row %}
-    <header class="profile-header">
-        <div class="profile-title">
-            {{ avatar(object, 74, eager=true) }}
-            <div>
-                <h1>{{ handle(object.display_name, object.rating, object.display_rank) }}</h1>
-                {% if object.display_name != object.user.username %}<span class="code-label">@{{ object.user.username }}</span>{% endif %}
-                {% if profile_orgs %}
-                    <div class="profile-affiliations">
-                        {% for org in profile_orgs %}<a class="community-label" href="{{ org.get_absolute_url() }}">{{ org.name }}</a>{% endfor %}
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-        <dl class="profile-stats">
-            <div><dt>{{ _('Rating') }}</dt><dd>
-                {% if object.rating is not none %}<span class="rating-value {{ rating_class(object.rating) }}">{{ object.rating }}</span>
-                {% else %}{{ _('Unrated') }}{% endif %}
-            </dd></div>
-            <div><dt>{{ _('Problems count') }}</dt><dd>{{ object.problem_count }}</dd></div>
-            <div><dt title="{{ _('Performance points') }}">PP</dt><dd>{{ object.performance_points|floatformat(-2) }}</dd></div>
-            <div><dt>{{ _('Contribution') }}</dt><dd>{{ object.contribution_points }}</dd></div>
-        </dl>
-        {% with user=object, show_profile_identity=false %}{% include 'ink/community/profile-nav.html' %}{% endwith %}
-    </header>
+    {% include 'ink/community/profile-header.html' %}
 {% endblock %}
 {% block body %}
-    <div class="profile-content{% if (profile_badges or profile_is_own) and (object.about or rating_history or authored) %} profile-content-split{% endif %}">
+    <div class="profile-content{% if profile_badges and (object.about or rating_history or authored) %} profile-content-split{% endif %}">
         {% if object.about or rating_history or authored %}
         <div class="profile-activity">
             {% if object.about %}
@@ -71,42 +47,31 @@
             {% endif %}
         </div>
         {% endif %}
-        {% if profile_badges or profile_is_own %}
+        {% if profile_badges %}
         <aside class="profile-sidebar">
-            {% if profile_badges %}
-                <section class="ink-panel profile-awards" aria-labelledby="profile-awards-heading">
-                    <h2 id="profile-awards-heading">{{ _('Badges & Awards') }}</h2>
-                    <ul class="profile-award-list">
-                        {% for badge in profile_badges %}
-                            {% set selected = badge.id == object.display_badge_id %}
-                            {% set emblem = badge.full_size or badge.mini %}
-                            <li class="profile-award{% if selected %} profile-award-selected{% endif %}">
-                                <span class="profile-award-emblem" aria-hidden="true">
-                                    {% if emblem %}
-                                        <img data-ink-image data-ink-image-initial src="{{ emblem }}" alt="" width="56" height="56"
-                                             {% if badge.mini and badge.mini != emblem %}data-ink-image-alternate="{{ badge.mini }}"{% endif %}
-                                             loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                                    {% endif %}
-                                    <span class="profile-award-initial"{% if emblem %} hidden{% endif %}>{{ badge.name|first|upper }}</span>
-                                </span>
-                                <div>
-                                    <strong>{{ badge.name }}</strong>
-                                    {% if selected %}<small>{{ _('Displayed on profile') }}</small>{% endif %}
-                                </div>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </section>
-            {% endif %}
-            {% if profile_is_own %}
-                <details class="ink-panel profile-account">
-                    <summary>{{ _('Account settings') }}</summary>
-                    <ul class="ink-link-list">
-                        <li><a href="{{ url('password_change') }}">{{ _('Change password') }}</a></li>
-                        {% if data_download_available %}<li><a href="{{ url('user_prepare_data') }}">{{ _('Download your data') }}</a></li>{% endif %}
-                    </ul>
-                </details>
-            {% endif %}
+            <section class="ink-panel profile-awards" aria-labelledby="profile-awards-heading">
+                <h2 id="profile-awards-heading">{{ _('Badges & Awards') }}</h2>
+                <ul class="profile-award-list">
+                    {% for badge in profile_badges %}
+                        {% set selected = badge.id == object.display_badge_id %}
+                        {% set emblem = badge.full_size or badge.mini %}
+                        <li class="profile-award{% if selected %} profile-award-selected{% endif %}">
+                            <span class="profile-award-emblem" aria-hidden="true">
+                                {% if emblem %}
+                                    <img data-ink-image data-ink-image-initial src="{{ emblem }}" alt="" width="56" height="56"
+                                         {% if badge.mini and badge.mini != emblem %}data-ink-image-alternate="{{ badge.mini }}"{% endif %}
+                                         loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                                {% endif %}
+                                <span class="profile-award-initial"{% if emblem %} hidden{% endif %}>{{ badge.name|first|upper }}</span>
+                            </span>
+                            <div>
+                                <strong>{{ badge.name }}</strong>
+                                {% if selected %}<small>{{ _('Displayed on profile') }}</small>{% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
         </aside>
         {% endif %}
     </div>

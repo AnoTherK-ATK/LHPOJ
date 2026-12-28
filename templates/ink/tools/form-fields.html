@@ -9,6 +9,10 @@
                     {{ field.label_tag() }}
                 </div>
                 {{ field.errors }}
+            {% elif field.widget_type == 'clearablefile' %}
+                {{ field.label_tag() }}
+                <div class="tool-clearable-file">{{ field }}</div>
+                {{ field.errors }}
             {% elif preview and field.widget_type != 'martor' %}
                 {{ markdown_preview(field, preview) }}
             {% else %}

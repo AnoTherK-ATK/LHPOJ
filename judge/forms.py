@@ -696,7 +696,10 @@ class ContestAnnouncementForm(forms.ModelForm):
         model = ContestAnnouncement
         fields = ['title', 'description']
         widgets = {
-            'description': MartorWidget(attrs={'style': 'width: 100%'}),
+            'description': MartorWidget(attrs={
+                'style': 'width: 100%',
+                'data-markdownfy-url': reverse_lazy('contest_preview'),
+            }),
         }
 
 

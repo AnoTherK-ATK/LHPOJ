@@ -11,6 +11,7 @@ from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist, PermissionDenied
 from django.core.files.storage import default_storage
 from django.db.models import Prefetch, Q
+from django.db.models.functions import Length
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, HttpResponseNotFound, HttpResponseRedirect, \
     JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -26,6 +27,7 @@ from django.views.generic import DetailView, ListView
 from judge.highlight_code import highlight_code
 from judge.models import Contest, Language, Organization, Problem, ProblemTranslation, Profile, Submission
 from judge.models.problem import ProblemTestcaseResultAccess, SubmissionSourceAccess
+from judge.models.submission import SubmissionSource as SubmissionSourceModel
 from judge.utils.infinite_paginator import InfinitePaginationMixin
 from judge.utils.lazy import memo_lazy
 from judge.utils.problem_data import get_problem_testcases_data
@@ -37,7 +39,8 @@ from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, TitleMixin, 
 
 def submission_related(queryset):
     return queryset.select_related('user__user', 'user__display_badge', 'problem', 'language') \
-        .only('id', 'user__user__username', 'user__display_rank', 'user__rating', 'problem__name', 'problem__code',
+        .only('id', 'user__user__username', 'user__user__email', 'user__mute', 'user__display_rank', 'user__rating',
+              'problem__name', 'problem__code',
               'problem__is_public', 'language__short_name', 'language__key', 'language__file_only', 'date', 'time',
               'memory', 'points', 'result', 'status', 'case_points', 'case_total', 'current_testcase', 'contest_object',
               'locked_after', 'problem__submission_source_visibility_mode', 'problem__testcase_result_visibility_mode',
@@ -500,6 +503,16 @@ class SubmissionsListBase(InkTemplateMixin, DiggPaginatorMixin, TitleMixin, List
         if self.uses_ink():
             base_kwargs = {key: value for key, value in self.kwargs.items() if key != self.page_kwarg}
             context['ink_list_url'] = reverse(self.request.resolver_match.url_name, kwargs=base_kwargs)
+            if self.request.user.is_authenticated:
+                submission_ids = [row.id for row in context['submissions'] if not row.language.file_only]
+                context['ink_code_lengths'] = dict(SubmissionSourceModel.objects.filter(submission_id__in=submission_ids)
+                                                   .values_list('submission_id', Length('source')))
+            if self.is_contest_scoped and hasattr(self, 'contest'):
+                context['contest'] = self.contest
+                context['now'] = timezone.now()
+                context['can_edit'] = self.contest.is_editable_by(self.request.user)
+                context['can_download_data'] = bool(settings.DMOJ_CONTEST_DATA_DOWNLOAD)
+                context['has_moss_api_key'] = settings.MOSS_API_KEY is not None
         return context
 
     def is_in_low_power_mode(self):
@@ -595,6 +608,9 @@ class AllUserSubmissions(InfinitePaginationMixin, ConditionalUserTabMixin, UserM
         context = super(AllUserSubmissions, self).get_context_data(**kwargs)
         context['dynamic_update'] = context['page_obj'].number == 1
         context['dynamic_user_id'] = self.profile.id
+        if self.uses_ink():
+            context['profile_subject'] = self.profile
+            context['profile_orgs'] = self.profile.organizations.filter(is_unlisted=False)
         return context
 
 

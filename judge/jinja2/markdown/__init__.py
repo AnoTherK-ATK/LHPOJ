@@ -38,6 +38,21 @@ class UserReferences(markdown2.Extra):
 UserReferences.register()
 
 
+class DelimitedLatex(markdown2.Latex):
+    name = 'delimited-latex'
+    _single_dollar_re = re.compile(r'(?<![\\$])\$(?![\s$])((?:\\[^\n]|[^\\$\n])+?)(?<!\s)\$(?![\d$])')
+    _double_dollar_re = re.compile(r'(?<![\\$])\$\$(?!\$)(.*?)(?<!\\)\$\$(?!\$)', re.DOTALL)
+
+    def run(self, text):
+        self.code_blocks = {}
+        # The span parser resolves escaped dollars after the LaTeX pass, outside code spans.
+        self.md._escape_table.setdefault('$', markdown2._hash_text('$'))
+        return super().run(text)
+
+
+DelimitedLatex.register()
+
+
 def get_cleaner(name, params):
     if name in cleaner_cache:
         return cleaner_cache[name]
@@ -108,7 +123,7 @@ def markdown(text, style, math_engine=None, lazy_load=False, strip_paragraphs=Fa
     else:
         safe_mode = None
 
-    extras = ['latex', 'spoiler', 'fenced-code-blocks', 'cuddled-lists', 'tables', 'strike', 'user-references']
+    extras = ['delimited-latex', 'spoiler', 'fenced-code-blocks', 'cuddled-lists', 'tables', 'strike', 'user-references']
     if styles.get('nofollow', True):
         extras.append('nofollow')
 

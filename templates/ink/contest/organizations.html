@@ -15,6 +15,11 @@
     </ul>
 {% endmacro %}
 {% block body %}
+    <nav class="link-bar tab-bar" aria-label="{{ _('Members') }}">
+        <a href="{{ url('user_list') }}">{{ _('Leaderboard') }}</a>
+        <a href="{{ url('contributors_list') }}">{{ _('Contributors') }}</a>
+        <a href="{{ url('organization_list') }}" aria-current="page">{{ _('Organizations') }}</a>
+    </nav>
     {% if user_organizations %}
         <section class="ink-panel"><h2>{{ _('Your organizations') }}</h2>{{ organizations_list(user_organizations) }}</section>
     {% endif %}

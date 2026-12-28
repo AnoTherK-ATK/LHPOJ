@@ -1,27 +1,27 @@
-<nav class="link-bar contest-local-nav" aria-label="{{ _('Contest navigation') }}">
-    <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
-    {% if request.resolver_match.url_name != 'contest_view' %}
-        <a href="{{ url('contest_view', contest.key) }}">{{ _('Contest room') }}</a>
+{% set route = request.resolver_match.url_name %}
+<nav class="link-bar tab-bar contest-local-nav" aria-label="{{ _('Contest navigation') }}">
+    <a href="{{ url('contest_view', contest.key) }}"{% if route == 'contest_view' %} aria-current="page"{% endif %}>{{ _('Contest room') }}</a>
+    {% if contest.can_see_own_scoreboard(request.user) and (contest.start_time <= now or can_edit) %}
+        <a href="{{ url('contest_ranking', contest.key) }}"{% if route == 'contest_ranking' %} aria-current="page"{% endif %}>{{ _('Rankings') }}</a>
+    {% elif contest.start_time <= now or can_edit %}
+        <span class="tab-disabled">{{ _('Hidden Rankings') }}</span>
     {% endif %}
-    {% if contest.start_time <= now or can_edit %}
-        {% if contest.can_see_own_scoreboard(request.user) %}
-            <a href="{{ url('contest_ranking', contest.key) }}">{{ _('Rankings') }}</a>
-        {% else %}<span>{{ _('Hidden Rankings') }}</span>{% endif %}
-        {% if contest.csv_ranking and contest.csv_ranking != contest.HAS_GHOST_PARTICIPATION and contest.can_see_official_ranking(request.user) %}
-            <a href="{{ url('contest_official_ranking', contest.key) }}">{{ _('Official Rankings') }}</a>
-        {% endif %}
-        {% if contest.ranking_access_code and can_edit %}
-            <a href="{{ url('contest_public_ranking', contest.key) }}">{{ _('Public Rankings') }}</a>
-        {% endif %}
-        {% if request.user.is_authenticated %}
-            <a href="{{ url('contest_all_user_submissions', contest.key, request.user.username) }}">{{ _('My contest submissions') }}</a>
-        {% endif %}
-        {% if contest.can_see_full_submission_list(request.user) %}
-            <a href="{{ url('contest_all_submissions', contest.key) }}">{{ _('Contest submissions') }}</a>
-        {% endif %}
+    {% if request.user.is_authenticated and (contest.start_time <= now or can_edit) %}
+        <a href="{{ url('contest_all_user_submissions', contest.key, request.user.username) }}"{% if route == 'contest_all_user_submissions' and request.resolver_match.kwargs.user == request.user.username %} aria-current="page"{% endif %}>{{ _('My contest submissions') }}</a>
+    {% endif %}
+    {% if contest.can_see_full_submission_list(request.user) and (contest.start_time <= now or can_edit) %}
+        <a href="{{ url('contest_all_submissions', contest.key) }}"{% if route == 'contest_all_submissions' %} aria-current="page"{% endif %}>{{ _('Contest submissions') }}</a>
+    {% endif %}
+</nav>
+<div class="action-bar contest-actions">
+    {% if contest.csv_ranking and contest.csv_ranking != contest.HAS_GHOST_PARTICIPATION and contest.can_see_official_ranking(request.user) and (contest.start_time <= now or can_edit) %}
+        <a href="{{ url('contest_official_ranking', contest.key) }}"{% if route == 'contest_official_ranking' %} aria-current="page"{% endif %}>{{ _('Official Rankings') }}</a>
+    {% endif %}
+    {% if contest.ranking_access_code and can_edit %}
+        <a href="{{ url('contest_public_ranking', contest.key) }}"{% if route == 'contest_public_ranking' %} aria-current="page"{% endif %}>{{ _('Public Rankings') }}</a>
     {% endif %}
     {% if can_edit %}
-        <a href="{{ url('contest_stats', contest.key) }}">{{ _('Statistics') }}</a>
+        <a href="{{ url('contest_stats', contest.key) }}"{% if route == 'contest_stats' %} aria-current="page"{% endif %}>{{ _('Statistics') }}</a>
         <a href="{{ url('contest_edit', contest.key) }}">{{ _('Edit') }}</a>
         {% if perms.judge.clone_contest %}<a href="{{ url('contest_clone', contest.key) }}">{{ _('Clone') }}</a>{% endif %}
         {% if contest.ended and can_download_data %}
@@ -31,4 +31,4 @@
             <a href="{{ url('contest_moss', contest.key) }}">MOSS</a>
         {% endif %}
     {% endif %}
-</nav>
+</div>

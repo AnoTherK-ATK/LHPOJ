@@ -3,6 +3,7 @@ import itertools
 import json
 import os
 from operator import attrgetter, itemgetter
+from urllib.parse import quote as urlquote
 
 import pytz
 from django.conf import settings
@@ -638,6 +639,31 @@ class InkUserRankingMixin(InkTemplateMixin):
         context['ink_sort_descending'] = descending
 
 
+def _apply_user_search(queryset, query):
+    query = query.strip()
+    if not query:
+        return queryset, ''
+    filtered = queryset.filter(
+        Q(user__username__icontains=query) |
+        Q(user__first_name__icontains=query) |
+        Q(username_display_override__icontains=query),
+    )
+    return filtered, query
+
+
+def _order_user_search(queryset, query, default_order):
+    from django.db.models import Case, IntegerField, When
+    return queryset.annotate(
+        _search_rank=Case(
+            When(user__username__iexact=query, then=Value(0)),
+            When(user__username__istartswith=query, then=Value(1)),
+            When(username_display_override__istartswith=query, then=Value(2)),
+            default=Value(3),
+            output_field=IntegerField(),
+        ),
+    ).order_by('_search_rank', default_order, 'id')
+
+
 class UserList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin,
                ListView):
     model = Profile
@@ -652,6 +678,7 @@ class UserList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixi
     def get(self, request, *args, **kwargs):
         if self.uses_ink():
             self.all_sorts = self.all_sorts - {'points'}
+        self.search_query = (request.GET.get('search') or request.GET.get('handle') or '').strip()
         return super().get(request, *args, **kwargs)
 
     def get_default_sort_order(self, request):
@@ -661,20 +688,25 @@ class UserList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixi
         return super().get_default_sort_order(request)
 
     def get_queryset(self):
-        return (Profile.objects.filter(is_unlisted=False).order_by(self.order, 'id')
-                .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
-                .prefetch_related(Prefetch('organizations',
-                                  queryset=Organization.objects.filter(is_unlisted=False).only(
-                                      'name', 'short_name', 'id', 'slug',
-                                  )))
-                .select_related('display_badge')
-                .only('display_rank', 'display_badge', 'user', 'points', 'rating', 'performance_points',
-                      'problem_count', 'organizations', 'username_display_override'))
+        queryset = (Profile.objects.filter(is_unlisted=False)
+                    .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
+                    .prefetch_related(Prefetch('organizations',
+                                      queryset=Organization.objects.filter(is_unlisted=False).only(
+                                          'name', 'short_name', 'id', 'slug',
+                                      )))
+                    .select_related('display_badge')
+                    .only('display_rank', 'display_badge', 'user', 'points', 'rating', 'performance_points',
+                          'problem_count', 'organizations', 'username_display_override'))
+        if self.uses_ink() and getattr(self, 'search_query', ''):
+            queryset, query = _apply_user_search(queryset, self.search_query)
+            return _order_user_search(queryset, query, self.order)
+        return queryset.order_by(self.order, 'id')
 
     def get_context_data(self, **kwargs):
         context = super(UserList, self).get_context_data(**kwargs)
         if self.uses_ink():
             self.rank_ink_users(context)
+            context['ink_search_query'] = getattr(self, 'search_query', '')
         else:
             context['users'] = ranker(
                 context['users'],
@@ -701,22 +733,31 @@ class ContribList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationM
     default_desc = all_sorts
     default_sort = '-contribution_points'
 
+    def get(self, request, *args, **kwargs):
+        self.search_query = (request.GET.get('search') or request.GET.get('handle') or '').strip()
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
-        return (Profile.objects.filter(is_unlisted=False).order_by(self.order, 'id')
-                .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
-                .prefetch_related(Prefetch('organizations',
-                                  queryset=Organization.objects.filter(is_unlisted=False).only(
-                                      'name', 'short_name', 'id', 'slug',
-                                  )))
-                .select_related('display_badge')
-                .only('display_rank', 'display_badge', 'user', 'organizations', 'rating', 'contribution_points',
-                      'username_display_override'))
+        queryset = (Profile.objects.filter(is_unlisted=False)
+                    .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
+                    .prefetch_related(Prefetch('organizations',
+                                      queryset=Organization.objects.filter(is_unlisted=False).only(
+                                          'name', 'short_name', 'id', 'slug',
+                                      )))
+                    .select_related('display_badge')
+                    .only('display_rank', 'display_badge', 'user', 'organizations', 'rating', 'contribution_points',
+                          'username_display_override'))
+        if self.uses_ink() and getattr(self, 'search_query', ''):
+            queryset, query = _apply_user_search(queryset, self.search_query)
+            return _order_user_search(queryset, query, self.order)
+        return queryset.order_by(self.order, 'id')
 
     def get_context_data(self, **kwargs):
         context = super(ContribList, self).get_context_data(**kwargs)
         if self.uses_ink():
             self.rank_ink_users(context)
             context['ink_contributors'] = True
+            context['ink_search_query'] = getattr(self, 'search_query', '')
         else:
             context['users'] = ranker(
                 context['users'],
@@ -743,12 +784,20 @@ def users(request):
     return user_list_view(request)
 
 
+def _find_profile_by_handle(queryset, username):
+    username = username.strip()
+    if not username:
+        return None
+    return queryset.filter(user__username__iexact=username).first()
+
+
 def user_ranking_redirect(request):
-    try:
-        username = request.GET['handle']
-    except KeyError:
-        raise Http404()
-    user = get_object_or_404(Profile, user__username=username, is_unlisted=False)
+    username = request.GET.get('handle', '').strip()
+    if not username:
+        return HttpResponseRedirect(reverse('user_list'))
+    user = _find_profile_by_handle(Profile.objects.filter(is_unlisted=False), username)
+    if user is None:
+        return HttpResponseRedirect(reverse('user_list') + '?search=' + urlquote(username))
     # Assume using MySQL. NULL is considered smaller than any non-NULL value.
     if user.rating is None:
         rank = Profile.objects.filter(is_unlisted=False, rating__isnull=False).count()
@@ -758,22 +807,24 @@ def user_ranking_redirect(request):
         is_unlisted=False, rating__exact=user.rating, id__lt=user.id,
     ).count()
     page = rank // UserList.paginate_by
-    return HttpResponseRedirect('%s%s#!%s' % (reverse('user_list'), '?page=%d' % (page + 1) if page else '', username))
+    return HttpResponseRedirect('%s%s#!%s' % (reverse('user_list'), '?page=%d' % (page + 1) if page else '',
+                                              user.user.username))
 
 
 def user_contributor_redirect(request):
-    try:
-        username = request.GET['handle']
-    except KeyError:
-        raise Http404()
-    user = get_object_or_404(Profile, user__username=username, is_unlisted=False)
+    username = request.GET.get('handle', '').strip()
+    if not username:
+        return HttpResponseRedirect(reverse('contributors_list'))
+    user = _find_profile_by_handle(Profile.objects.filter(is_unlisted=False), username)
+    if user is None:
+        return HttpResponseRedirect(reverse('contributors_list') + '?search=' + urlquote(username))
     rank = Profile.objects.filter(is_unlisted=False, contribution_points__gt=user.contribution_points).count()
     rank += Profile.objects.filter(
         is_unlisted=False, contribution_points__exact=user.contribution_points, id__lt=user.id,
     ).count()
     page = rank // ContribList.paginate_by
     return HttpResponseRedirect('%s%s#!%s' % (reverse('contributors_list'), '?page=%d' % (page + 1) if page else '',
-                                              username))
+                                              user.user.username))
 
 
 class UserLogoutView(InkTemplateMixin, TitleMixin, TemplateView):

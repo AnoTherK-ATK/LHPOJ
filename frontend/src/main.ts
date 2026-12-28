@@ -7,10 +7,130 @@ import './features/problem-list'
 import htmx from 'htmx.org'
 
 const systemTheme = matchMedia('(prefers-color-scheme: dark)')
+function applyTheme(theme: string) {
+    const root = document.documentElement
+    root.dataset.theme = theme
+    root.classList.toggle('dark', theme === 'dark' || (theme !== 'light' && systemTheme.matches))
+}
 systemTheme.addEventListener('change', ({ matches }) => {
     const root = document.documentElement
     if (root.dataset.theme === 'auto') root.classList.toggle('dark', matches)
 })
+
+const themeForm = document.querySelector<HTMLFormElement>('[data-theme-form]')
+for (const form of document.querySelectorAll<HTMLFormElement>('[data-theme-form], [data-language-form]')) {
+    form.addEventListener('submit', () => {
+        const next = form.querySelector<HTMLInputElement>('input[name="next"]')
+        if (next) next.value = location.pathname + location.search + location.hash
+    })
+}
+if (themeForm) {
+    const choices = themeForm.querySelectorAll<HTMLButtonElement>('button[name="theme"]')
+    const status = themeForm.querySelector<HTMLElement>('[data-theme-status]')
+    let saving = false
+    themeForm.addEventListener('submit', async event => {
+        if (!(event.submitter instanceof HTMLButtonElement)) return
+        event.preventDefault()
+        if (saving) return
+        const nextTheme = event.submitter.value
+        const previousTheme = document.documentElement.dataset.theme ?? 'auto'
+        const body = new FormData(themeForm)
+        body.set('theme', nextTheme)
+        saving = true
+        if (status) status.hidden = true
+        applyTheme(nextTheme)
+        choices.forEach(button => button.setAttribute('aria-pressed', String(button.value === nextTheme)))
+        try {
+            const response = await fetch(themeForm.action, { method: 'POST', credentials: 'same-origin', body })
+            if (!response.ok) throw new Error()
+            try { localStorage.setItem('lhpoj-theme', nextTheme) } catch { /* The server already saved the theme. */ }
+        } catch {
+            applyTheme(previousTheme)
+            choices.forEach(button => button.setAttribute('aria-pressed', String(button.value === previousTheme)))
+            if (status) status.hidden = false
+        } finally {
+            saving = false
+        }
+    })
+}
+
+// Mobile navigation drawer (GLB-02)
+const navToggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]')
+const primaryNav = document.querySelector<HTMLElement>('[data-primary-nav]')
+const navBackdrop = document.querySelector<HTMLElement>('[data-nav-backdrop]')
+const navClose = document.querySelector<HTMLButtonElement>('[data-nav-close]')
+function setDrawerOpen(open: boolean) {
+    if (!navToggle || !primaryNav) return
+    primaryNav.classList.toggle('is-open', open)
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+    if (navBackdrop) navBackdrop.hidden = !open
+    document.body.classList.toggle('nav-drawer-open', open)
+}
+navToggle?.addEventListener('click', () => setDrawerOpen(!primaryNav?.classList.contains('is-open')))
+navClose?.addEventListener('click', () => setDrawerOpen(false))
+navBackdrop?.addEventListener('click', () => setDrawerOpen(false))
+
+// Shared ui-dropdown primitive (GLB-03, PROB-01, PROF-05):
+// click-outside closes all, opening one closes every other open dropdown, Escape closes active.
+const DROPDOWN_SELECTOR = 'details.ui-dropdown, details.site-menu, details.nav-more-menu, details.problem-submission-links, details.problem-manage-links, details[data-filter-dropdown], details.submission-rejudge, .standings-moderation details'
+function closeAllDropdowns(except?: Element | null) {
+    for (const disclosure of document.querySelectorAll<HTMLDetailsElement>(DROPDOWN_SELECTOR)) {
+        if (disclosure.open && disclosure !== except) disclosure.open = false
+    }
+}
+document.addEventListener('click', event => {
+    const target = event.target
+    if (!(target instanceof Node)) return
+    for (const disclosure of document.querySelectorAll<HTMLDetailsElement>(DROPDOWN_SELECTOR)) {
+        if (disclosure.open && !disclosure.contains(target)) {
+            disclosure.open = false
+        }
+    }
+})
+document.addEventListener('toggle', event => {
+    const target = event.target
+    if (target instanceof HTMLDetailsElement && target.open && target.matches(DROPDOWN_SELECTOR)) {
+        closeAllDropdowns(target)
+    }
+}, true)
+
+// Lightweight same-origin link prefetch on hover/focus (GLB-02)
+const prefetchedUrls = new Set<string>()
+const PREFETCH_ROUTES = new Set(['/problems/', '/submissions/', '/users/', '/contests/'])
+let prefetchTimer = 0
+function canPrefetch() {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (conn?.saveData) return false
+    if (conn?.effectiveType && /2g/.test(conn.effectiveType)) return false
+    return true
+}
+function queuePrefetch(event: Event) {
+    if (!canPrefetch() || !(event.target instanceof Element)) return
+    const anchor = event.target.closest<HTMLAnchorElement>('.primary-nav a[href]')
+    if (!anchor || anchor.hasAttribute('download') || anchor.hasAttribute('data-no-prefetch')) return
+    if (anchor.target && anchor.target !== '_self') return
+    if (anchor.getAttribute('href')?.startsWith('#')) return
+    let url: URL
+    try { url = new URL(anchor.href, location.href) } catch { return }
+    if (url.origin !== location.origin) return
+    if (url.pathname === location.pathname && url.search === location.search) return
+    if (!PREFETCH_ROUTES.has(url.pathname) || url.search || url.hash) return
+    const key = url.pathname
+    if (prefetchedUrls.has(key)) return
+    window.clearTimeout(prefetchTimer)
+    prefetchTimer = window.setTimeout(() => {
+        if (prefetchedUrls.has(key)) return
+        prefetchedUrls.add(key)
+        const link = document.createElement('link')
+        link.rel = 'prefetch'
+        link.as = 'document'
+        link.href = key
+        document.head.appendChild(link)
+    }, 80)
+}
+document.addEventListener('pointerenter', queuePrefetch, true)
+document.addEventListener('pointerleave', () => window.clearTimeout(prefetchTimer), true)
+document.addEventListener('focusin', queuePrefetch)
 
 htmx.config.selfRequestsOnly = true
 
@@ -91,18 +211,17 @@ for (const dropdown of filterDropdowns) {
         count.hidden = selected === 0
     })
 }
-if (filterDropdowns.length) {
-    document.addEventListener('click', event => {
-        for (const dropdown of filterDropdowns) {
-            if (event.target instanceof Node && !dropdown.contains(event.target)) dropdown.open = false
-        }
-    })
-}
 
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && event.target instanceof HTMLElement) {
+        if (primaryNav?.classList.contains('is-open')) {
+            setDrawerOpen(false)
+            navToggle?.focus()
+            event.preventDefault()
+            return
+        }
         const disclosure = event.target.closest<HTMLDetailsElement>(
-            '.site-menu[open], .problem-submission-links[open], .filter-dropdown[open], .submission-rejudge[open]',
+            DROPDOWN_SELECTOR.split(',').map(sel => sel.trim() + '[open]').join(', '),
         )
         if (disclosure) {
             disclosure.open = false

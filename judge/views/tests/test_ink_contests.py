@@ -71,6 +71,31 @@ class InkContestTest(TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def test_private_filter_respects_access_and_remembers_choice(self):
+        now = timezone.now()
+        private = create_contest('p3_private', is_visible=True, is_private=True,
+                                 start_time=now - timedelta(days=2), end_time=now - timedelta(days=1))
+        private.private_contestants.add(self.student.profile)
+        url = reverse('contest_list')
+        self.assertNotContains(self.client.get(url), 'p3_private')
+        self.client.force_login(self.peer)
+        self.assertNotContains(self.client.get(url), 'p3_private')
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(url), 'p3_private')
+        self.assertNotContains(self.client.get(url, {'hide_private_contests': 'true'}), 'p3_private')
+        self.assertTrue(self.client.session['hide_private_contests'])
+        self.assertNotContains(self.client.get(url), 'p3_private')
+        self.assertContains(self.client.get(url, {'hide_private_contests': 'false'}), 'p3_private')
+        self.assertContains(self.client.get(url), 'p3_private')
+
+    def test_contest_breadcrumb_is_above_the_title(self):
+        page = self.client.get(reverse('contest_view', args=[self.contest.key]))
+        self.assertContains(page, 'class="contest-breadcrumb"')
+        html = page.content.decode()
+        self.assertLess(html.index('class="contest-breadcrumb"'), html.index('<h1>'))
+        nav = html.split('contest-local-nav', 1)[1].split('</nav>', 1)[0]
+        self.assertNotIn('href="' + reverse('contest_list') + '"', nav)
+
     def test_frozen_ssr_json_csv_share_the_public_snapshot(self):
         response = self.client.get(self.ranking)
         self.assertContains(response, 'data-rank-ssr')

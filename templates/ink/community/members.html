@@ -7,21 +7,34 @@
     {% if org_members %}
         {% include 'ink/organization/nav.html' %}
     {% else %}
-    <nav class="link-bar" aria-label="{{ _('Members') }}">
-        <a href="{{ url('user_list') }}">{{ _('Leaderboard') }}</a>
-        <a href="{{ url('contributors_list') }}">{{ _('Contributors') }}</a>
+    <nav class="link-bar tab-bar" aria-label="{{ _('Members') }}">
+        <a href="{{ url('user_list') }}"{% if not ink_contributors %} aria-current="page"{% endif %}>{{ _('Leaderboard') }}</a>
+        <a href="{{ url('contributors_list') }}"{% if ink_contributors %} aria-current="page"{% endif %}>{{ _('Contributors') }}</a>
         <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
     </nav>
     {% endif %}
     {% set find_url = url('user_contributor_redirect') if ink_contributors else url('user_ranking_redirect') %}
-    {% if org_members %}{% set find_url = url('org_user_ranking_redirect', organization.slug) %}{% endif %}
-    <form action="{{ find_url }}" method="get" class="filter-panel community-filters">
-        {{ search_field(_('Find a username'), 'handle', required=true) }}
-        <button type="submit" class="primary">{{ _('Find') }}</button>
+    {% set list_url = url('contributors_list') if ink_contributors else url('user_list') %}
+    {% if org_members %}
+        {% set find_url = url('org_user_ranking_redirect', organization.slug) %}
+        {% set list_url = url('organization_users', organization.slug) %}
+    {% endif %}
+    {% set active_search = ink_search_query|default(request.GET.get('not_found', '')) %}
+    <form action="{{ list_url }}" method="get" class="filter-panel community-filters">
+        {{ search_field(_('Find a username'), 'search', active_search, placeholder=_('Username or display name')) }}
+        <button type="submit" class="ui-btn ui-btn--primary primary">{{ _('Search') }}</button>
+        {% if active_search %}
+            <a class="button ui-btn ui-btn--secondary" href="{{ list_url }}">{{ _('Clear search') }}</a>
+        {% endif %}
         {% if request.user.is_authenticated and not request.profile.is_unlisted and (not org_members or request.profile in organization) %}
-            <a class="button" href="{{ find_url }}?handle={{ request.user.username|urlencode }}">{{ _('Find my row') }}</a>
+            <a class="button ui-btn ui-btn--secondary" href="{{ find_url }}?handle={{ request.user.username|urlencode }}">{{ _('Find my row') }}</a>
         {% endif %}
     </form>
+    {% if active_search and not users %}
+        <p class="notice" role="status">{{ _('No matching users for "%(query)s".', query=active_search) }}</p>
+    {% elif active_search %}
+        <p class="member-search-summary" role="status">{{ _('Showing %(count)s matching users for "%(query)s".', count=page_obj.paginator.count, query=active_search) }}</p>
+    {% endif %}
     {% set metrics = [('contribution_points', _('Contribution'))] if ink_contributors else
         [('rating', _('Rating')), ('problem_count', _('Problems count')), ('performance_points', 'PP')] %}
     {% if org_members %}{% set metrics = metrics + [('points', _('Points'))] %}{% endif %}

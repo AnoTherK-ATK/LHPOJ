@@ -1,9 +1,11 @@
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
+from judge.jinja2.markdown import markdown
 from judge.models import ContestSubmission, Judge, Language, Submission, SubmissionSource, SubmissionTestCase
 from judge.models.problem import ProblemTestcaseAccess, ProblemTestcaseResultAccess, SubmissionSourceAccess
 from judge.models.tests.util import create_contest, create_contest_participation, create_contest_problem, \
@@ -55,6 +57,55 @@ class InkPracticeTest(TestCase):
 
     def sign_in(self):
         self.client.force_login(self.student)
+
+    @override_settings(LANGUAGE_CODE='en')
+    def test_site_preferences_switch_language_for_guest_and_member(self):
+        switch = reverse('set_language')
+        location = self.detail + '?sample=1#comments'
+        self.assertContains(self.client.get(self.detail), 'class="site-preferences ui-dropdown"')
+        response = self.client.post(switch, {'language': 'vi', 'next': location})
+        self.assertRedirects(response, location, fetch_redirect_response=False)
+        self.assertContains(self.client.get(self.detail), '<html lang="vi"')
+        self.sign_in()
+        self.assertContains(self.client.get(self.detail), '<html lang="vi"')
+        response = self.client.post(switch, {'language': 'en', 'next': location})
+        self.assertRedirects(response, location, fetch_redirect_response=False)
+        self.assertContains(self.client.get(self.detail), '<html lang="en"')
+
+    @override_settings(DEFAULT_USER_LANGUAGE='NOT_IN_DB', REGISTRATION_OPEN=True, SEND_ACTIVATION_EMAIL=False,
+                       EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_registration_accepts_imported_database_without_default_language(self):
+        registration = reverse('registration_register')
+        login = reverse('auth_login')
+        self.assertContains(self.client.get(login), 'id="primary-nav"')
+        self.assertContains(self.client.get(registration), 'name="language"')
+        password = 'K2T!registration-synthetic'
+        data = {
+            'username': 'new_ink_member', 'full_name': 'New Ink member', 'email': 'new-ink-member@example.test',
+            'password1': password, 'password2': password, 'timezone': 'UTC', 'language': self.python.pk,
+        }
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(registration, data)
+        self.assertRedirects(response, reverse('registration_complete'), fetch_redirect_response=False)
+        account = get_user_model().objects.get(username=data['username'])
+        self.assertTrue(account.is_active)
+        self.assertEqual(account.profile.language, self.python)
+        self.assertTrue(self.client.login(username=account.username, password=password))
+
+    def test_python_label_handles_existing_malformed_names(self):
+        for name in ('Python 3 3.', 'python3 3.'):
+            language = Language(key='PY3', name=name, short_name=name, info='3.')
+            self.assertEqual(language.short_display_name, 'Python 3')
+            self.assertEqual(language.display_name, 'Python 3')
+
+    def test_math_preserves_literal_dollars_and_code(self):
+        source = r'Cost: \$5 and \$10. Raw prices: $5 and $10. Code: `\$5`. Equation: $n+1$.'
+        for style in ('problem', 'solution'):
+            with self.subTest(style=style):
+                rendered = markdown(source, style)
+                self.assertIn('Cost: $5 and $10. Raw prices: $5 and $10.', rendered)
+                self.assertIn(r'<code>\$5</code>', rendered)
+                self.assertEqual(rendered.count('<math '), 1)
 
     def test_ink_statement_formats_and_updates_the_cached_description(self):
         self.problem.description = (
@@ -240,10 +291,45 @@ class InkPracticeTest(TestCase):
         anonymous = self.client.get(self.detail)
         self.assertNotContains(anonymous, 'data-open-solution')
         self.assertContains(anonymous, 'problem-submission-links')
+        self.assertContains(anonymous, 'ui-layout-aside')
+        self.assertContains(anonymous, 'data-copy-label=')
         self.sign_in()
         authenticated = self.client.get(self.detail)
-        self.assertContains(authenticated, 'class="button primary" href="#solve" data-open-solution', count=1)
+        self.assertContains(authenticated, 'data-open-solution', count=1)
+        self.assertContains(authenticated, 'ui-btn--primary')
         self.assertContains(authenticated, 'href="#statement" data-open-statement')
+
+    def test_login_page_keeps_nav_drawer_and_text_links(self):
+        login = self.client.get(reverse('auth_login'), {'next': self.detail})
+        self.assertContains(login, 'id="primary-nav"')
+        self.assertContains(login, 'data-nav-toggle')
+        self.assertContains(login, 'ui-btn--link')
+
+    @override_settings(AUTH_PASSWORD_VALIDATORS=[], EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_synthetic_registration_flow(self):
+        with override_settings(DEFAULT_USER_LANGUAGE=self.python.key):
+            form_page = self.client.get(reverse('registration_register'))
+            self.assertContains(form_page, f'action="{reverse("registration_register")}"')
+            invalid = self.client.post(reverse('registration_register'), {
+                'username': 'bad user!',
+                'email': 'invalid-email',
+                'password1': 'pw123456',
+                'password2': 'mismatch',
+                'timezone': 'UTC',
+                'language': self.python.pk,
+            })
+            self.assertEqual(invalid.status_code, 200)
+            self.assertTrue(invalid.context_data['form'].errors)
+            valid = self.client.post(reverse('registration_register'), {
+                'username': 'synthetic_t2_user',
+                'full_name': 'Synthetic User',
+                'email': 'synthetic_t2@example.com',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+                'timezone': 'UTC',
+                'language': self.python.pk,
+            })
+            self.assertEqual(valid.status_code, 302)
 
     def test_public_pages_and_flag_can_render(self):
         self.assertContains(self.client.get(reverse('home')), 'home-start')

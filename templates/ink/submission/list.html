@@ -1,22 +1,33 @@
 {% extends 'base_ink.html' %}
-{% from 'ink/components/macros.html' import handle, verdict with context %}
+{% from 'ink/components/macros.html' import avatar, handle, verdict with context %}
 {% from 'ink/components/filters.html' import filter_dropdown %}
+{% block title_row %}
+    {% if profile_subject is defined and profile_subject %}
+        {% include 'ink/community/profile-header.html' %}
+    {% else %}
+        <h1>{% block content_title %}{{ content_title|default(title) }}{% endblock %}</h1>
+    {% endif %}
+{% endblock %}
 {% block body %}
     {% if request.resolver_match.url_name == 'submission_list_organization' %}{% include 'ink/organization/nav.html' %}{% endif %}
-    <div class="link-bar">
-        {% if request.resolver_match.kwargs.contest is defined %}
-            <a href="{{ url('contest_view', request.resolver_match.kwargs.contest) }}">{{ _('Contest room') }}</a>
-            <a href="{{ url('contest_ranking', request.resolver_match.kwargs.contest) }}">{{ _('Rankings') }}</a>
-        {% endif %}
-        {% if all_submissions_link %}<a href="{{ all_submissions_link }}">{{ _('All submissions') }}</a>{% endif %}
-        {% if best_submissions_link and tab != 'best_submissions_list' %}
-            <a href="{{ best_submissions_link }}">{{ _('Best submissions') }}</a>
-        {% endif %}
-        {% if my_submissions_link %}<a href="{{ my_submissions_link }}">{{ _('My submissions') }}</a>
-        {% elif request.user.is_authenticated %}
-            <a href="{{ url('all_user_submissions', request.user.username) }}">{{ _('My submissions') }}</a>
-        {% endif %}
-        <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
+    {% if contest is defined and contest %}{% include 'ink/contest/nav.html' %}{% endif %}
+    <div class="sub-nav-row">
+        <nav class="link-bar tab-bar ui-tabs" aria-label="{{ _('Submission views') }}">
+            {% if all_submissions_link %}
+                <a href="{{ all_submissions_link }}"{% if tab == 'all_submissions_list' %} aria-current="page"{% endif %}>{{ _('All submissions') }}</a>
+            {% endif %}
+            {% if best_submissions_link %}
+                <a href="{{ best_submissions_link }}"{% if tab == 'best_submissions_list' %} aria-current="page"{% endif %}>{{ _('Best submissions') }}</a>
+            {% endif %}
+            {% if my_submissions_link %}
+                <a href="{{ my_submissions_link }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
+            {% elif request.user.is_authenticated %}
+                <a href="{{ url('all_user_submissions', request.user.username) }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
+            {% endif %}
+        </nav>
+        <div class="action-bar">
+            <a class="button ui-btn ui-btn--secondary refresh-button" href="{{ request.get_full_path() }}" aria-label="{{ _('Refresh') }}" title="{{ _('Refresh') }}">↻ {{ _('Refresh') }}</a>
+        </div>
     </div>
     <form class="filter-panel submissions-filters" method="get" action="{{ ink_list_url }}">
         {% if is_in_low_power_mode %}
@@ -45,8 +56,8 @@
             </label>
         {% endif %}
         <div class="filter-actions">
-            <button class="primary" type="submit">{{ _('Filter') }}</button>
-            <a class="button" href="{{ ink_list_url }}">{{ _('Clear filters') }}</a>
+            <button class="primary ui-btn ui-btn--primary" type="submit">{{ _('Filter') }}</button>
+            <a class="button ui-btn ui-btn--secondary" href="{{ ink_list_url }}">{{ _('Clear filters') }}</a>
         </div>
     </form>
     {% set ranked = tab == 'best_submissions_list' %}
@@ -55,18 +66,15 @@
         <div class="notice link-bar" data-new-results-note hidden><span role="status"></span>
             <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
         </div>
-        <table class="problem-table submission-table" role="table" aria-label="{{ _('Submissions') }}">
+        <table class="problem-table ui-table submission-table" role="table" aria-label="{{ _('Submissions') }}">
             <thead role="rowgroup"><tr role="row">
                 {% if ranked %}<th role="columnheader" scope="col">{{ _('Rank') }}</th>{% endif %}
-                <th role="columnheader" scope="col">{{ _('Result') }}</th>
-                <th role="columnheader" scope="col">{{ _('User') }}</th>
-                {% if show_problem %}<th role="columnheader" scope="col">{{ _('Problem') }}</th>{% endif %}
-                <th role="columnheader" scope="col">{{ _('Language') }}</th>
-                <th role="columnheader" scope="col">{{ _('Time') }}</th>
-                <th role="columnheader" scope="col">{{ _('Memory') }}</th>
-                <th role="columnheader" scope="col">{{ _('Test score') }}</th>
+                <th role="columnheader" scope="col" class="sub-col-user">{{ _('User') }}</th>
+                <th role="columnheader" scope="col" class="sub-col-status">{{ _('Status') }}</th>
+                {% if show_problem %}<th role="columnheader" scope="col" class="sub-col-problem">{{ _('Problem') }}</th>{% endif %}
                 {% if ranked %}<th role="columnheader" scope="col">{{ _('Points') }}</th>{% endif %}
-                <th role="columnheader" scope="col">{{ _('Submitted') }}</th>
+                <th role="columnheader" scope="col" class="sub-col-metrics">{{ _('Details') }}</th>
+                <th role="columnheader" scope="col" class="sub-col-actions">{{ _('Actions') }}</th>
             </tr></thead>
             <tbody role="rowgroup">
                 {% for submission in submissions %}
@@ -75,36 +83,80 @@
                                           completed_problem_ids, editable_problem_ids, tester_problem_ids) %}
                     {% set can_view_tests = request.user.is_superuser or submission.problem.testcase_result_visibility_mode == 'A' %}
                     {% set graded = submission.is_graded and submission.status not in ('CE', 'IE', 'AB') %}
-                    <tr role="row" data-submitted-at="{{ submission.date.isoformat() }}">
+                    {% set has_score = graded and submission.case_total and submission.case_total > 0 %}
+                    {% set score_cls = 'score-full' if has_score and submission.case_points >= submission.case_total else ('score-partial' if graded and submission.case_points > 0 else ('score-zero' if graded else 'score-pending')) %}
+                    <tr role="row" class="submission-row-luogu" data-submitted-at="{{ submission.date.isoformat() }}">
                         {% if ranked %}<td role="cell" class="number" data-label="{{ _('Rank') }}">{{ page_obj.start_index() + loop.index0 }}</td>{% endif %}
-                        <td role="cell" class="problem-name">
-                            {% if can_view %}
-                                <a href="{{ url('submission_status', submission.id) }}">#{{ submission.id }} {{ verdict(submission.short_status, submission.long_status) }}</a>
-                            {% else %}{{ verdict(submission.short_status, submission.long_status) }}{% endif %}
+                        <td role="cell" class="sub-col-user" data-label="{{ _('User') }}">
+                            <div class="sub-user-cell">
+                                {{ avatar(submission.user, 32) }}
+                                <div class="sub-user-meta">
+                                    <a href="{{ url('user_page', submission.user.user.username) }}">{{ handle(submission.user.display_name, submission.user.rating, submission.user.display_rank) }}</a>
+                                    <time class="sub-time" datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
+                                </div>
+                            </div>
                         </td>
-                        <td role="cell" data-label="{{ _('User') }}">
-                            <a href="{{ url('user_page', submission.user.user.username) }}">{{ handle(submission.user.display_name, submission.user.rating, submission.user.display_rank) }}</a>
+                        <td role="cell" class="problem-name sub-col-status" data-label="{{ _('Status') }}">
+                            <div class="sub-status-cell">
+                                {% if can_view %}
+                                    <a class="sub-verdict-link" href="{{ url('submission_status', submission.id) }}">
+                                        {{ verdict(submission.short_status, submission.long_status) }}
+                                        <span class="sub-id">#{{ submission.id }}</span>
+                                    </a>
+                                {% else %}
+                                    <span class="sub-verdict-link">{{ verdict(submission.short_status, submission.long_status) }}</span>
+                                {% endif %}
+                                {% if graded %}
+                                    <span class="sub-score {{ score_cls }}">
+                                        {% if has_score %}
+                                            {{ submission.case_points|floatformat(-2) }} / {{ submission.case_total|floatformat(-2) }}
+                                        {% else %}
+                                            {{ submission.case_points|floatformat(-2) }}
+                                        {% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="sub-score score-pending">—</span>
+                                {% endif %}
+                            </div>
                         </td>
-                        {% if show_problem %}<td role="cell" data-label="{{ _('Problem') }}">
-                            <a href="{{ url('problem_detail', submission.problem.code) }}">{{ submission.problem._trans[0].name if submission.problem._trans else submission.problem.name }}</a>
+                        {% if show_problem %}<td role="cell" class="sub-col-problem" data-label="{{ _('Problem') }}">
+                            <a class="sub-problem-link" href="{{ url('problem_detail', submission.problem.code) }}">
+                                <span class="code-label sub-problem-code">{{ submission.problem.code }}</span>
+                                <span class="sub-problem-name">{{ submission.problem._trans[0].name if submission.problem._trans else submission.problem.name }}</span>
+                            </a>
                         </td>{% endif %}
-                        <td role="cell" data-label="{{ _('Language') }}">{{ submission.language.short_display_name }}</td>
-                        <td role="cell" class="number" data-label="{{ _('Time') }}">
-                            {% if graded and can_view_tests and submission.result != 'TLE' and submission.time is not none %}{{ submission.time|floatformat(3) }} s{% else %}—{% endif %}
-                        </td>
-                        <td role="cell" class="number" data-label="{{ _('Memory') }}">
-                            {% if graded and can_view_tests and submission.memory is not none %}{{ submission.memory|kbdetailformat }}{% else %}—{% endif %}
-                        </td>
-                        <td role="cell" class="number" data-label="{{ _('Test score') }}">
-                            {% if graded %}{{ submission.case_points|floatformat(-3) }} / {{ submission.case_total|floatformat(-3) }}{% else %}—{% endif %}
-                        </td>
                         {% if ranked %}<td role="cell" class="number" data-label="{{ _('Points') }}">{{ submission.ranking_points|floatformat(-3) }}</td>{% endif %}
-                        <td role="cell" data-label="{{ _('Submitted') }}">
-                            <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
+                        <td role="cell" class="sub-col-metrics" data-label="{{ _('Details') }}">
+                            <div class="sub-metrics-cell">
+                                <span class="sub-metric-row">
+                                    <span class="sub-metric-num">{% if graded and can_view_tests and submission.result != 'TLE' and submission.time is not none %}{{ submission.time|floatformat(3) }} s{% else %}—{% endif %}</span>
+                                    <span class="sub-metric-sep" aria-hidden="true">/</span>
+                                    <span class="sub-metric-num">{% if graded and can_view_tests and submission.memory is not none %}{{ submission.memory|kbdetailformat }}{% else %}—{% endif %}</span>
+                                </span>
+                                <span class="sub-metric-lang">
+                                    {{ submission.language.short_display_name }}
+                                    {% if can_view and ink_code_lengths is defined and submission.id in ink_code_lengths %}
+                                        · {{ _('%(count)s characters', count=ink_code_lengths[submission.id]) }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        <td role="cell" class="table-actions sub-col-actions" data-label="{{ _('Actions') }}">
+                            {% if can_view %}
+                                <a href="{{ url('submission_status', submission.id) }}">{{ _('View') }}</a>
+                                {% if not submission.language.file_only %}
+                                    · <a href="{{ url('submission_source', submission.id) }}">{{ _('Source') }}</a>
+                                {% else %}
+                                    · <a href="{{ url('submission_source_download', submission.id) }}">{{ _('Download') }}</a>
+                                {% endif %}
+                                {% if can_edit and not submission.language.file_only %}
+                                    · <a href="{{ url('problem_submission_diff', submission.problem.code) }}?username={{ submission.user.user.username|urlencode }}&amp;highlight={{ submission.id }}">{{ _('Diff') }}</a>
+                                {% endif %}
+                            {% else %}—{% endif %}
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="{{ 7 + (1 if show_problem else 0) + (2 if ranked else 0) }}">{{ _('No submissions yet.') }}</td></tr>
+                    <tr><td colspan="{{ 4 + (1 if show_problem else 0) + (2 if ranked else 0) }}">{{ _('No submissions yet.') }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

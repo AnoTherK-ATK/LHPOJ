@@ -78,7 +78,8 @@ class RegistrationView(InkTemplateMixin, OldRegistrationView):
             for name, widget_type in (('timezone', forms.Select), ('language', forms.Select),
                                       ('organizations', forms.SelectMultiple)):
                 field = form.fields[name]
-                field.widget = widget_type(choices=field.choices)
+                attrs = {k: v for k, v in field.widget.attrs.items() if k != 'style'}
+                field.widget = widget_type(attrs=attrs, choices=field.choices)
         return form
 
     def get_context_data(self, **kwargs):
@@ -113,14 +114,17 @@ class RegistrationView(InkTemplateMixin, OldRegistrationView):
         user.save()
         profile.save()
 
-        if newsletter_id is not None and cleaned_data['newsletter']:
+        if newsletter_id is not None and cleaned_data.get('newsletter'):
             Subscription(user=user, newsletter_id=newsletter_id, subscribed=True).save()
         return user
 
     def get_initial(self, *args, **kwargs):
         initial = super(RegistrationView, self).get_initial(*args, **kwargs)
         initial['timezone'] = settings.DEFAULT_USER_TIME_ZONE
-        initial['language'] = Language.objects.get(key=settings.DEFAULT_USER_LANGUAGE)
+        default_lang = (Language.objects.filter(key=settings.DEFAULT_USER_LANGUAGE).first()
+                        or Language.objects.first())
+        if default_lang is not None:
+            initial['language'] = default_lang
         return initial
 
 

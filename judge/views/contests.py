@@ -79,7 +79,7 @@ class ContestListMixin(object):
 
     def get_queryset(self):
         if self.hide_private_contests is not None:
-            if 'hide_private_contests' in self.request.GET:
+            if self.request.GET.get('hide_private_contests') in ('true', 'false'):
                 self.hide_private_contests = self.request.session['hide_private_contests'] \
                                            = self.request.GET.get('hide_private_contests').lower() == 'true'
             else:
@@ -87,7 +87,7 @@ class ContestListMixin(object):
 
         queryset = Contest.get_visible_contests(self.request.user)
         if self.hide_private_contests:
-            queryset = queryset.filter(is_organization_private=False)
+            queryset = queryset.filter(is_organization_private=False, is_private=False)
 
         return queryset
 
@@ -119,7 +119,7 @@ class ContestList(InkTemplateMixin, InfinitePaginationMixin, TitleMixin, Contest
         if 'search' in self.request.GET:
             self.search_query = search_query = ' '.join(self.request.GET.getlist('search')).strip()
             if search_query:
-                query_set = query_set.filter(Q(key__icontains=search_query) | Q(name__icontains=search_query))
+                query_set = query_set.filter(Q(name__icontains=search_query))
         return query_set
 
     def get_paginator(self, queryset, per_page, orphans=0, allow_empty_first_page=True, **kwargs):
@@ -315,10 +315,11 @@ class ContestMixin(object):
 class ContestDetail(InkTemplateMixin, ContestMixin, TitleMixin, CommentedDetailView):
     ink_template_name = 'ink/contest/detail.html'
     ink_in_active_contest = True
-
-    def uses_ink(self):
-        return self.request.GET.get('discussion') != '1' and super().uses_ink()
+    ink_comment_list = True
     template_name = 'contest/contest.html'
+
+    def get_ink_thread_urls(self):
+        return reverse('contest_view', args=[self.object.key]), reverse('contest_comments', args=[self.object.key])
 
     def is_comment_locked(self):
         if self.object.use_clarifications:
@@ -387,9 +388,18 @@ class ContestDetail(InkTemplateMixin, ContestMixin, TitleMixin, CommentedDetailV
         return context
 
 
-class ContestComments(ContestMixin, CommentedDetailView):
+class ContestComments(InkTemplateMixin, ContestMixin, CommentedDetailView):
+    ink_template_name = 'ink/community/thread.html'
+    ink_in_active_contest = True
+    ink_comment_list = True
     template_name = 'contest/comments-tab.html'
     skip_comment_list = False
+
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and super().uses_ink()
+
+    def get_ink_thread_urls(self):
+        return reverse('contest_view', args=[self.object.key]), reverse('contest_comments', args=[self.object.key])
 
     def is_comment_locked(self):
         if self.object.use_clarifications:
@@ -484,6 +494,7 @@ class ContestClone(InkToolFormMixin, ContestMixin, PermissionRequiredMixin, Titl
 
 
 class ContestAnnounce(InkToolFormMixin, ContestMixin, TitleMixin, SingleObjectFormView):
+    ink_martor_editors = True
     title = gettext_lazy('Create contest announcement')
     template_name = 'contest/create-announcement.html'
     form_class = ContestAnnouncementForm
@@ -779,6 +790,7 @@ class ContestICal(TitleMixin, ContestListMixin, BaseListView):
 class ContestStats(InkTemplateMixin, TitleMixin, ContestMixin, DetailView):
     template_name = 'contest/stats.html'
     ink_template_name = 'ink/contest/stats.html'
+    ink_in_active_contest = True
 
     def get_title(self):
         return _('%s Statistics') % self.object.name

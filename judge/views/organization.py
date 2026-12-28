@@ -216,9 +216,18 @@ class OrganizationUsers(InkTemplateMixin, QueryStringSortMixin, DiggPaginatorMix
     paginate_by = 100
     context_object_name = 'users'
 
+    def get(self, request, *args, **kwargs):
+        self.search_query = (request.GET.get('search') or request.GET.get('handle') or '').strip()
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
-        return self.object.members.filter(is_unlisted=False).order_by(self.order, 'id') \
-            .select_related('user', 'display_badge').defer('about', 'user_script', 'notes')
+        queryset = (self.object.members.filter(is_unlisted=False)
+                    .select_related('user', 'display_badge').defer('about', 'user_script', 'notes'))
+        if self.uses_ink() and getattr(self, 'search_query', ''):
+            from judge.views.user import _apply_user_search, _order_user_search
+            queryset, query = _apply_user_search(queryset, self.search_query)
+            return _order_user_search(queryset, query, self.order)
+        return queryset.order_by(self.order, 'id')
 
     def get_context_data(self, **kwargs):
         context = super(OrganizationUsers, self).get_context_data(**kwargs)
@@ -235,23 +244,26 @@ class OrganizationUsers(InkTemplateMixin, QueryStringSortMixin, DiggPaginatorMix
         context.update(self.get_sort_paginate_context())
         context['ink_sort_field'] = self.order.lstrip('-')
         context['ink_sort_descending'] = self.order.startswith('-')
+        context['ink_search_query'] = getattr(self, 'search_query', '')
         return context
 
 
 def org_user_ranking_redirect(request, slug):
-    try:
-        username = request.GET['handle']
-    except KeyError:
-        raise Http404()
-    user = get_object_or_404(Profile, user__username=username)
     org = get_object_or_404(Organization, slug=slug)
+    username = request.GET.get('handle', '').strip()
+    if not username:
+        return HttpResponseRedirect(reverse('organization_users', args=(org.slug,)))
+    user = org.members.filter(is_unlisted=False, user__username__iexact=username).first()
+    if user is None:
+        from urllib.parse import quote
+        return HttpResponseRedirect(reverse('organization_users', args=(org.slug,)) + '?search=' + quote(username))
     rank = org.members.filter(is_unlisted=False, performance_points__gt=user.performance_points).count()
     rank += org.members.filter(
         is_unlisted=False, performance_points__exact=user.performance_points, id__lt=user.id,
     ).count()
     page = rank // OrganizationUsers.paginate_by
     return HttpResponseRedirect('%s%s#!%s' % (reverse('organization_users', args=(org.slug,)),
-                                              '?page=%d' % (page + 1) if page else '', username))
+                                              '?page=%d' % (page + 1) if page else '', user.user.username))
 
 
 class OrganizationMembershipChange(LoginRequiredMixin, PublicOrganizationMixin, SingleObjectMixin, View):

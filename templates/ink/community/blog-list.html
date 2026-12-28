@@ -1,15 +1,24 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import post_list, page_links with context %}
 {% from 'ink/components/filters.html' import search_field %}
-{% block title_row %}<h1>{{ _('Blog') if request.resolver_match.url_name == 'blog_post_list' else title }}</h1>{% endblock %}
+{% block title_row %}
+    {% if request.resolver_match.url_name == 'user_blog' %}
+        {% include 'ink/community/profile-header.html' %}
+    {% else %}
+        <h1>{{ _('Posts') if request.resolver_match.url_name == 'blog_post_list' else _('Blogs') }}</h1>
+    {% endif %}
+{% endblock %}
 {% block body %}
-    <nav class="link-bar" aria-label="{{ _('Blog') }}">
-        <a href="{{ url('home') }}">{{ _('News and events') }}</a>
-        <a href="{{ url('blog_modern_list') }}">{{ _('Blog') }}</a>
-        <a href="{{ url('blog_post_list') }}?show_all_blogs=true">{{ _('All posts') }}</a>
-        <a href="{{ url('blog_rss') }}">RSS</a>
-        {% if request.user.is_authenticated %}<a href="{{ url('blog_post_new') }}">{{ _('Write a post') }}</a>{% endif %}
-    </nav>
+    {% if request.resolver_match.url_name != 'user_blog' %}
+        <nav class="link-bar tab-bar ui-tabs" aria-label="{{ _('Posts') }}">
+            <a href="{{ url('home') }}?show_all_blogs=false">{{ _('Newsfeed') }}</a>
+            <a href="{{ url('home') }}?show_all_blogs=true"{% if request.resolver_match.url_name == 'blog_post_list' %} aria-current="page"{% endif %}>{{ _('Posts') }}</a>
+            <a href="{{ url('blog_modern_list') }}"{% if request.resolver_match.url_name == 'blog_modern_list' %} aria-current="page"{% endif %}>{{ _('Blogs') }}</a>
+            <a href="{{ url('magazine') }}">{{ _('Magazine') }}</a>
+            <a href="{{ url('blog_rss') }}">RSS</a>
+            {% if request.user.is_authenticated %}<a href="{{ url('blog_post_new') }}">{{ _('Write a post') }}</a>{% endif %}
+        </nav>
+    {% endif %}
     {% if current_sort is defined %}
         <form class="filter-panel community-filters" action="{{ ink_blog_path }}" method="get">
             {{ search_field(_('Search posts'), 'q', current_search) }}
@@ -23,9 +32,6 @@
             </select></label>
             <button type="submit" class="primary">{{ _('Search') }}</button>
         </form>
-    {% endif %}
-    {% if request.resolver_match.url_name == 'user_blog' %}
-        {% include 'ink/community/profile-nav.html' %}
     {% endif %}
     <section class="community-reading" aria-label="{{ _('Posts') }}">
         {{ post_list(posts, post_comment_counts) }}

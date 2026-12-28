@@ -48,6 +48,11 @@
         return value.toLocaleString(document.documentElement.lang || 'vi', { maximumFractionDigits: places })
     }
 
+    function wholeSeconds(value: number) {
+        if (!Number.isFinite(value)) return '—'
+        return Math.round(value).toLocaleString(document.documentElement.lang || 'vi', { maximumFractionDigits: 0 })
+    }
+
     let firstSolves = $derived.by(() => {
         const result = new Map<number, { id: number; time: number }>()
         const fmt = current.contest.format
@@ -254,7 +259,7 @@
                             {#if row.virtual > 0}<small>{labels.virtual}</small>{/if}
                         </th>
                         <td class="number">{number(row.score, current.contest.points_precision)}</td>
-                        <td class="number">{number(row.cumtime)}</td>
+                        <td class="number">{wholeSeconds(row.cumtime)}</td>
                         <td class="number">{number(row.tiebreaker)}</td>
                         {#each current.problems as task (task.id)}
                             {@const entry = row.format_data[task.id]}
@@ -268,7 +273,7 @@
                                         <small>{labels.pending}{entry.pending ? ' (' + entry.pending + ')' : ''}</small>
                                     {/if}
                                     {#if first}<small>{labels.firstSolve}</small>{/if}
-                                    {#if entry.time !== undefined}<small>{number(entry.time, 2)} s</small>{/if}
+                                    {#if entry.time !== undefined}<small>{wholeSeconds(entry.time)} s</small>{/if}
                                     {#if entry.tries !== undefined}<small>{labels.attempts} {entry.tries}</small>{/if}
                                     {#if entry.penalty !== undefined}<small>{labels.penalty} {number(entry.penalty)}</small>{/if}
                                     {#if entry.bonus !== undefined}<small>{labels.bonus} {number(entry.bonus)}</small>{/if}
