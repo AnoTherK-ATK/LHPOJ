@@ -29,7 +29,7 @@ from reversion import revisions
 from judge.comments import CommentedDetailView
 from judge.forms import LanguageLimitFormSet, ProblemCloneForm, ProblemEditForm, ProblemEditTypeGroupForm, \
     ProblemImportPolygonForm, ProblemImportPolygonStatementFormSet, ProblemSubmitForm, ProposeProblemSolutionFormSet
-from judge.models import Contest, ContestSubmission, Judge, Language, Problem, ProblemGroup, \
+from judge.models import Contest, ContestSubmission, Judge, Language, LanguageLimit, Problem, ProblemGroup, \
     ProblemTranslation, ProblemType, RuntimeVersion, Solution, Submission, SubmissionSource
 from judge.template_context import misc_config
 from judge.utils.codeforces_polygon import ImportPolygonError, PolygonImporter
@@ -892,7 +892,10 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
         problem = self.object
 
         languages = problem.allowed_languages.all()
-        language_limits = problem.language_limits.all()
+        # Materialise now, while `problem` still has its original pk. `language_limits` is a
+        # reverse FK, so `.set()` on it would RE-PARENT the originals' rows to the clone,
+        # silently stripping the limits from the source problem. We copy them instead.
+        language_limits = list(problem.language_limits.all())
         organization = problem.organization
         types = problem.types.all()
         old_code = problem.code
@@ -907,7 +910,10 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
             problem.save(is_clone=True)
             problem.curators.add(self.request.profile)
             problem.allowed_languages.set(languages)
-            problem.language_limits.set(language_limits)
+            for language_limit in language_limits:
+                language_limit.pk = None
+                language_limit.problem = problem
+            LanguageLimit.objects.bulk_create(language_limits)
             problem.organization = organization
             problem.types.set(types)
             revisions.set_user(self.request.user)

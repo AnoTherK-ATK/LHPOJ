@@ -860,6 +860,8 @@ class ContestForm(ModelForm):
             'hide_problem_tags',
             'hide_problem_authors',
             'show_short_display',
+            'run_pretests_only',
+            'full_rejudge_after_end',
             'scoreboard_visibility',
             'format_name',
             'description',

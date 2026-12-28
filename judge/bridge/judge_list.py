@@ -34,7 +34,10 @@ class JudgeList(object):
 
     def _handle_free_judge(self, judge):
         with self.lock:
-            if judge.tier > self.min_tier:
+            # min_tier is None when no enabled judge is available (e.g. the only judge was
+            # just disabled while grading). Guard against `judge.tier > None`, which raises
+            # TypeError on Python 3 and would abort on_grading_end before results are saved.
+            if self.min_tier is None or judge.tier > self.min_tier:
                 return
 
             node = self.queue.first

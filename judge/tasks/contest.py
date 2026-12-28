@@ -9,6 +9,7 @@ from celery import shared_task
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.storage import default_storage
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from moss import MOSS
 
@@ -16,9 +17,56 @@ from judge.models import Contest, ContestAnnouncement, ContestMoss, ContestParti
     Notification, Problem, Submission, make_notification
 from judge.utils.celery import Progress
 
-__all__ = ('rescore_contest', 'run_moss', 'prepare_contest_data', 'send_contest_announcement')
+__all__ = ('rescore_contest', 'rejudge_contest_full', 'judge_pending_full_rejudge_contests',
+           'run_moss', 'prepare_contest_data', 'send_contest_announcement')
 rewildcard = re.compile(r'\*+')
 logger = logging.getLogger('judge.celery')
+
+
+@shared_task(bind=True)
+def rejudge_contest_full(self, contest_key):
+    """Rejudge every scored submission of a contest on the full test set.
+
+    Used after a `run_pretests_only` contest ends, so final scores reflect all testcases
+    instead of pretests. Only live and spectate participations are rejudged; virtual
+    (post-contest practice) participations are left as they are.
+    """
+    contest = Contest.objects.get(key=contest_key)
+    submissions = Submission.objects.filter(
+        contest_object=contest,
+        contest__participation__virtual__in=(ContestParticipation.LIVE, ContestParticipation.SPECTATE),
+    )
+
+    rejudged = 0
+    with Progress(self, submissions.count(), stage=_('Rejudging on full tests')) as p:
+        for submission in submissions.iterator():
+            submission.judge(rejudge=True, batch_rejudge=True, full_rejudge=True)
+            rejudged += 1
+            if rejudged % 10 == 0:
+                p.done = rejudged
+    return rejudged
+
+
+@shared_task
+def judge_pending_full_rejudge_contests():
+    """Beat task: schedule a full rejudge for pretest-only contests that have just ended.
+
+    Picks up every contest with `run_pretests_only` and `full_rejudge_after_end` set whose
+    end time has passed and which has not been processed yet, then enqueues one
+    `rejudge_contest_full` per contest. The `full_rejudge_done` flag is claimed atomically so
+    overlapping beat runs cannot dispatch the same contest twice.
+    """
+    now = timezone.now()
+    pending = Contest.objects.filter(
+        run_pretests_only=True,
+        full_rejudge_after_end=True,
+        full_rejudge_done=False,
+        end_time__lte=now,
+    ).values_list('id', 'key')
+
+    for contest_id, contest_key in pending:
+        if Contest.objects.filter(id=contest_id, full_rejudge_done=False).update(full_rejudge_done=True):
+            rejudge_contest_full.delay(contest_key)
 
 
 @shared_task(bind=True)
