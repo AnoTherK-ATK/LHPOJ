@@ -3,12 +3,11 @@
 {% block header %}
     <nav class="tab-bar ui-subnav-bar">
         <a href="{{ url('ticket_list') }}">{{ _('Tickets') }}</a>
-        <span class="community-label">#{{ ticket.id }} · {{ _('Open') if ticket.is_open else _('Closed') }}</span>
         {% if ticket.linked_item %}<a href="{{ ticket.linked_item.get_absolute_url() }}">{{ _('Associated object') }}</a>{% endif %}
     </nav>
 {% endblock %}
 {% block body %}
-    <div class="home-columns community-home">
+    <div class="ticket-layout">
         <section class="community-section" aria-label="{{ _('Ticket conversation') }}">
             <p class="form-note">{{ _('This message goes to the people handling the ticket.') }}</p>
             <div data-ticket-messages>
@@ -35,26 +34,45 @@
                 <button class="primary" type="submit">{{ _('Post!') }}</button>
             </form>
         </section>
-        <aside class="ink-panel">
-            <h2>{{ _('Assignees') }}</h2>
-            <ul class="ink-link-list">
-                {% for assignee in assignees %}<li>{{ person(assignee) }}</li>
-                {% else %}<li>{{ _('No one is assigned.') }}</li>{% endfor %}
-            </ul>
-            <form method="post" action="{{ url('ticket_close' if ticket.is_open else 'ticket_open', ticket.id) }}">
-                {% csrf_token %}<input type="hidden" name="ink_ticket" value="1">
-                <button type="submit">{{ _('Close ticket') if ticket.is_open else _('Reopen ticket') }}</button>
-            </form>
-            {% if perms.judge.change_ticket or request.profile in assignees %}
-                <section class="community-section">
-                    <h2>{{ _('Assignee notes') }}</h2>
-                    {% if ticket.notes %}<p class="literal-notes">{{ ticket.notes }}</p>{% endif %}
-                    <a href="{{ url('ticket_notes', ticket.id) }}?ink=1">{{ _('Edit notes') }}</a>
-                </section>
-                <form method="post" class="link-bar" action="{{ url('ticket_norm' if ticket.is_contributive else 'ticket_good', ticket.id) }}">
+        <aside class="ink-panel ticket-sidebar" aria-label="{{ _('Ticket information') }}">
+            <section class="ticket-sidebar-section">
+                <div class="ticket-summary">
+                    <h2>{{ _('Ticket') }} #{{ ticket.id }}</h2>
+                    <span class="ticket-status {{ 'is-open' if ticket.is_open else 'is-closed' }}">{{ _('Open') if ticket.is_open else _('Closed') }}</span>
+                </div>
+                <dl class="ticket-meta">
+                    <div><dt>{{ _('Author') }}</dt><dd>{{ person(ticket.user) }}</dd></div>
+                    <div><dt>{{ _('Date') }}</dt><dd><time datetime="{{ ticket.time.isoformat() }}">{{ ticket.time|date('d/m/Y H:i T') }}</time></dd></div>
+                </dl>
+                <form method="post" action="{{ url('ticket_close' if ticket.is_open else 'ticket_open', ticket.id) }}">
                     {% csrf_token %}<input type="hidden" name="ink_ticket" value="1">
-                    <button type="submit">{{ _('Undo vote') if ticket.is_contributive else _('Upvote') }}</button>
+                    <button type="submit">{{ _('Close ticket') if ticket.is_open else _('Reopen ticket') }}</button>
                 </form>
+            </section>
+            <section class="ticket-sidebar-section">
+                <h2>{{ _('Assignees') }}</h2>
+                <ul class="ticket-assignees">
+                    {% for assignee in assignees %}<li>{{ person(assignee, avatar_size=24) }}</li>
+                    {% else %}<li class="form-note">{{ _('No one is assigned.') }}</li>{% endfor %}
+                </ul>
+            </section>
+            {% if perms.judge.change_ticket or request.profile in assignees %}
+                <section class="ticket-sidebar-section">
+                    <div class="ticket-section-heading">
+                        <h2>{{ _('Assignee notes') }}</h2>
+                        <a href="{{ url('ticket_notes', ticket.id) }}?ink=1">{{ _('Edit notes') }}</a>
+                    </div>
+                    {% if ticket.notes %}<p class="literal-notes">{{ ticket.notes }}</p>
+                    {% else %}<p class="form-note">{{ _('No notes yet.') }}</p>{% endif %}
+                </section>
+                <section class="ticket-sidebar-section">
+                    <h2>{{ _('Contribution') }}</h2>
+                    <p class="form-note">{{ _('Mark this ticket as helpful.') }}</p>
+                    <form method="post" action="{{ url('ticket_norm' if ticket.is_contributive else 'ticket_good', ticket.id) }}">
+                        {% csrf_token %}<input type="hidden" name="ink_ticket" value="1">
+                        <button type="submit" aria-pressed="{{ 'true' if ticket.is_contributive else 'false' }}"{% if ticket.user_id == request.profile.id and not perms.judge.change_ticket %} disabled{% endif %}>{{ _('Undo vote') if ticket.is_contributive else _('Upvote') }}</button>
+                    </form>
+                </section>
             {% endif %}
         </aside>
     </div>

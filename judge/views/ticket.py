@@ -380,6 +380,17 @@ class TicketList(LoginRequiredMixin, InkTemplateMixin, ListView):
         return context
 
     def post(self, request, *args, **kwargs):
+        if request.POST.get('ink_filters') == '1' and self.uses_ink():
+            filters = request.GET.copy()
+            filters.clear()
+            filters['filter'] = '1'
+            for key in ('open', 'own'):
+                filters[key] = '1' if request.POST.get(key) == '1' else '0'
+                if request.POST.get('ink_preferences') == '1':
+                    request.session[key] = filters[key] == '1'
+            for key in ('user', 'assignee'):
+                filters.setlist(key, [value.strip() for value in request.POST.getlist(key) if value.strip()])
+            return HttpResponseRedirect(request.path + '?' + filters.urlencode())
         filters = request.GET.copy()
         if request.POST.get('ink_preferences') == '1' and self.uses_ink():
             filters.pop('page', None)

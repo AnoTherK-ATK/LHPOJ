@@ -10258,3 +10258,15 @@ msgstr "ID bài nộp thứ nhất"
 
 msgid "Second submission ID"
 msgstr "ID bài nộp thứ hai"
+
+msgid "Ticket information"
+msgstr "Thông tin phiếu hỗ trợ"
+
+msgid "Ticket"
+msgstr "Phiếu hỗ trợ"
+
+msgid "No notes yet."
+msgstr "Chưa có ghi chú."
+
+msgid "Mark this ticket as helpful."
+msgstr "Đánh dấu phiếu hỗ trợ này có đóng góp hữu ích."

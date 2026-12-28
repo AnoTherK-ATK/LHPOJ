@@ -889,6 +889,31 @@ canvas[data-rating-chart] { display: block; width: 100%; height: 160px; margin: 
 .members-table tr:is(.own-row,:target) { background: var(--selected); }
 .notification-unread { border-inline-start: 3px solid var(--accent); padding-inline-start: 12px !important; }
 .literal-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ticket-filter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ticket-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); gap: 20px; align-items: start; }
+.ticket-layout > * { min-width: 0; }
+.ticket-sidebar { padding: 0; overflow: hidden; }
+.ticket-sidebar-section { display: grid; gap: 12px; padding: 16px; }
+.ticket-sidebar-section + .ticket-sidebar-section { border-top: 1px solid var(--rule); }
+.ticket-sidebar-section h2 { margin: 0; font-size: 14px; }
+.ticket-sidebar-section p { margin: 0; }
+.ticket-summary, .ticket-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ticket-section-heading > a { font-size: 12px; }
+.ticket-meta { display: grid; gap: 8px; margin: 0; font-size: 13px; }
+.ticket-meta > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.ticket-meta dt { color: var(--muted); }
+.ticket-meta dd { margin: 0; overflow-wrap: anywhere; }
+.ticket-assignees { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ticket-status { border-radius: 20px; padding: 3px 9px; font-size: 12px; font-weight: 600; background: var(--recess); color: var(--muted); }
+.ticket-status.is-open { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); }
+.ticket-sidebar button { width: 100%; }
+@media (min-width: 1024px) {
+    .problem-aside-card { max-height: calc(100dvh - 86px); overflow-y: auto; scrollbar-width: thin; }
+}
+@media (max-width: 767px) {
+    .ticket-layout { grid-template-columns: minmax(0, 1fr); }
+    .ticket-sidebar { grid-row: 1; }
+}
 .runtime-cell { white-space: normal !important; min-width: 12rem; }
 .prose-ink a { overflow-wrap: anywhere; }
 @media(max-width: 767px) {
@@ -1587,21 +1612,21 @@ button, .button, select, input:not([type="checkbox"]):not([type="radio"]):not([t
 .problem-list-table :is(.col-points, .col-ac_rate, .col-user_count) { white-space: nowrap; }
 
 /* PROB-03 / PROB-04 / PROB-11: Problem & Editorial right sidebar */
-.problem-aside-card { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius-lg); }
+.problem-aside-card { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius-lg); }
 .problem-aside-cta { width: 100%; justify-content: center; }
 .problem-aside-cta.is-disabled { opacity: .6; cursor: not-allowed; }
 .problem-aside-links {
-    list-style: none; margin: 4px 0 0; padding: 8px 0 0;
-    border-top: 1px solid var(--rule); display: grid; gap: 2px;
+    list-style: none; margin: 0; padding: 6px 0 0;
+    border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px;
 }
 .problem-aside-links a {
-    display: flex; align-items: center; min-height: 34px; padding: 4px 6px;
-    border-radius: var(--radius-sm); font-weight: 500;
+    display: flex; align-items: center; min-height: 30px; padding: 3px 4px;
+    border-radius: var(--radius-sm); font-weight: 500; font-size: 12px;
 }
 .problem-aside-links a:hover { background: var(--selected); }
 .problem-aside-meta {
-    margin: 4px 0 0; padding: 10px 0 0; border-top: 1px solid var(--rule);
-    display: grid; gap: 6px; font-size: 13px;
+    margin: 0; padding: 6px 0 0; border-top: 1px solid var(--rule);
+    display: grid; gap: 3px; font-size: 13px;
 }
 .problem-aside-meta > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .problem-aside-meta dt { color: var(--muted); }
@@ -1613,11 +1638,11 @@ button, .button, select, input:not([type="checkbox"]):not([type="radio"]):not([t
 .dark .status-solved { color: #7ef2a4; }
 .dark .status-attempted { color: #ffd46b; }
 .problem-aside-section {
-    padding-top: 10px; border-top: 1px solid var(--rule); font-size: 13px;
+    padding-top: 6px; border-top: 1px solid var(--rule); font-size: 13px;
 }
 .problem-aside-section h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
 .problem-aside-section p { margin: 0; }
-.problem-aside-section summary { font-weight: 600; cursor: pointer; min-height: 34px; display: flex; align-items: center; }
+.problem-aside-section summary { font-weight: 600; cursor: pointer; min-height: 28px; display: flex; align-items: center; }
 .problem-aside-authors { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .problem-tag-list {
     list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px;
