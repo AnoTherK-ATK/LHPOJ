@@ -1378,6 +1378,8 @@ button, .button, select, input:not([type="checkbox"]):not([type="radio"]):not([t
 .dark .ranking-table .partial-cell { background: #4f3a0e; color: #ffd46b; font-weight: 600; }
 .dark .ranking-table .failed-cell { background: #5a1818; color: #ff9c9c; font-weight: 600; }
 .dark .ranking-table .pending-cell { background: #1b366b; color: #9dc0ff; font-weight: 600; }
+.ranking-table .first-solve-cell { background: #8fd6bf; color: #064a3b; box-shadow: inset 0 0 0 2px #087b5f; }
+.dark .ranking-table .first-solve-cell { background: #08654e; color: #d2ffed; box-shadow: inset 0 0 0 2px #54e2aa; }
 .ranking-table td:is(.solved-cell, .partial-cell, .failed-cell, .pending-cell) a { color: inherit; }
 .ranking-table td:is(.solved-cell, .partial-cell, .failed-cell, .pending-cell) small { color: inherit; opacity: .85; }
 

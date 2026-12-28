@@ -97,3 +97,6 @@ resources/theme-toggle.css
 
 /frontend/node_modules/
 /static_vite/
+
+# Local Codex attachments and preview artifacts
+.codex-attachments/

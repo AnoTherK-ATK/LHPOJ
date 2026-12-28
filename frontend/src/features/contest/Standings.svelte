@@ -265,7 +265,7 @@
                             {@const entry = row.format_data[task.id]}
                             {@const link = cellLink(row, task)}
                             {@const first = firstSolves.get(task.id)?.id === row.id}
-                            <td class={'number ' + cellClass(entry, task)}>
+                            <td class={'number ' + cellClass(entry, task) + (first ? ' first-solve-cell' : '')}>
                                 {#if entry}
                                     {#if link}<a href={link}>{number(entry.points)}</a>
                                     {:else}{number(entry.points)}{/if}
