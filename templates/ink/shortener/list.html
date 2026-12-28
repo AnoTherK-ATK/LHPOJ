@@ -1,7 +1,9 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/components/macros.html' import copy_button, pagination with context %}
-{% block body %}
+{% block header %}
     {% include 'ink/shortener/nav.html' %}
+{% endblock %}
+{% block body %}
     {% if shorteners %}
         <table class="problem-table" role="table" aria-label="{{ title }}">
             <thead role="rowgroup"><tr role="row">

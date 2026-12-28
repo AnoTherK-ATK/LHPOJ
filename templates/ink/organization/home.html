@@ -1,7 +1,9 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import page_links, person, post_list with context %}
-{% block body %}
+{% block header %}
     {% include 'ink/organization/nav.html' %}
+{% endblock %}
+{% block body %}
     <div class="home-columns community-home">
         <div class="community-section">
             {% if organization.about %}

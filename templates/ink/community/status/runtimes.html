@@ -1,6 +1,8 @@
 {% extends 'base_ink.html' %}
-{% block body %}
+{% block header %}
     {% include 'ink/community/status/nav.html' %}
+{% endblock %}
+{% block body %}
     {% for language in languages %}
         <article class="ink-panel">
             <h2>{{ language.display_name }} · <span class="code-label">{{ language.short_display_name }}</span></h2>

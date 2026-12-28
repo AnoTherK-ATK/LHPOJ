@@ -8,8 +8,8 @@
     </div>
     {% if entry.reason %}<p class="literal-notes">{{ entry.reason }}</p>{% endif %}
 {% endmacro %}
-{% block body %}
-    <nav class="link-bar" aria-label="{{ _('View requests') }}">
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('View requests') }}">
         <a href="{{ object.get_absolute_url() }}">{{ object.name }}</a>
         {% for name, link, label in [
             ('pending', 'organization_requests_pending', _('Pending')),
@@ -20,6 +20,8 @@
             <a href="{{ url(link, object.slug) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
     </nav>
+{% endblock %}
+{% block body %}
     {% if tab == 'pending' %}
         <form method="post" class="community-form community-reading">
             {% csrf_token %}

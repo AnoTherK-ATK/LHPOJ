@@ -1,4 +1,4 @@
-{% from 'ink/community/components.html' import person, markdown_preview, vote_controls with context %}
+{% from 'ink/community/components.html' import person, vote_controls with context %}
 <section id="comments" class="community-section comment-thread{% if problem_discussion|default(false) %} problem-discussion{% endif %}"
          aria-labelledby="comments-title" hx-history="false">
     <div class="community-heading">
@@ -40,16 +40,17 @@
                         {% set can_vote = request.user.is_authenticated and not request.profile.mute and not is_new_user and request.profile.id != node.author_id %}
                         {{ vote_controls(node.score, url('comment_upvote'), url('comment_downvote'), node.id, node.vote_score|default(0), can_vote, none if request.user.is_authenticated else comment_login_next) }}
                         {% if request.user.is_authenticated and not comment_lock and not is_new_user and not request.profile.mute and (node.time > reply_cutoff or perms.judge.change_comment) %}
-                            <details{% if reply_parent_id is defined and reply_parent_id == node.id %} open{% endif %}>
+                            {% set bound_reply = reply_parent_id is defined and reply_parent_id == node.id %}
+                            <details data-ink-reply-editor{% if bound_reply %} open{% endif %}>
                                 <summary>{{ _('Reply') }}</summary>
-                                <form class="community-form" method="post" action="{{ ink_comment_url }}?page={{ comments_page_obj.number if comments_page_obj else 1 }}#comment-{{ node.id }}">
+                                <form class="community-form" data-ink-math-preview method="post" action="{{ ink_comment_url }}?page={{ comments_page_obj.number if comments_page_obj else 1 }}#comment-{{ node.id }}">
                                     {% csrf_token %}
                                     <input type="hidden" name="parent" value="{{ node.id }}">
-                                    {% if reply_parent_id is defined and reply_parent_id == node.id %}
+                                    {% if bound_reply %}
                                         <div class="form-errors" role="alert">{{ comment_form.errors }}</div>
                                     {% endif %}
-                                    <label for="reply-{{ node.id }}">{{ _('Reply to %(user)s', user=node.author.display_name) }}</label>
-                                    <textarea name="body" id="reply-{{ node.id }}" rows="3" required>{% if reply_parent_id is defined and reply_parent_id == node.id %}{{ comment_form.body.value() or '' }}{% endif %}</textarea>
+                                    <label for="id_reply-{{ node.id }}">{{ _('Reply to %(user)s', user=node.author.display_name) }}</label>
+                                    {{ comment_form.render_reply(node.id, bound_reply) }}
                                     <button type="submit" class="primary">{{ _('Post!') }}</button>
                                 </form>
                             </details>
@@ -66,9 +67,10 @@
                 {% if number == comments_page_obj.number %}<span aria-current="page">{{ number }}</span>
                 {% else %}
                     <a href="{{ ink_comment_url }}?page={{ number }}#comments"
+                       {% if not request.user.is_authenticated %}
                        hx-get="{{ ink_thread_url }}?ink=1&amp;page={{ number }}"
                        hx-target="#comments" hx-swap="outerHTML" hx-select="#comments" hx-sync="#comments:replace"
-                       hx-push-url="{{ ink_comment_url }}?page={{ number }}#comments">{{ number }}</a>
+                       hx-push-url="{{ ink_comment_url }}?page={{ number }}#comments"{% endif %}>{{ number }}</a>
                 {% endif %}
             {% endfor %}
         </nav>
@@ -82,16 +84,13 @@
             {% if comment_form and comment_form.errors %}<div class="form-errors" role="alert">{{ comment_form.errors }}</div>
             {% else %}<p class="notice">{{ _('Your part is silent, little toad.') }}</p>{% endif %}
         {% else %}
-            <form method="post" action="{{ ink_comment_url }}?page={{ comments_page_obj.number if comments_page_obj else 1 }}#comments" class="community-form">
+            <form method="post" action="{{ ink_comment_url }}?page={{ comments_page_obj.number if comments_page_obj else 1 }}#comments" class="community-form" data-ink-math-preview>
                 {% csrf_token %}
                 <h3>{{ _('New comment') }}</h3>
-                {% if comment_form and reply_parent_id is not defined %}
-                    {% if comment_form.errors %}<div class="form-errors" role="alert">{{ comment_form.errors }}</div>{% endif %}
-                    {{ markdown_preview(comment_form.body, url('comment_preview')) }}
-                {% else %}
-                    <label for="comment-body-empty">{{ _('Comment body') }}</label>
-                    <textarea id="comment-body-empty" name="body" rows="5" required></textarea>
-                {% endif %}
+                {% set editor_form = new_comment_form|default(comment_form) %}
+                {% if editor_form.errors %}<div class="form-errors" role="alert">{{ editor_form.errors }}</div>{% endif %}
+                {{ editor_form.body.label_tag() }}
+                {{ editor_form.body }}
                 <button type="submit" class="primary">{{ _('Post!') }}</button>
             </form>
         {% endif %}

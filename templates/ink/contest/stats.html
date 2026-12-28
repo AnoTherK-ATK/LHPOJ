@@ -5,8 +5,10 @@
         <span>{{ rate|floatformat(1) }}%</span>
     </span>
 {%- endmacro %}
-{% block body %}
+{% block header %}
     {% include 'ink/contest/nav.html' %}
+{% endblock %}
+{% block body %}
     {% if not language_statistics %}
         <p class="notice">{{ _('No submissions yet.') }}</p>
     {% else %}

@@ -2,8 +2,10 @@
 {% from 'ink/components/macros.html' import display_handle with context %}
 {% block title_row %}<h1>{{ title }}</h1>{% endblock %}
 {% block meta %}{% if tab != 'ranking' %}<meta name="referrer" content="no-referrer">{% endif %}{% endblock %}
-{% block body %}
+{% block header %}
     {% include 'ink/contest/nav.html' %}
+{% endblock %}
+{% block body %}
     <section data-contest-standings data-refresh="{{ ranking_data_url }}" data-csv="{{ ranking_csv_url }}"
              data-show-virtual="{{ '1' if show_virtual else '0' }}"
              {% if not ranking_snapshot.own %}data-virtual-toggle="{{ virtual_toggle_url }}"{% endif %}

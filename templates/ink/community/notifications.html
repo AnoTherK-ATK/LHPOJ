@@ -1,18 +1,20 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import page_links with context %}
-{% block body %}
-    <nav class="link-bar" aria-label="{{ _('Notifications') }}">
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Notifications') }}">
         {% for value,label in [('all', _('All')),('unread', _('Unread')),('read', _('Read'))] %}
             <a href="?status={{ value }}"{% if status == value %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
         {% if UNREAD_NOTIFICATION_COUNT %}
-            <form method="post" action="{{ url('notification_mark_read') }}">
+            <form class="subnav-end" method="post" action="{{ url('notification_mark_read') }}">
                 {% csrf_token %}<input type="hidden" name="ink_notification" value="1">
                 <input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="all" value="1">
                 <button type="submit">{{ _('Mark all as read') }}</button>
             </form>
         {% endif %}
     </nav>
+{% endblock %}
+{% block body %}
     <ul class="community-posts community-reading">
         {% for note in notifications %}
             <li{% if not note.read %} class="notification-unread"{% endif %}>

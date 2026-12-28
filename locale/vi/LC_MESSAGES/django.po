@@ -10195,3 +10195,66 @@ msgstr "Chỉ dành cho tổ chức"
 
 msgid "Rated"
 msgstr "Tính rating"
+
+msgid "Add new case below"
+msgstr "Thêm test bên dưới"
+
+msgid "Drag to reorder"
+msgstr "Kéo để đổi thứ tự"
+
+msgid "Move up"
+msgstr "Chuyển lên"
+
+msgid "Move down"
+msgstr "Chuyển xuống"
+
+msgid "Test data package"
+msgstr "Gói dữ liệu chấm"
+
+msgid "Could not build the ZIP file."
+msgstr "Không thể tạo tệp ZIP."
+
+msgid "No matching input and output files were found."
+msgstr "Không tìm thấy cặp input và output mới để thêm."
+
+msgid "There are too many test cases to add."
+msgstr "Số test case vượt quá giới hạn cho phép."
+
+msgid "Test cases were added. Save to apply the changes."
+msgstr "Đã thêm test case. Bấm Lưu để áp dụng."
+
+msgid "ZIP ready. Save to upload it."
+msgstr "Tệp ZIP đã sẵn sàng. Bấm Lưu để tải lên."
+
+msgid "Build ZIP"
+msgstr "Tạo ZIP"
+
+msgid "Add cases from ZIP"
+msgstr "Thêm test từ ZIP"
+
+msgid "Judge configuration"
+msgstr "Cấu hình chấm"
+
+msgid "Add batch"
+msgstr "Thêm batch"
+
+msgid "No test cases yet."
+msgstr "Chưa có test case."
+
+msgid "Precision"
+msgstr "Độ chính xác"
+
+msgid "Options"
+msgstr "Tùy chọn"
+
+msgid "Drop files here"
+msgstr "Kéo thả các tệp vào đây"
+
+msgid "Select all rows for deletion"
+msgstr "Đánh dấu xóa tất cả các dòng"
+
+msgid "First submission ID"
+msgstr "ID bài nộp thứ nhất"
+
+msgid "Second submission ID"
+msgstr "ID bài nộp thứ hai"

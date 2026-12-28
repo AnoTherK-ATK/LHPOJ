@@ -1,5 +1,5 @@
 {% set route = request.resolver_match.url_name %}
-<nav class="link-bar tab-bar contest-local-nav" aria-label="{{ _('Contest navigation') }}">
+<nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Contest navigation') }}">
     <a href="{{ url('contest_view', contest.key) }}"{% if route == 'contest_view' %} aria-current="page"{% endif %}>{{ _('Contest room') }}</a>
     {% if contest.can_see_own_scoreboard(request.user) and (contest.start_time <= now or can_edit) %}
         <a href="{{ url('contest_ranking', contest.key) }}"{% if route == 'contest_ranking' %} aria-current="page"{% endif %}>{{ _('Rankings') }}</a>
@@ -12,8 +12,6 @@
     {% if contest.can_see_full_submission_list(request.user) and (contest.start_time <= now or can_edit) %}
         <a href="{{ url('contest_all_submissions', contest.key) }}"{% if route == 'contest_all_submissions' %} aria-current="page"{% endif %}>{{ _('Contest submissions') }}</a>
     {% endif %}
-</nav>
-<div class="action-bar contest-actions">
     {% if contest.csv_ranking and contest.csv_ranking != contest.HAS_GHOST_PARTICIPATION and contest.can_see_official_ranking(request.user) and (contest.start_time <= now or can_edit) %}
         <a href="{{ url('contest_official_ranking', contest.key) }}"{% if route == 'contest_official_ranking' %} aria-current="page"{% endif %}>{{ _('Official Rankings') }}</a>
     {% endif %}
@@ -31,4 +29,4 @@
             <a href="{{ url('contest_moss', contest.key) }}">MOSS</a>
         {% endif %}
     {% endif %}
-</div>
+</nav>

@@ -8,27 +8,25 @@
         <h1>{% block content_title %}{{ content_title|default(title) }}{% endblock %}</h1>
     {% endif %}
 {% endblock %}
-{% block body %}
+{% block header %}
     {% if request.resolver_match.url_name == 'submission_list_organization' %}{% include 'ink/organization/nav.html' %}{% endif %}
     {% if contest is defined and contest %}{% include 'ink/contest/nav.html' %}{% endif %}
-    <div class="sub-nav-row">
-        <nav class="link-bar tab-bar ui-tabs" aria-label="{{ _('Submission views') }}">
-            {% if all_submissions_link %}
-                <a href="{{ all_submissions_link }}"{% if tab == 'all_submissions_list' %} aria-current="page"{% endif %}>{{ _('All submissions') }}</a>
-            {% endif %}
-            {% if best_submissions_link %}
-                <a href="{{ best_submissions_link }}"{% if tab == 'best_submissions_list' %} aria-current="page"{% endif %}>{{ _('Best submissions') }}</a>
-            {% endif %}
-            {% if my_submissions_link %}
-                <a href="{{ my_submissions_link }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
-            {% elif request.user.is_authenticated %}
-                <a href="{{ url('all_user_submissions', request.user.username) }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
-            {% endif %}
-        </nav>
-        <div class="action-bar">
-            <a class="button ui-btn ui-btn--secondary refresh-button" href="{{ request.get_full_path() }}" aria-label="{{ _('Refresh') }}" title="{{ _('Refresh') }}">↻ {{ _('Refresh') }}</a>
-        </div>
-    </div>
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Submission views') }}">
+        {% if all_submissions_link %}
+            <a href="{{ all_submissions_link }}"{% if tab == 'all_submissions_list' %} aria-current="page"{% endif %}>{{ _('All submissions') }}</a>
+        {% endif %}
+        {% if best_submissions_link %}
+            <a href="{{ best_submissions_link }}"{% if tab == 'best_submissions_list' %} aria-current="page"{% endif %}>{{ _('Best submissions') }}</a>
+        {% endif %}
+        {% if my_submissions_link %}
+            <a href="{{ my_submissions_link }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
+        {% elif request.user.is_authenticated %}
+            <a href="{{ url('all_user_submissions', request.user.username) }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
+        {% endif %}
+        <a class="subnav-end" href="{{ request.get_full_path() }}" aria-label="{{ _('Refresh') }}" title="{{ _('Refresh') }}">↻ {{ _('Refresh') }}</a>
+    </nav>
+{% endblock %}
+{% block body %}
     <form class="filter-panel submissions-filters" method="get" action="{{ ink_list_url }}">
         {% if is_in_low_power_mode %}
             {% for name, label, options, selected in [

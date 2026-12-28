@@ -270,6 +270,11 @@ function setupContestProblemsTable(fieldset: HTMLElement, signal: AbortSignal) {
 }
 
 export function setupTools(root: HTMLElement, signal: AbortSignal) {
+    if (root.hasAttribute('data-test-data')) {
+        void import('./test-data').then(({ setupTestData }) => {
+            if (!signal.aborted) setupTestData(root, signal)
+        })
+    }
     enhanceFields(root, signal)
     root.querySelectorAll<HTMLElement>('[data-tool-formset]').forEach(fieldset => installFormset(fieldset, signal))
     root.querySelectorAll<HTMLElement>('[data-contest-problems-table]').forEach(fieldset => setupContestProblemsTable(fieldset, signal))

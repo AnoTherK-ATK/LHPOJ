@@ -211,6 +211,20 @@ for (const dropdown of filterDropdowns) {
     })
 }
 
+for (const range of document.querySelectorAll<HTMLElement>('[data-management-range]')) {
+    const toggle = range.querySelector<HTMLInputElement>('input[name=use_range]')
+    const fields = range.querySelectorAll<HTMLInputElement>('input[type=number]')
+    if (!toggle) continue
+    const update = () => {
+        for (const field of fields) {
+            field.disabled = !toggle.checked
+            field.required = toggle.checked
+        }
+    }
+    update()
+    toggle.addEventListener('change', update)
+}
+
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && event.target instanceof HTMLElement) {
         if (primaryNav?.classList.contains('is-open')) {

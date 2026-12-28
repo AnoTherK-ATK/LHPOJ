@@ -394,6 +394,7 @@ class PostComments(InkTemplateMixin, CommentedDetailView):
 
 
 class BlogPostCreate(InkToolFormMixin, TitleMixin, CreateView):
+    ink_martor_editors = True
     template_name = 'blog/edit.html'
     model = BlogPost
     form_class = BlogPostForm
@@ -444,6 +445,7 @@ class BlogPostCreate(InkToolFormMixin, TitleMixin, CreateView):
 
 
 class BlogPostEdit(InkToolFormMixin, BlogPostMixin, TitleMixin, UpdateView):
+    ink_martor_editors = True
     template_name = 'blog/edit.html'
     model = BlogPost
     form_class = BlogPostForm

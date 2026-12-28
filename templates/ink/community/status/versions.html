@@ -1,6 +1,8 @@
 {% extends 'base_ink.html' %}
-{% block body %}
+{% block header %}
     {% include 'ink/community/status/nav.html' %}
+{% endblock %}
+{% block body %}
     {% if judges and languages %}
         <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Version matrix') }}">
             <table class="ranking-table">

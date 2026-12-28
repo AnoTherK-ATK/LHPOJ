@@ -36,7 +36,7 @@
             <section class="ink-panel">
                 <h2>{{ _('Preferences') }}</h2>
                 <div class="settings-fields">
-                    {% for name in ('timezone', 'language', 'site_theme', 'ace_theme', 'math_engine') %}
+                    {% for name in ('timezone', 'language', 'site_theme', 'math_engine') %}
                         {% if name in form.fields %}{{ profile_field(form[name]) }}{% endif %}
                     {% endfor %}
                     {% if form.organizations %}<div class="settings-wide">{{ profile_field(form.organizations) }}</div>{% endif %}

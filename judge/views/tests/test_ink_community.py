@@ -473,7 +473,7 @@ class InkCommunityTest(TestCase):
         flat.sites.add(Site.objects.get_current())
         self.assertContains(self.client.get(flat.url), 'community-reading')
         self.assertNotContains(self.client.get(reverse('status_all')), 'ink-offline-fixture')
-        for name in ('runtime_list', 'version_matrix', 'magazine'):
+        for name in ('runtime_list', 'version_matrix'):
             with self.subTest(name=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
         for name in ('tagproblem_list', 'tagproblem_random', 'tagproblem_find'):

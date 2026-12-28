@@ -1,4 +1,4 @@
-{% extends 'base_ink.html' %}
+{% extends 'ink/community/comment-host.html' %}
 {% from 'ink/community/components.html' import person with context %}
 {% block body %}
     <div class="ui-layout-aside editorial-layout">
@@ -14,7 +14,7 @@
             <section class="ink-panel problem-aside-card">
                 <a class="button primary ui-btn ui-btn--primary problem-aside-cta" href="{{ url('problem_detail', problem.code) }}">{{ _('Read the problem') }}</a>
                 {% if problem.is_editable_by(request.user) %}
-                    <a class="button ui-btn ui-btn--secondary problem-aside-cta" href="{{ url('admin:judge_problem_change', problem.id) }}">{{ _('Edit') }}</a>
+                    <a class="button ui-btn ui-btn--secondary problem-aside-cta" href="{{ url('problem_edit', problem.code) }}#editorial-editor">{{ _('Edit') }}</a>
                 {% endif %}
                 <ul class="problem-aside-links">
                     <li><a href="{{ url('chronological_submissions', problem.code) }}">{{ _('All submissions') }}</a></li>

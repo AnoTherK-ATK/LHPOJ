@@ -13,7 +13,6 @@ from judge.sitemap import sitemaps
 from judge.views import api, blog, comment, contests, language, license, mailgun, notification, \
     organization, preview, problem, problem_download, problem_manage, ranked_submission, register, stats, status, \
     submission, tag, tasks, ticket, two_factor, user, widgets
-from judge.views.magazine import MagazinePage
 from judge.views.misc_config import MiscConfigEdit
 from judge.views.problem_data import ProblemDataView, ProblemSubmissionDiff, \
     problem_data_file, problem_init_view
@@ -450,7 +449,6 @@ urlpatterns = [
         path('progress', tasks.demo_progress),
     ])),
 
-    path('magazine/', MagazinePage.as_view(), name='magazine'),
 
     path('misc_config/', MiscConfigEdit.as_view(), name='misc_config'),
 ]

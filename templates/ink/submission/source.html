@@ -1,23 +1,18 @@
 {% extends 'base_ink.html' %}
-{% block body %}
-    <div class="submission-meta">
-        <span class="code-label">#{{ submission.id }}</span>
-        <span>{{ submission.language }}</span>
-        <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
-    </div>
-    <div class="link-bar submission-actions">
-        <a class="button submission-action" href="{{ url('submission_status', submission.id) }}">{{ _('View status') }}</a>
-        <a class="button submission-action" href="{{ url('submission_source_raw', submission.id) }}">{{ _('View raw source') }}</a>
-        <button type="button" class="submission-action" data-copy-source data-copied="{{ _('Copied!') }}"
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Submission actions') }}">
+        <a href="{{ url('submission_status', submission.id) }}">{{ _('View status') }}</a>
+        <a href="{{ url('submission_source_raw', submission.id) }}">{{ _('View raw source') }}</a>
+        <button type="button" data-copy-source data-copied="{{ _('Copied!') }}"
                 data-copy-failed="{{ _('Could not copy source.') }}" hidden>{{ _('Copy') }}</button>
         <span role="status" data-copy-source-status></span>
         {% if (request.user == submission.user.user or perms.judge.resubmit_other) and not submission.language.file_only %}
-            <a class="button submission-action" href="{{ url('problem_submit', submission.problem.code, submission.id) }}">{{ _('Resubmit') }}</a>
+            <a href="{{ url('problem_submit', submission.problem.code, submission.id) }}">{{ _('Resubmit') }}</a>
         {% endif %}
         {% set can_edit = submission.problem.is_editable_by(request.user) %}
         {% if perms.judge.rejudge_submission and can_edit and not submission.is_locked %}
             <details class="submission-rejudge" id="submission-rejudge">
-                <summary class="button submission-action">{{ _('Rejudge') }}</summary>
+                <summary>{{ _('Rejudge') }} <span class="subnav-chevron" aria-hidden="true">▾</span></summary>
                 <form class="submission-rejudge-confirm" action="{{ url('submission_rejudge') }}" method="post">
                     {% csrf_token %}
                     <input type="hidden" name="id" value="{{ submission.id }}">
@@ -26,6 +21,13 @@
                 </form>
             </details>
         {% endif %}
+    </nav>
+{% endblock %}
+{% block body %}
+    <div class="submission-meta">
+        <span class="code-label">#{{ submission.id }}</span>
+        <span>{{ submission.language }}</span>
+        <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
     </div>
     <div class="ink-source-scroll" role="region" aria-label="{{ _('Source code') }}" tabindex="0">
         <div class="ink-source-grid">

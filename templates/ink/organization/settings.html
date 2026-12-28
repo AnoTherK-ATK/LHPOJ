@@ -7,9 +7,11 @@
     {{ form.media.js }}
     <script src="{{ static('libs/featherlight/featherlight.min.js') }}"></script>
 {% endblock %}
-{% block body %}
-    {% if create %}<nav class="link-bar"><a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a></nav>
+{% block header %}
+    {% if create %}<nav class="tab-bar ui-subnav-bar"><a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a></nav>
     {% else %}{% include 'ink/organization/nav.html' %}{% endif %}
+{% endblock %}
+{% block body %}
     <form method="post" class="community-reading ink-panel settings-fields" data-ink-math-preview>
         {% csrf_token %}{{ form.non_field_errors() }}
         {% for input in form.visible_fields() %}

@@ -1,6 +1,8 @@
 {% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar"><a href="{{ object.get_absolute_url() }}">{{ object.name }}</a></nav>
+{% endblock %}
 {% block body %}
-    <nav class="link-bar"><a href="{{ object.get_absolute_url() }}">{{ object.name }}</a></nav>
     <form method="post" class="community-form ink-panel community-reading">
         {% csrf_token %}
         {{ form.non_field_errors() }}

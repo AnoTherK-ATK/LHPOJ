@@ -1,6 +1,8 @@
 {% extends 'base_ink.html' %}
-{% block body %}
+{% block header %}
     {% include 'ink/community/status/nav.html' %}
+{% endblock %}
+{% block body %}
     <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Judge status') }}">
         <table class="ranking-table">
             <thead><tr>{% for label in [_('Judge'), _('Status'), _('Uptime'), _('Ping'), _('Load'), _('Runtimes')] %}

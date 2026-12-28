@@ -1,7 +1,9 @@
 {% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Contest navigation') }}"><a href="{{ url('contest_view', contest.key) }}">{{ _('Contest room') }}</a></nav>
+{% endblock %}
 {% block body %}
     <section class="ink-panel standalone-solve">
-        <p><a href="{{ url('contest_view', contest.key) }}">{{ _('Contest room') }}</a></p>
         <form method="post" class="auth-form" data-contest-entry>
             {% csrf_token %}
             {{ form.non_field_errors() }}

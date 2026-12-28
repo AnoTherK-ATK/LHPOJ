@@ -1,6 +1,8 @@
 {% extends 'base_ink.html' %}
-{% block body %}
+{% block header %}
     {% include 'ink/community/status/nav.html' %}
+{% endblock %}
+{% block body %}
     <div class="link-bar">
         {% if license.link %}<a href="{{ license.link }}">{{ _('Visit source') }}</a>{% endif %}
         {% if perms.judge.change_license %}<a href="{{ url('admin:judge_license_change', license.id) }}">{{ _('Edit') }}</a>{% endif %}

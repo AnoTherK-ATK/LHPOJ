@@ -1055,6 +1055,7 @@ class ProblemClone(InkToolFormMixin, ProblemMixin, PermissionRequiredMixin, Titl
 
 
 class ProblemCreate(InkToolFormMixin, PermissionRequiredMixin, TitleMixin, CreateView):
+    ink_martor_editors = True
     template_name = 'problem/create.html'
     model = Problem
     form_class = ProblemEditForm

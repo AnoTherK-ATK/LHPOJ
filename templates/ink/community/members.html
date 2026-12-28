@@ -1,18 +1,21 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import person, page_links with context %}
 {% from 'ink/components/filters.html' import search_field %}
-{% block body %}
+{% block header %}
     {% set org_members = request.resolver_match.url_name == 'organization_users' %}
-    {% set can_moderate = org_members and is_admin %}
     {% if org_members %}
         {% include 'ink/organization/nav.html' %}
     {% else %}
-    <nav class="link-bar tab-bar" aria-label="{{ _('Members') }}">
-        <a href="{{ url('user_list') }}"{% if not ink_contributors %} aria-current="page"{% endif %}>{{ _('Leaderboard') }}</a>
-        <a href="{{ url('contributors_list') }}"{% if ink_contributors %} aria-current="page"{% endif %}>{{ _('Contributors') }}</a>
-        <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
-    </nav>
+        <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Members') }}">
+            <a href="{{ url('user_list') }}"{% if not ink_contributors %} aria-current="page"{% endif %}>{{ _('Leaderboard') }}</a>
+            <a href="{{ url('contributors_list') }}"{% if ink_contributors %} aria-current="page"{% endif %}>{{ _('Contributors') }}</a>
+            <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
+        </nav>
     {% endif %}
+{% endblock %}
+{% block body %}
+    {% set org_members = request.resolver_match.url_name == 'organization_users' %}
+    {% set can_moderate = org_members and is_admin %}
     {% set find_url = url('user_contributor_redirect') if ink_contributors else url('user_ranking_redirect') %}
     {% set list_url = url('contributors_list') if ink_contributors else url('user_list') %}
     {% if org_members %}

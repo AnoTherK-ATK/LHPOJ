@@ -506,9 +506,12 @@ class UserDownloadData(LoginRequiredMixin, UserDataMixin, View):
 def edit_profile(request):
     if request.profile.mute:
         return generic_message(request, _("Can't edit profile"), _('Your part is silent, little toad.'), status=403)
+    use_ink = ink_enabled(request)
+    form = ProfileForm(request.POST if request.method == 'POST' else None, instance=request.profile, user=request.user)
+    if use_ink:
+        form.fields.pop('ace_theme')
     if request.method == 'POST':
-        form = ProfileForm(request.POST, instance=request.profile, user=request.user)
-        if ink_enabled(request):
+        if use_ink:
             form.fields['user_script'].disabled = True
         form_user = UserForm(request.POST, instance=request.user)
         if form.is_valid() and form_user.is_valid():
@@ -541,7 +544,6 @@ def edit_profile(request):
 
             return HttpResponseRedirect(request.path)
     else:
-        form = ProfileForm(instance=request.profile, user=request.user)
         form_user = UserForm(instance=request.user)
         if newsletter_id is not None:
             try:

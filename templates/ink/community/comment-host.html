@@ -1,0 +1,13 @@
+{% extends 'base_ink.html' %}
+{% set can_write_comment = comment_form and request.user.is_authenticated and not comment_lock and not is_new_user and not request.profile.mute %}
+{% block media %}
+    {% if can_write_comment %}
+        {{ comment_form.media.css }}
+        <link rel="stylesheet" href="{{ static('featherlight.css') }}">
+    {% endif %}
+{% endblock %}
+{% block js_media %}
+    {% if can_write_comment %}
+        {% with editor_form=comment_form %}{% include 'ink/components/martor-scripts.html' %}{% endwith %}
+    {% endif %}
+{% endblock %}

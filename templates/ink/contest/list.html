@@ -48,11 +48,11 @@
         {% else %}<li>{{ _('No contests') }}</li>{% endfor %}
     </ul>
 {% endmacro %}
-{% block body %}
+{% block header %}
     {% if request.resolver_match.url_name == 'contest_list_organization' %}
         {% include 'ink/organization/nav.html' %}
     {% else %}
-    <nav class="link-bar tab-bar" aria-label="{{ _('Contests') }}">
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Contests') }}">
         <a href="{{ url('contest_list') }}" aria-current="page">{{ _('Contests') }}</a>
         <a href="{{ url('contest_calendar', now.year, now.month) }}">{{ _('Calendar') }}</a>
         <a href="{{ url('contest_ical') }}">{{ _('iCal') }}</a>
@@ -60,6 +60,8 @@
         {% if perms.judge.add_contest %}<a href="{{ url('contest_new') }}">{{ _('New contest') }}</a>{% endif %}
     </nav>
     {% endif %}
+{% endblock %}
+{% block body %}
     {% if active_participations %}
         <section class="ink-panel"><h2>{{ _('My active contests') }}</h2>
             {{ contest_rows(active_participations|map(attribute='contest')|list) }}

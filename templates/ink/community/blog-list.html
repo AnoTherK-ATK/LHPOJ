@@ -8,17 +8,18 @@
         <h1>{{ _('Posts') if request.resolver_match.url_name == 'blog_post_list' else _('Blogs') }}</h1>
     {% endif %}
 {% endblock %}
-{% block body %}
+{% block header %}
     {% if request.resolver_match.url_name != 'user_blog' %}
-        <nav class="link-bar tab-bar ui-tabs" aria-label="{{ _('Posts') }}">
+        <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Posts') }}">
             <a href="{{ url('home') }}?show_all_blogs=false">{{ _('Newsfeed') }}</a>
             <a href="{{ url('home') }}?show_all_blogs=true"{% if request.resolver_match.url_name == 'blog_post_list' %} aria-current="page"{% endif %}>{{ _('Posts') }}</a>
             <a href="{{ url('blog_modern_list') }}"{% if request.resolver_match.url_name == 'blog_modern_list' %} aria-current="page"{% endif %}>{{ _('Blogs') }}</a>
-            <a href="{{ url('magazine') }}">{{ _('Magazine') }}</a>
             <a href="{{ url('blog_rss') }}">RSS</a>
             {% if request.user.is_authenticated %}<a href="{{ url('blog_post_new') }}">{{ _('Write a post') }}</a>{% endif %}
         </nav>
     {% endif %}
+{% endblock %}
+{% block body %}
     {% if current_sort is defined %}
         <form class="filter-panel community-filters" action="{{ ink_blog_path }}" method="get">
             {{ search_field(_('Search posts'), 'q', current_search) }}

@@ -66,6 +66,8 @@ class ManageProblemSubmissionView(InkTemplateMixin, TitleMixin, ManageProblemSub
         context['languages'] = [(lang_id, short_name or key) for lang_id, key, short_name in
                                 Language.objects.values_list('id', 'key', 'short_name')]
         context['results'] = sorted(map(itemgetter(0), Submission.RESULT))
+        context['result_options'] = [(code, f'{code} · {label}') for code, label in
+                                     sorted(Submission.RESULT, key=itemgetter(0))]
         context['form_compare'] = CompareSubmissionsForm()
         return context
 

@@ -9,6 +9,7 @@ from django.db.models.functions import Coalesce
 from django.forms import ModelForm
 from django.http import HttpResponseBadRequest, HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
 from django.urls import reverse_lazy
+from django.utils.safestring import mark_safe
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
@@ -38,6 +39,14 @@ class CommentForm(ModelForm):
         self.request = request
         super(CommentForm, self).__init__(*args, **kwargs)
         self.fields['body'].widget.attrs.update({'placeholder': _('Comment body')})
+
+    def render_reply(self, comment_id, bound=False):
+        widget = self.fields['body'].widget
+        editor_name = f'reply-{comment_id}'
+        return mark_safe(widget.render('body', self['body'].value() if bound else None, attrs={
+            'id': 'id_' + editor_name,
+            'data-martor-editor-name': editor_name,
+        }))
 
     def clean_body(self):
         body = self.cleaned_data['body']
@@ -90,11 +99,6 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
     def uses_ink_comments(self):
         return self.ink_comment_list and self.uses_ink()
 
-    def configure_comment_form(self, form):
-        if self.uses_ink_comments():
-            form.fields['body'].widget = forms.Textarea(attrs={'rows': 5, 'id': 'id_comment_body'})
-        return form
-
     comment_page = None
     comments_per_page = 20
     # True by default: most CommentedDetailView subclasses are host pages whose
@@ -114,7 +118,7 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                 not self.request.user.has_perm('judge.override_comment_lock'))
 
     def get_comment_form(self, request):
-        return self.configure_comment_form(CommentForm(request, initial={'page': self.get_comment_page()}))
+        return CommentForm(request, initial={'page': self.get_comment_page()})
 
     @method_decorator(login_required)
     def post(self, request, *args, **kwargs):
@@ -140,7 +144,7 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                     parent_comment.time > timezone.now() - settings.DMOJ_COMMENT_REPLY_TIMEFRAME):
                 return HttpResponseForbidden()
 
-        form = self.configure_comment_form(CommentForm(request, request.POST))
+        form = CommentForm(request, request.POST)
         if form.is_valid():
             comment = form.save(commit=False)
             comment.author = request.profile
@@ -186,6 +190,9 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                     context['reply_parent_id'] = int(raw_parent)
                 except (TypeError, ValueError):
                     pass
+                else:
+                    if self.uses_ink_comments():
+                        context['new_comment_form'] = self.get_comment_form(self.request)
         elif self.skip_comment_list and not self.uses_ink_comments():
             return context
 

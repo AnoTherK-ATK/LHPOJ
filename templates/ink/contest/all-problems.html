@@ -1,6 +1,8 @@
 {% extends 'base_ink.html' %}
-{% block body %}
+{% block header %}
     {% include 'ink/contest/nav.html' %}
+{% endblock %}
+{% block body %}
     {% for problem in contest_problems %}
         <article class="prose-ink" data-ink-math>
             <h2><a href="{{ url('problem_detail', problem.code) }}">{{ contest.get_label_for_problem(loop.index0) }} · {{ problem.i18n_name or problem.name }}</a></h2>

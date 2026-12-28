@@ -1,7 +1,9 @@
 {% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}"><a href="{{ contest.get_absolute_url() }}">{{ _('Back to contest') }}</a></nav>
+{% endblock %}
 {% block body %}
     <div class="community-reading">
-        <p><a href="{{ contest.get_absolute_url() }}">{{ _('Back to contest') }}</a></p>
         {% if has_results %}
             <ul class="community-posts">
                 {% for problem, results in moss_results %}

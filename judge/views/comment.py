@@ -1,4 +1,3 @@
-from django import forms
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
@@ -180,7 +179,7 @@ class CommentEdit(InkTemplateMixin, TitleMixin, CommentEditAjax):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if self.uses_ink():
-            form.fields['body'].widget = forms.Textarea(attrs={'rows': 8})
+            form.fields['body'].widget.attrs.pop('id', None)
         return form
 
     def get_success_url(self):

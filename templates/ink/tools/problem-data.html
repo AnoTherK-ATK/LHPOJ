@@ -1,20 +1,161 @@
-{% extends 'ink/tools/form.html' %}
-{% block body %}
-    <section class="community-reading">
-        <nav class="link-bar">
-            <a href="{{ url('problem_data_init', object.code) }}">{{ _('View generated configuration') }}</a>
-            {% if data_form.instance.zipfile %}
-                <a href="{{ url('problem_data_file', object.code, data_form.instance.zipfile.name.rsplit('/',1)[-1]) }}">{{ _('Download package') }}</a>
-            {% endif %}
-        </nav>
-        {% if data_form.instance.feedback %}<p class="notice">{{ data_form.instance.feedback }}</p>{% endif %}
-        {% if valid_files %}
-            <details>
-                <summary>{{ _('Files in package') }} · {{ valid_files|length }}</summary>
-                <ul class="ink-link-list">{% for name in valid_files|sort %}<li>{{ name }}</li>{% endfor %}</ul>
-            </details>
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import field with context %}
+{% macro case_row(row) %}
+    {% set kind = row.type.value() or 'C' %}
+    <tr data-test-row data-kind="{{ kind }}">
+        <td class="test-position">
+            {% for hidden in row.hidden_fields() %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+            {{ row.non_field_errors() }}
+            <div class="test-order-control">
+                <label class="sr-only" for="{{ row.order.id_for_label }}">{{ _('Order') }}</label>
+                {{ row.order }}
+                <div class="test-row-actions" data-test-controls hidden>
+                    <span class="test-drag-handle" data-test-drag draggable="true" title="{{ _('Drag to reorder') }}" aria-hidden="true">⠿</span>
+                    <button type="button" data-test-move="-1" aria-label="{{ _('Move up') }}" title="{{ _('Move up') }}">↑</button>
+                    <button type="button" data-test-move="1" aria-label="{{ _('Move down') }}" title="{{ _('Move down') }}">↓</button>
+                    <button type="button" data-test-insert aria-label="{{ _('Add new case below') }}" title="{{ _('Add new case below') }}">+</button>
+                </div>
+            </div>
+            {{ row.order.errors }}
+        </td>
+        <td>{{ row.type.label_tag(attrs={'class': 'sr-only'}) }}{{ row.type }}{{ row.type.errors }}</td>
+        {% for name, label in (('input_file', _('Input file')), ('output_file', _('Output file'))) %}
+            {% set file = row[name] %}
+            <td><div data-test-file{% if kind != 'C' and not file.errors %} hidden{% endif %}>
+                <label for="{{ file.id_for_label }}" class="sr-only">{{ label }}</label>
+                {{ file.as_widget(attrs={'list': 'test-package-files', 'autocomplete': 'off'}) }}{{ file.errors }}
+            </div></td>
+        {% endfor %}
+        <td><div data-test-points{% if kind == 'E' and not row.points.errors %} hidden{% endif %}>
+            <label for="{{ row.points.id_for_label }}" class="sr-only">{{ _('Points') }}</label>
+            {{ row.points }}{{ row.points.errors }}
+        </div></td>
+        {% if request.user.is_staff %}
+            <td><div data-test-points{% if kind == 'E' and not row.is_pretest.errors %} hidden{% endif %}>
+                {{ row.is_pretest.label_tag(attrs={'class': 'sr-only'}) }}{{ row.is_pretest }}{{ row.is_pretest.errors }}
+            </div></td>
         {% endif %}
-        <p>{{ _('Use the order field to place test cases and batch boundaries.') }}</p>
-    </section>
-    {{ super() }}
+        <td>
+            {% if not request.user.is_staff %}{{ row.is_pretest.as_hidden() }}{% endif %}
+            <details{% if row.checker.errors or row.checker_args.errors or row.generator_args.errors %} open{% endif %}>
+                <summary>{{ _('Options') }}</summary>
+                {{ field(row.checker) }}
+                {{ field(row.checker_args) }}
+                {{ field(row.generator_args) }}
+            </details>
+        </td>
+        <td>{{ row.DELETE.label_tag(attrs={'class': 'sr-only'}) }}{{ row.DELETE }}{{ row.DELETE.errors }}</td>
+    </tr>
+{% endmacro %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}">
+        <a href="{{ problem.get_absolute_url() }}">{{ _('Back to problem') }}</a>
+        {% if data_form.instance.has_yml() %}<a href="{{ url('problem_data_init', problem.code) }}">{{ _('View YAML') }}</a>{% endif %}
+        <a href="?ui=classic">{{ _('Classic form') }}</a>
+    </nav>
+{% endblock %}
+{% block body %}
+<div class="problem-data-editor" data-ink-tool-form data-test-data
+     data-zip-error="{{ _('Your zip file is invalid!') }}"
+     data-build-error="{{ _('Could not build the ZIP file.') }}"
+     data-import-empty="{{ _('No matching input and output files were found.') }}"
+     data-import-limit="{{ _('There are too many test cases to add.') }}"
+     data-import-success="{{ _('Test cases were added. Save to apply the changes.') }}"
+     data-package-ready="{{ _('ZIP ready. Save to upload it.') }}">
+    {% if data_form.instance.feedback %}<p class="notice">{{ data_form.instance.feedback }}</p>{% endif %}
+    {% if storage_exceeded or storage_warning %}
+        <p class="notice" role="alert">
+            {% if storage_exceeded %}
+                <strong>{{ _('Storage limit exceeded!') }}</strong>
+                {{ _('This organization has reached its storage quota. Please delete some test data before uploading more.') }}
+            {% else %}
+                {{ _('You are approaching the storage limit') }} ({{ current_storage|filesizeformat }} / {{ max_storage|filesizeformat }})
+            {% endif %}
+            {{ quota_warning_suffix|safe }}
+        </p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" class="community-form">
+        {% csrf_token %}
+        {{ data_form.non_field_errors() }}
+        {{ cases_formset.management_form }}
+        <section class="ink-panel test-data-panel" aria-labelledby="test-package-title">
+            <div class="test-data-heading">
+                <h2 id="test-package-title">{{ _('Test data package') }}</h2>
+                {% if data_form.instance.zipfile %}
+                    <a href="{{ url('problem_data_file', problem.code, data_form.instance.zipfile.name.rsplit('/',1)[-1]) }}">{{ _('Download package') }}</a>
+                {% endif %}
+            </div>
+            {{ field(data_form.zipfile, true) }}
+            <details data-test-build hidden>
+                <summary>{{ _('Build Test Data') }}</summary>
+                <div class="test-build-picker">
+                    <label>{{ _('Choose Files') }} <input type="file" multiple data-test-pick></label>
+                    <label>{{ _('Choose Folder') }} <input type="file" webkitdirectory multiple data-test-pick></label>
+                    <button type="button" data-test-build-button disabled>{{ _('Build ZIP') }}</button>
+                </div>
+                <div class="test-drop-zone" data-test-drop>{{ _('Drop files here') }}</div>
+            </details>
+            <div class="test-package-actions">
+                <details{% if not valid_files %} hidden{% endif %} data-test-file-list>
+                    <summary>{{ _('Files in package') }} · <span>{{ valid_files|length }}</span></summary>
+                    <ul>{% for name in valid_files|sort if not name.endswith('/') %}<li>{{ name }}</li>{% endfor %}</ul>
+                </details>
+                <button type="button" data-test-import hidden>{{ _('Add cases from ZIP') }}</button>
+            </div>
+            <p data-test-status role="status" hidden></p>
+            <script type="application/json" data-test-files>{{ valid_files_json }}</script>
+            <datalist id="test-package-files"></datalist>
+        </section>
+
+        <details class="ink-panel test-data-panel test-settings"{% if data_form.errors and (data_form.errors|length != 1 or not data_form.zipfile.errors) %} open{% endif %}>
+            <summary>{{ _('Judge configuration') }}</summary>
+            <div class="test-settings-grid">
+                <fieldset>
+                    <legend>{{ _('Grader') }}</legend>
+                    {% for name in ('grader', 'io_method', 'io_input_file', 'io_output_file', 'custom_grader', 'custom_header', 'grader_args', 'output_limit') %}
+                        {{ field(data_form[name], true) }}
+                    {% endfor %}
+                </fieldset>
+                <fieldset>
+                    <legend>{{ _('Checker') }}</legend>
+                    {% for name in ('checker', 'precision', 'custom_checker', 'checker_type', 'treat_checker_points_as_percentage', 'checker_args') %}
+                        {{ field(data_form[name], true) }}
+                    {% endfor %}
+                    <a href="/custom_checkers">{{ _('Instruction') }}</a>
+                </fieldset>
+            </div>
+        </details>
+
+        <section class="ink-panel test-data-panel" aria-labelledby="test-cases-title" data-test-cases data-max-forms="{{ cases_formset.max_num }}">
+            <div class="test-data-heading">
+                <h2 id="test-cases-title">{{ _('Test cases') }}</h2>
+                <div class="test-case-actions" data-test-controls hidden>
+                    <button type="button" data-test-add="C">{{ _('Add new case') }}</button>
+                    <button type="button" data-test-add="batch">{{ _('Add batch') }}</button>
+                </div>
+            </div>
+            {{ cases_formset.non_form_errors() }}
+            <div class="test-case-scroll" tabindex="0" role="region" aria-labelledby="test-cases-title">
+                <table class="ui-table test-case-table">
+                    <thead><tr>
+                        <th scope="col">{{ _('Order') }}</th>
+                        <th scope="col">{{ _('Type') }}</th>
+                        <th scope="col">{{ _('Input file') }}</th>
+                        <th scope="col">{{ _('Output file') }}</th>
+                        <th scope="col">{{ _('Points') }}</th>
+                        {% if request.user.is_staff %}<th scope="col">{{ _('Pretest?') }}</th>{% endif %}
+                        <th scope="col">{{ _('Options') }}</th>
+                        <th scope="col">
+                            <label>{{ _('Delete') }} <input type="checkbox" data-test-delete-all hidden aria-label="{{ _('Select all rows for deletion') }}"></label>
+                        </th>
+                    </tr></thead>
+                    <tbody data-test-rows>{% for row in cases_formset %}{{ case_row(row) }}{% endfor %}</tbody>
+                </table>
+            </div>
+            <p data-test-empty{% if cases_formset.total_form_count() %} hidden{% endif %}>{{ _('No test cases yet.') }}</p>
+            <template data-test-template><table><tbody>{{ case_row(cases_formset.empty_form) }}</tbody></table></template>
+        </section>
+        <div class="test-save-bar"><button type="submit" class="ui-btn ui-btn--primary">{{ _('Save') }}</button></div>
+    </form>
+</div>
 {% endblock %}

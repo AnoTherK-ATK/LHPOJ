@@ -54,8 +54,9 @@
                 return textareaId.closest('form').find('input[name="csrfmiddlewaretoken"]').val() || getCookie('csrftoken');
             };
 
+            var inkEditor = mainMartor.closest('[data-ink-math-preview]').length;
             var setupTheme = function () {
-                if (isDarkMode()) {
+                if (inkEditor ? document.documentElement.classList.contains('dark') : isDarkMode()) {
                     mainMartor.find('.ui').addClass('inverted');
                     editor.setTheme('ace/theme/twilight');
                 }
@@ -66,7 +67,11 @@
             }
 
             setupTheme();
-            if ($('body').data('theme') === 'auto' && window.matchMedia) {
+            if (inkEditor) {
+                new MutationObserver(setupTheme).observe(document.documentElement, {
+                    attributes: true, attributeFilter: ['class']
+                });
+            } else if ($('body').data('theme') === 'auto' && window.matchMedia) {
                 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
                     setupTheme();
                 });
@@ -905,7 +910,18 @@
     };
 
     $(function () {
-        $('.main-martor').not('[data-field-name*=-__prefix__-]').martor();
+        $('.main-martor').not('[data-field-name*=-__prefix__-]').filter(function () {
+            return !this.closest('[data-ink-reply-editor]:not([open])');
+        }).martor();
+        document.addEventListener('toggle', function (event) {
+            var panel = event.target;
+            if (!(panel instanceof HTMLDetailsElement) || !panel.open || !panel.hasAttribute('data-ink-reply-editor')) return;
+            var widget = panel.querySelector('.main-martor');
+            if (!widget) return;
+            var element = widget.querySelector('.martor-field');
+            if (element.env && element.env.editor) element.env.editor.resize();
+            else $(widget).martor();
+        }, true);
     });
 
     if ('django' in window && 'jQuery' in window.django)

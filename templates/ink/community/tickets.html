@@ -1,11 +1,13 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import person, page_links with context %}
-{% block body %}
-    <div class="link-bar">
-        <a class="button primary" href="{{ url('new_issue_ticket') }}">{{ _('Open new issue') }}</a>
-        <a href="{{ url('ticket_list') }}">{{ _('All tickets') }}</a>
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Tickets') }}">
+        <a href="{{ url('ticket_list') }}"{% if request.resolver_match.url_name == 'ticket_list' %} aria-current="page"{% endif %}>{{ _('All tickets') }}</a>
+        <a href="{{ url('new_issue_ticket') }}">{{ _('Open new issue') }}</a>
         {% if problem is defined %}<a href="{{ url('new_problem_ticket', problem.code) }}">{{ _('Report an issue') }}</a>{% endif %}
-    </div>
+    </nav>
+{% endblock %}
+{% block body %}
     <p class="form-note">{{ _('Tickets are visible to their author and the people handling them.') }}</p>
     <form class="filter-panel community-filters" method="get" action="{{ request.path }}">
         <label class="check"><input name="open" type="checkbox" value="1"{% if filter_status.open %} checked{% endif %}>{{ _('Open tickets only') }}</label>

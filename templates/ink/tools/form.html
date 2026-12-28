@@ -1,6 +1,8 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/tools/form-fields.html' import fields with context %}
-{% set contest_editor = request.resolver_match.url_name in ('contest_new', 'contest_edit', 'contest_create_organization') %}
+{% set route_name = request.resolver_match.url_name %}
+{% set contest_editor = route_name in ('contest_new', 'contest_edit', 'contest_create_organization') %}
+{% set problem_editor = route_name == 'problem_edit' %}
 {% block media %}
     {% if contest_editor %}<link rel="stylesheet" href="{{ static('libs/select2/select2.css') }}">{% endif %}
     {% if ink_martor_editors %}
@@ -10,41 +12,39 @@
 {% endblock %}
 {% block js_media %}
     {% if ink_martor_editors %}
-        {% include 'ink/components/jquery.html' %}
-        {{ form.media.js }}
-        <script src="{{ static('libs/featherlight/featherlight.min.js') }}"></script>
+        {% with editor_form=form %}{% include 'ink/components/martor-scripts.html' %}{% endwith %}
     {% endif %}
     {% if contest_editor %}
         {% if not ink_martor_editors %}{% include 'ink/components/jquery.html' %}{% endif %}
         <script src="{{ static('libs/select2/select2.js') }}"></script>
     {% endif %}
 {% endblock %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}">
+        {% if object %}<a href="{{ object.get_absolute_url() }}">{{ _('Back') }}</a>{% endif %}
+        <a href="?ui=classic">{{ _('Classic form') }}</a>
+        {% if route_name == 'blog_post_new' %}
+            <a href="/about/blog/">{{ _('Blog guidelines') }}</a>
+        {% endif %}
+        {% if route_name == 'problem_edit_type_group' and request.user.is_staff %}
+            {% if perms.judge.change_problemgroup %}<a href="{{ url('admin:judge_problemgroup_changelist') }}">{{ _('Groups') }}</a>{% endif %}
+            {% if perms.judge.change_problemtype %}<a href="{{ url('admin:judge_problemtype_changelist') }}">{{ _('Types') }}</a>{% endif %}
+        {% endif %}
+        {% if problem_editor and perms.judge.import_polygon_package %}
+            <a href="{{ url('problem_update_polygon', object.code) }}">{{ _('Update problem from Codeforces Polygon package') }}</a>
+        {% endif %}
+    </nav>
+{% endblock %}
 {% block body %}
-    {% set route_name = request.resolver_match.url_name %}
-    {% set problem_editor = route_name == 'problem_edit' %}
-    {% set problem_data_editor = route_name == 'problem_data' %}
-    {% set identify_fields = problem_editor or problem_data_editor or contest_editor %}
-    <div class="{% if problem_editor %}problem-editor{% elif problem_data_editor %}problem-data-editor{% elif contest_editor %}contest-editor{% else %}community-reading{% endif %}" data-ink-tool-form>
-        <nav class="link-bar tab-bar ui-tabs ui-subnav-bar" aria-label="{{ _('Actions') }}">
-            {% if object %}<a href="{{ object.get_absolute_url() }}">{{ _('Back') }}</a>{% endif %}
-            <a href="?ui=classic">{{ _('Classic form') }}</a>
-            {% if route_name == 'blog_post_new' %}
-                <a href="/about/blog/">{{ _('Blog guidelines') }}</a>
-            {% endif %}
-            {% if route_name == 'problem_edit_type_group' and request.user.is_staff %}
-                {% if perms.judge.change_problemgroup %}<a href="{{ url('admin:judge_problemgroup_changelist') }}">{{ _('Groups') }}</a>{% endif %}
-                {% if perms.judge.change_problemtype %}<a href="{{ url('admin:judge_problemtype_changelist') }}">{{ _('Types') }}</a>{% endif %}
-            {% endif %}
-            {% if problem_editor and perms.judge.import_polygon_package %}
-                <a href="{{ url('problem_update_polygon', object.code) }}">{{ _('Update problem from Codeforces Polygon package') }}</a>
-            {% endif %}
-        </nav>
+    {% set identify_fields = problem_editor or contest_editor %}
+    <div class="{% if problem_editor %}problem-editor{% elif contest_editor %}contest-editor{% else %}community-reading{% endif %}" data-ink-tool-form>
+        {% if problem_editor and request.user.is_staff %}
+            <p class="notice"><a href="{{ url('admin:judge_problem_change', object.id) }}">{{ _('Edit problem in admin panel for more options') }}</a></p>
+        {% endif %}
         <form method="post" enctype="multipart/form-data" class="community-form"{% if ink_martor_editors %} data-ink-math-preview{% endif %}>
             {% csrf_token %}
             {% if problem_editor %}
                 <div class="ink-panel problem-editor-fields">{{ fields(form, identify=true) }}</div>
-            {% elif problem_data_editor %}
-                <div class="ink-panel problem-data-fields">{{ fields(form, identify=true) }}</div>
             {% elif contest_editor %}
                 <div class="ink-panel contest-editor-fields">{{ fields(form, identify=true) }}</div>
             {% else %}
@@ -149,7 +149,7 @@
                         {% endif %}
                     </fieldset>
                 {% else %}
-                    <fieldset class="ink-panel tool-formset" data-tool-formset="{{ formset.prefix }}"
+                    <fieldset class="ink-panel tool-formset"{% if problem_editor and not template_form %} id="editorial-editor"{% endif %} data-tool-formset="{{ formset.prefix }}"
                               data-max-forms="{{ formset.max_num }}">
                         <legend>{{ label }}</legend>
                         {{ formset.management_form }}

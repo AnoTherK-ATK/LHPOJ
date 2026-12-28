@@ -6,8 +6,10 @@
     {% include 'leave-warning.html' %}
     {{ form.media.js }}
 {% endblock %}
-{% block body %}
+{% block header %}
     {% include 'ink/shortener/nav.html' %}
+{% endblock %}
+{% block body %}
     <form method="post" class="community-form community-reading ink-panel">
         {% csrf_token %}{{ form.non_field_errors() }}
         {{ field(form.original_url) }}

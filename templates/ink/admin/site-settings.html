@@ -1,7 +1,9 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/tools/form-fields.html' import field with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar"><a href="{{ url('admin:judge_miscconfig_changelist') }}">{{ _('Configure in admin panel for more options') }}</a></nav>
+{% endblock %}
 {% block body %}
-    <nav class="link-bar"><a href="{{ url('admin:judge_miscconfig_changelist') }}">{{ _('Configure in admin panel for more options') }}</a></nav>
     <form method="post" enctype="multipart/form-data" class="community-form community-reading">
         {% csrf_token %}{{ form.non_field_errors() }}
         <section class="ink-panel">

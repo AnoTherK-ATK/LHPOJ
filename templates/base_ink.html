@@ -54,19 +54,18 @@
                     <a href="{{ url('user_list') }}"{% if route in ('user_list', 'contributors_list', 'organization_list') %} aria-current="page"{% endif %}>{{ _('Users') }}</a>
                     <a href="{{ url('contest_list') }}"{% if route in ('contest_list', 'contest_calendar', 'contest_view', 'contest_ranking') %} aria-current="page"{% endif %}>{{ _('Contests') }}</a>
                 {% endif %}
-                <a href="{{ url('status_all') }}"{% if route in ('status_all', 'runtime_list', 'version_matrix', 'magazine', 'status_oj') %} aria-current="page"{% endif %}>{{ _('Status') }}</a>
+                <a href="{{ url('status_all') }}"{% if route in ('status_all', 'runtime_list', 'version_matrix', 'status_oj') %} aria-current="page"{% endif %}>{{ _('Status') }}</a>
                 <details class="nav-more-menu ui-dropdown" data-ui-dropdown>
-                    <summary>{{ _('More') }}</summary>
+                    <summary>{{ _('About') }}</summary>
                     <div class="menu-panel more-panel ui-dropdown-panel">
                         <a href="{{ url('blog_modern_list') }}">{{ _('Blogs') }}</a>
-                        <a href="{{ url('magazine') }}">{{ _('Magazine') }}</a>
                         <a href="{{ info_href }}">{{ _('Info') }}</a>
                         {% if not org %}
-                            {% set existing_paths = [url('home'), url('problem_list'), url('all_submissions'), url('user_list'), url('contest_list'), url('status_all'), info_href, url('blog_modern_list'), url('magazine')]|map('trim', '/')|list %}
+                            {% set existing_paths = [url('home'), url('problem_list'), url('all_submissions'), url('user_list'), url('contest_list'), url('status_all'), info_href, url('blog_modern_list')]|map('trim', '/')|list %}
                             <ul class="extra-nav">
                                 {% for node in mptt_tree(nav_bar) recursive %}
                                     {% with children=node.get_children() %}
-                                        {% if node.path|trim('/') == url('tagproblem_list')|trim('/') %}
+                                        {% if node.path|trim('/') in (url('tagproblem_list')|trim('/'), 'magazine') or node.key == 'magazine' %}
                                         {% elif node.path|trim('/') in existing_paths %}
                                             {% if children %}{{ loop(children) }}{% endif %}
                                         {% else %}

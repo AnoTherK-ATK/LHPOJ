@@ -1,11 +1,13 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import person, markdown_preview with context %}
-{% block body %}
-    <nav class="link-bar">
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar">
         <a href="{{ url('ticket_list') }}">{{ _('Tickets') }}</a>
         <span class="community-label">#{{ ticket.id }} · {{ _('Open') if ticket.is_open else _('Closed') }}</span>
         {% if ticket.linked_item %}<a href="{{ ticket.linked_item.get_absolute_url() }}">{{ _('Associated object') }}</a>{% endif %}
     </nav>
+{% endblock %}
+{% block body %}
     <div class="home-columns community-home">
         <section class="community-section" aria-label="{{ _('Ticket conversation') }}">
             <p class="form-note">{{ _('This message goes to the people handling the ticket.') }}</p>

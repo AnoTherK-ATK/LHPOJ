@@ -28,15 +28,15 @@
         {% elif not submission.is_graded %}
             <p>{{ _('Waiting for the judge to report the result.') }}</p>
         {% endif %}
-        <div class="link-bar submission-actions">
+        <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Submission actions') }}">
             {% if (request.user == submission.user.user or perms.judge.resubmit_other) and not submission.language.file_only %}
-                <a class="button submission-action" href="{{ url('problem_submit', submission.problem.code, submission.id) }}">
+                <a href="{{ url('problem_submit', submission.problem.code, submission.id) }}">
                     {{ _('Edit and resubmit') }}
                 </a>
             {% endif %}
             {% if can_edit and perms.judge.rejudge_submission and not submission.is_locked %}
                 <details class="submission-rejudge" id="submission-rejudge">
-                    <summary class="button submission-action">{{ _('Rejudge') }}</summary>
+                    <summary>{{ _('Rejudge') }} <span class="subnav-chevron" aria-hidden="true">▾</span></summary>
                     <form class="submission-rejudge-confirm" action="{{ url('submission_rejudge') }}" method="post">
                         {% csrf_token %}
                         <input type="hidden" name="id" value="{{ submission.id }}">
@@ -46,15 +46,15 @@
                 </details>
             {% endif %}
             {% if not submission.language.file_only or request.user.is_superuser %}
-                <a class="button submission-action" href="{{ url('submission_source', submission.id) }}">{{ _('View source') }}</a>
+                <a href="{{ url('submission_source', submission.id) }}">{{ _('View source') }}</a>
             {% endif %}
             {% if submission.language.file_only %}
-                <a class="button submission-action" href="{{ url('submission_source_download', submission.id) }}">{{ _('Download') }}</a>
+                <a href="{{ url('submission_source_download', submission.id) }}">{{ _('Download') }}</a>
             {% endif %}
             {% if request.user.is_authenticated %}
-                <a class="button submission-action" href="{{ url('user_submissions', submission.problem.code, request.user.username) }}">{{ _('My submissions') }}</a>
+                <a href="{{ url('user_submissions', submission.problem.code, request.user.username) }}">{{ _('My submissions') }}</a>
             {% endif %}
-        </div>
+        </nav>
     </div>
 
     {% if submission.status == 'IE' %}

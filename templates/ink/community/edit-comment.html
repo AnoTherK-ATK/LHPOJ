@@ -1,11 +1,23 @@
 {% extends 'base_ink.html' %}
-{% from 'ink/community/components.html' import markdown_preview with context %}
+{% block media %}
+    {{ form.media.css }}
+    <link rel="stylesheet" href="{{ static('featherlight.css') }}">
+{% endblock %}
+{% block js_media %}
+    {% with editor_form=form %}{% include 'ink/components/martor-scripts.html' %}{% endwith %}
+{% endblock %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}">
+        <a href="{{ comment.get_ink_url() }}">{{ _('Back to comment') }}</a>
+    </nav>
+{% endblock %}
 {% block body %}
-    <a href="{{ comment.get_ink_url() }}">{{ _('Back to comment') }}</a>
-    <form method="post" class="community-form community-reading">
+    <form method="post" class="community-form community-reading" data-ink-math-preview>
         {% csrf_token %}
         {{ form.non_field_errors() }}
-        {{ markdown_preview(form.body, url('comment_preview')) }}
+        {{ form.body.label_tag() }}
+        {{ form.body }}
+        {{ form.body.errors }}
         <button type="submit" class="primary">{{ _('Save') }}</button>
     </form>
 {% endblock %}

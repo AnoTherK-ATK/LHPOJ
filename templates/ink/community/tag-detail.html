@@ -1,13 +1,15 @@
-{% extends 'base_ink.html' %}
+{% extends 'ink/community/comment-host.html' %}
 {% from 'ink/community/components.html' import person with context %}
-{% block body %}
-    <nav class="link-bar">
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar">
         <a href="{{ url('tagproblem_list') }}">{{ _('Community tags') }}</a>
         <a href="{{ problem.link }}">{{ _('Open original problem') }}</a>
         {% if request.user.is_authenticated and request.profile.can_tag_problems %}
             <a href="{{ url('tagproblem_assign', problem.code) }}">{{ _('Assign new tag') }}</a>
         {% endif %}
     </nav>
+{% endblock %}
+{% block body %}
     <details class="ink-panel">
         <summary>{{ _('Show community tags') }}</summary>
         <ul class="ink-link-list">

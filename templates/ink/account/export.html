@@ -2,8 +2,10 @@
 {% from 'ink/tools/form-fields.html' import field with context %}
 {% block media %}{{ form.media.css }}{% endblock %}
 {% block js_media %}{% if form.media.js %}{% include 'ink/components/jquery.html' %}{{ form.media.js }}{% endif %}{% endblock %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar"><a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a></nav>
+{% endblock %}
 {% block body %}
-    <nav class="link-bar"><a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a></nav>
     <section class="ink-panel community-reading">
         {% if in_progress_url %}
             <p>{{ _('We are currently preparing your data.') }}</p>

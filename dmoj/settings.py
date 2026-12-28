@@ -830,7 +830,7 @@ LHPOJ_INK_VIEWS = (
     'problem_editorial', 'problem_editorial_comments', 'user_list', 'contributors_list',
     'user_page', 'user_blog', 'user_comment', 'user_problems', 'comment_edit', 'comment_revision_ajax',
     'ticket_list', 'problem_ticket_list', 'ticket', 'new_issue_ticket', 'new_problem_ticket', 'ticket_notes',
-    'notification_list', 'status_all', 'version_matrix', 'runtime_list', 'license', 'magazine',
+    'notification_list', 'status_all', 'version_matrix', 'runtime_list', 'license',
     'flatpage', 'tagproblem_list', 'tagproblem_detail', 'tagproblem_comments', 'tagproblem_create', 'tagproblem_assign',
     'problem_create', 'problem_edit', 'problem_edit_type_group', 'problem_clone', 'problem_delete',
     'blog_post_new', 'blog_post_edit', 'contest_new', 'contest_edit', 'contest_clone', 'contest_announce',

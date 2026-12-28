@@ -1,46 +1,56 @@
 {% extends 'base_ink.html' %}
+{% from 'ink/components/filters.html' import filter_dropdown with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}">
+        <a href="{{ problem.get_absolute_url() }}">{{ _('Back to problem') }}</a>
+    </nav>
+{% endblock %}
 {% block body %}
-    <div class="community-reading">
-        <nav class="link-bar"><a href="{{ problem.get_absolute_url() }}">{{ _('Back to problem') }}</a></nav>
+    <div class="community-reading submission-management">
         {% if messages %}<ul class="ink-link-list" role="status">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-        {% if perms.judge.rejudge_submission_lot %}
-            <section class="ink-panel community-section">
-                <h2>{{ _('Rejudge Submissions') }}</h2>
-                <form method="post" action="{{ url('problem_submissions_rejudge_preview', problem.code) }}" class="community-form">
+        <div class="management-actions">
+            {% if perms.judge.rejudge_submission_lot %}
+                <details class="ink-panel management-action">
+                    <summary>{{ _('Rejudge Submissions') }}</summary>
+                    <form method="post" action="{{ url('problem_submissions_rejudge_preview', problem.code) }}" class="community-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="ink_manage" value="1">
+                        <div class="management-filters">
+                            {{ filter_dropdown(_('Filter by language:'), 'language', languages, ()) }}
+                            {{ filter_dropdown(_('Filter by result:'), 'result', result_options, ()) }}
+                        </div>
+                        <fieldset class="management-range" data-management-range>
+                            <legend class="sr-only">{{ _('Filter by ID:') }}</legend>
+                            <label class="check"><input type="checkbox" name="use_range" value="on"> {{ _('Filter by ID:') }}</label>
+                            <div class="management-fields">
+                                <label>{{ _('Starting ID:') }} <input type="number" min="1" name="start"></label>
+                                <label>{{ _('Ending ID:') }} <input type="number" min="1" name="end"></label>
+                            </div>
+                        </fieldset>
+                        <button type="submit" class="ui-btn ui-btn--primary">{{ _('Preview') }}</button>
+                    </form>
+                </details>
+            {% endif %}
+            {% if problem.is_editable_by(request.user) %}
+                <details class="ink-panel management-action">
+                    <summary>{{ _('Compare submissions') }}</summary>
+                    <form method="get" action="{{ url('problem_submission_diff', problem.code) }}" class="community-form">
+                        <div class="management-fields">
+                            <label>{{ _('First submission ID') }} <input name="id" type="number" min="1" required></label>
+                            <label>{{ _('Second submission ID') }} <input name="id" type="number" min="1"></label>
+                        </div>
+                        <button type="submit" class="ui-btn ui-btn--primary">{{ _('Compare') }}</button>
+                    </form>
+                </details>
+            {% endif %}
+            <details class="ink-panel management-action">
+                <summary>{{ _('Rescore all submissions') }} <span class="management-count">{{ submission_count }}</span></summary>
+                <form method="post" action="{{ url('problem_submissions_rescore_all', problem.code) }}" class="community-form">
                     {% csrf_token %}
-                    <input type="hidden" name="ink_manage" value="1">
-                    <label><input type="checkbox" name="use_range" value="on"> {{ _('Filter by ID:') }}</label>
-                    <div class="community-filters">
-                        <label>{{ _('Starting ID:') }} <input type="number" min="1" name="start"></label>
-                        <label>{{ _('Ending ID:') }} <input type="number" min="1" name="end"></label>
-                    </div>
-                    <label>{{ _('Filter by language:') }}
-                        <select name="language" multiple>{% for key, name in languages %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select>
-                    </label>
-                    <label>{{ _('Filter by result:') }}
-                        <select name="result" multiple>{% for result in results %}<option>{{ result }}</option>{% endfor %}</select>
-                    </label>
-                    <button type="submit" class="primary">{{ _('Preview') }}</button>
+                    <input type="hidden" name="expected_count" value="{{ submission_count }}">
+                    <button type="submit" class="ui-btn ui-btn--secondary">{{ _('Rescore all submissions') }}</button>
                 </form>
-            </section>
-        {% endif %}
-        <details class="ink-panel community-section">
-            <summary>{{ _('Rescore all submissions') }}</summary>
-            <p>{{ _('Submissions') }} · {{ submission_count }}</p>
-            <form method="post" action="{{ url('problem_submissions_rescore_all', problem.code) }}">
-                {% csrf_token %}<input type="hidden" name="expected_count" value="{{ submission_count }}">
-                <button type="submit">{{ _('Rescore all submissions') }}</button>
-            </form>
-        </details>
-        {% if problem.is_editable_by(request.user) %}
-            <section class="ink-panel community-section">
-                <h2>{{ _('Compare submissions') }}</h2>
-                <form method="get" action="{{ url('problem_submission_diff', problem.code) }}" class="community-form">
-                    <label>{{ _('Submission ID') }} <input name="id" type="number" min="1" required></label>
-                    <label>{{ _('Submission ID') }} <input name="id" type="number" min="1"></label>
-                    <button type="submit">{{ _('Compare') }}</button>
-                </form>
-            </section>
-        {% endif %}
+            </details>
+        </div>
     </div>
 {% endblock %}

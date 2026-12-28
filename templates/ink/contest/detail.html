@@ -1,7 +1,9 @@
-{% extends 'base_ink.html' %}
+{% extends 'ink/community/comment-host.html' %}
 {% from 'ink/contest/badges.html' import contest_badges with context %}
-{% block body %}
+{% block header %}
     {% include 'ink/contest/nav.html' %}
+{% endblock %}
+{% block body %}
     <section class="ink-panel contest-summary contest-room-hero">
         {% if is_in_contest %}
             {% set end = request.participation.end_time %}

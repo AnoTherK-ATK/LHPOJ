@@ -1,13 +1,15 @@
-{% extends 'base_ink.html' %}
+{% extends 'ink/community/comment-host.html' %}
 {% from 'ink/community/components.html' import person, vote_controls with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Post actions') }}">
+        <a href="{{ url('blog_modern_list') }}">{{ _('Blogs') }}</a>
+        <a href="{{ url('home') }}?show_all_blogs=true">{{ _('Posts') }}</a>
+        {% if post.is_editable_by(request.user) %}<a href="{{ url('blog_post_edit', post.id, post.slug) }}">{{ _('Edit') }}</a>{% endif %}
+        {% if post.organization %}<a href="{{ post.organization.get_absolute_url() }}">{{ post.organization.name }}</a>{% endif %}
+    </nav>
+{% endblock %}
 {% block body %}
     <div class="community-reading">
-        <nav class="link-bar" aria-label="{{ _('Post actions') }}">
-            <a href="{{ url('blog_modern_list') }}">{{ _('Blogs') }}</a>
-            <a href="{{ url('home') }}?show_all_blogs=true">{{ _('Posts') }}</a>
-            {% if post.is_editable_by(request.user) %}<a href="{{ url('blog_post_edit', post.id, post.slug) }}">{{ _('Edit') }}</a>{% endif %}
-            {% if post.organization %}<a href="{{ post.organization.get_absolute_url() }}">{{ post.organization.name }}</a>{% endif %}
-        </nav>
         <div class="community-meta">
             <time datetime="{{ post.publish_on.isoformat() }}">{{ post.publish_on|date('d/m/Y H:i T') }}</time>
             {% for author in post.authors.all() %}{{ person(author) }}{% endfor %}

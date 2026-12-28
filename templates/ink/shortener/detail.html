@@ -1,7 +1,9 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/components/macros.html' import copy_button with context %}
-{% block body %}
+{% block header %}
     {% include 'ink/shortener/nav.html' %}
+{% endblock %}
+{% block body %}
     <section class="ink-panel community-reading">
         <div class="link-bar"><code class="settings-url" id="short-url">{{ shortener.get_full_short_url() }}</code>{{ copy_button('short-url') }}</div>
         <dl class="settings-details">

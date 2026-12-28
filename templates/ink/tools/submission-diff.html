@@ -1,10 +1,12 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/community/components.html' import person with context %}
 {% from 'ink/components/macros.html' import verdict with context %}
-{% block body %}
-    <nav class="link-bar">
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar">
         <a href="{{ url('problem_manage_submissions', problem.code) }}">{{ _('Back') }}</a>
     </nav>
+{% endblock %}
+{% block body %}
     <form method="get" action="{{ url('diff_submissions') }}" class="community-form">
         <fieldset class="ink-panel">
             <legend>{{ _('Compare submissions') }}</legend>
