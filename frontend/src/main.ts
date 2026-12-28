@@ -1,4 +1,3 @@
-import '@fontsource-variable/space-grotesk/wght.css'
 import '@fontsource-variable/ibm-plex-sans/wght.css'
 import '@fontsource-variable/ibm-plex-sans/wght-italic.css'
 import '@fontsource/jetbrains-mono/500.css'

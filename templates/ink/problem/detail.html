@@ -1,7 +1,7 @@
 {% extends 'base_ink.html' %}
 {% from 'ink/components/macros.html' import handle with context %}
 {% block body %}
-    <div class="ui-layout-aside problem-layout">
+    <div class="ui-layout-aside problem-layout" data-problem-workspace>
         <div class="ui-layout-aside__main">
             <nav class="link-bar problem-actions" aria-label="{{ _('Problem actions') }}">
                 {% if editorial and editorial.is_accessible_by(request.user) %}
@@ -46,22 +46,13 @@
                     <button id="solve-tab" role="tab" type="button" aria-controls="solve">{{ _('Write a solution') }}</button>
                 </div>
             {% endif %}
-            <div class="problem-workspace" data-problem-workspace>
+            <div class="problem-workspace" data-statement-workspace>
                 <article id="statement" class="problem-statement prose-ink" data-ink-math
                          data-copy-label="{{ _('Copy') }}"
                          data-copy-done="{{ _('Copied!') }}"
                          data-copy-failed="{{ _('Could not copy') }}">
                     {% with ink_statement=true %}{% include 'problem/problem-detail.html' %}{% endwith %}
                 </article>
-                {% if request.user.is_authenticated %}
-                    <section id="solve" class="solve-panel" aria-labelledby="solve-title">
-                        <div class="solve-heading">
-                            <h2 id="solve-title">{{ _('Write a solution') }}</h2>
-                            <a href="#statement" data-open-statement>{{ _('Back to the statement') }}</a>
-                        </div>
-                        {% include 'ink/problem/submit-form.html' %}
-                    </section>
-                {% endif %}
             </div>
             {% if request.user.is_authenticated and not request.profile.mute %}
                 <p class="problem-issue-row">
@@ -76,8 +67,8 @@
             {% endif %}
             {% include 'ink/problem/discussion.html' %}
         </div>
-        <aside class="ui-layout-aside__side problem-aside" aria-label="{{ _('Problem information') }}">
-            <section class="ink-panel problem-aside-card">
+        <aside class="ui-layout-aside__side problem-aside" data-problem-aside>
+            <section class="ink-panel problem-aside-card" aria-label="{{ _('Problem information') }}">
                 {% if request.user.is_authenticated %}
                     {% if request.in_contest and submission_limit and submissions_left <= 0 %}
                         <span class="ui-btn ui-btn--secondary problem-aside-cta is-disabled" aria-disabled="true">{{ _('Submit solution') }}</span>
@@ -247,6 +238,15 @@
                     </div>
                 {% endif %}
             </section>
+            {% if request.user.is_authenticated %}
+                <section id="solve" class="solve-panel" aria-labelledby="solve-title">
+                    <div class="solve-heading">
+                        <h2 id="solve-title">{{ _('Write a solution') }}</h2>
+                        <a href="#statement" data-open-statement>{{ _('Back') }}</a>
+                    </div>
+                    {% include 'ink/problem/submit-form.html' %}
+                </section>
+            {% endif %}
         </aside>
     </div>
 {% endblock %}

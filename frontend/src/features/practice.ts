@@ -4,10 +4,12 @@ import { watchSubmissionList } from './submission-list'
 
 function setupWorkspace(signal: AbortSignal) {
     const workspace = document.querySelector<HTMLElement>('[data-problem-workspace]')
+    const statementWorkspace = workspace?.querySelector('[data-statement-workspace]')
+    const aside = workspace?.querySelector('[data-problem-aside]')
     const tabs = document.querySelector<HTMLElement>('[data-practice-tabs]')
     const statement = document.getElementById('statement')
     const solve = document.getElementById('solve')
-    if (!workspace || !tabs || !statement || !solve) return
+    if (!workspace || !statementWorkspace || !aside || !tabs || !statement || !solve) return
     const tabButtons = Array.from(tabs.querySelectorAll<HTMLButtonElement>('[role=tab]'))
     const mobile = matchMedia('(max-width: 767px)')
     const scroll = { statement: 0, solve: 0 }
@@ -15,9 +17,10 @@ function setupWorkspace(signal: AbortSignal) {
         !!solve.querySelector('[data-submit-errors]:not([hidden])') ? 'solve' : 'statement'
 
     function render() {
-        if (!workspace || !statement || !solve) return
+        if (!workspace || !statementWorkspace || !aside || !statement || !solve) return
+        const solveParent = mobile.matches ? statementWorkspace : aside
+        if (solve.parentElement !== solveParent) solveParent.append(solve)
         workspace.dataset.pane = pane
-        workspace.classList.toggle('solve-open', workspace.classList.contains('solve-open') || pane === 'solve')
         for (const button of tabButtons) {
             const active = button.getAttribute('aria-controls') === pane
             button.tabIndex = active ? 0 : -1
@@ -65,14 +68,28 @@ function setupWorkspace(signal: AbortSignal) {
         }, { signal })
     }
     const jumps = document.querySelectorAll<HTMLAnchorElement>('[data-open-solution], [data-open-statement]')
+    const submitLink = aside.querySelector<HTMLElement>('[data-open-solution]')
     for (const link of jumps) {
-        link.addEventListener('click', () => {
-            show(link.hasAttribute('data-open-statement') ? 'statement' : 'solve')
+        link.addEventListener('click', event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            const next = link.hasAttribute('data-open-statement') ? 'statement' : 'solve'
+            if (next === 'statement' && !solve.contains(link)) {
+                show('statement')
+                return
+            }
+            event.preventDefault()
+            if (location.hash !== '#' + next) history.pushState(null, '', '#' + next)
+            show(next, mobile.matches && next === 'statement')
+            if (next === 'solve') {
+                solve.querySelector<HTMLElement>('[data-open-statement]')?.focus()
+            } else if (!mobile.matches) {
+                submitLink?.focus()
+            }
         }, { signal })
     }
     window.addEventListener('hashchange', () => {
         if (location.hash === '#solve') show('solve')
-        if (location.hash === '#statement') show('statement')
+        if (!location.hash || location.hash === '#statement') show('statement')
     }, { signal })
     mobile.addEventListener('change', render, { signal })
     render()

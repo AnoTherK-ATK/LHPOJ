@@ -1,5 +1,15 @@
 @tailwind utilities;
 
+/* Full variable face from google/fonts at d50d12f162ef7bde4ce60f64b03949c56c9f317.
+   Keep Vietnamese letters and their neighbors in the same shaping run. */
+@font-face {
+    font-family: 'Space Grotesk Variable';
+    src: url('./fonts/space-grotesk.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+}
+
 :root {
     color-scheme: light;
     --font-ui: 'IBM Plex Sans Variable', system-ui, sans-serif;
@@ -670,25 +680,27 @@ body.overflow:has([data-ink-math-preview] .main-martor-fullscreen) { overflow: h
 .submission-action:hover, .submission-rejudge[open] > summary { background: var(--link-hover); }
 [aria-busy=true] button:disabled { cursor: wait; }
 
-@media (min-width: 1024px) {
-    .problem-workspace.solve-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-    .problem-workspace.solve-open > .solve-panel {
+.problem-layout[data-pane=statement] #solve,
+.problem-layout[data-pane=solve] .problem-aside-card { display: none; }
+
+@media (min-width: 960px) {
+    .problem-layout[data-pane=solve] {
+        grid-template-columns: minmax(0, 1fr) minmax(24rem, 46%);
+    }
+    .problem-layout[data-pane=solve] .solve-panel {
         --solve-source-height: clamp(9rem, calc(100dvh - 23rem), 22rem);
-        position: sticky;
-        inset-block-start: 12px;
-        align-self: start;
-        max-block-size: calc(100dvh - 24px);
+        max-block-size: calc(100dvh - 82px);
         overflow: auto;
     }
-    .problem-workspace.solve-open .source-input textarea { block-size: var(--solve-source-height); }
-    .problem-workspace.solve-open .code-editor .cm-editor { min-block-size: 0; }
-    .problem-workspace.solve-open .code-editor .cm-scroller { block-size: var(--solve-source-height); max-block-size: none; }
-    .problem-workspace:not(.solve-open) .solve-panel { max-width: 900px; }
+    .problem-layout[data-pane=solve] .source-input textarea { block-size: var(--solve-source-height); }
+    .problem-layout[data-pane=solve] .code-editor .cm-editor { min-block-size: 0; }
+    .problem-layout[data-pane=solve] .code-editor .cm-scroller { block-size: var(--solve-source-height); max-block-size: none; }
 }
 @media (max-width: 767px) {
     .practice-tabs:not([hidden]) { display: flex; gap: 8px; margin-block: 8px; }
     .practice-tabs [aria-selected=true] { background: var(--selected); border: 2px solid var(--accent); }
-    .problem-workspace[data-pane=statement] #solve, .problem-workspace[data-pane=solve] #statement { display: none; }
+    .problem-layout[data-pane=solve] #statement,
+    .problem-layout[data-pane=solve] .problem-aside { display: none; }
     .home-columns { grid-template-columns: minmax(0, 1fr); }
     .submission-table th { min-height: 30px; }
 }
