@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 from uuid import uuid4
 from zipfile import BadZipFile
+from zoneinfo import ZoneInfo
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -79,9 +80,13 @@ class InkToolsTest(TestCase):
         self.assertEqual(result.status_code, 302)
         article = BlogPost.objects.get(title='Ink workflow')
         self.assertEqual(article.content, '**Markdown**')
+        published = timezone.localtime(article.publish_on, ZoneInfo(self.editor.profile.timezone))
+        self.assertEqual(published.strftime('%Y-%m-%d %H:%M:%S'), '2026-01-01 12:00:00')
         edit_url = reverse('blog_post_edit', args=[article.pk, article.slug])
         self.assertContains(self.client.get(edit_url), 'Are you sure you want to delete this blog post?')
         delete_url = reverse('blog_post_delete', args=[article.pk, article.slug])
+        self.assertContains(self.client.get(delete_url), 'class="error-card"', status_code=403)
+        self.assertTrue(BlogPost.objects.filter(pk=article.pk).exists())
         self.assertEqual(self.client.post(delete_url).status_code, 302)
         self.assertFalse(BlogPost.objects.filter(pk=article.pk).exists())
 

@@ -20,7 +20,7 @@ class ShortCodeWidget(forms.TextInput):
             'onclick="generateShortCode(this.dataset.target)">{}</button></div>',
             input_html,
             field_id,
-            _('Generate'),
+            _('Generate code'),
         )
 
     class Media:

@@ -92,6 +92,15 @@ class InkCommunityTest(TestCase):
         missing = self.client.get(path, {'handle': 'missing_ui_feedback_user'}, follow=True)
         self.assertContains(missing, 'No matching users for')
 
+    def test_member_search_finds_unranked_active_accounts(self):
+        self.reader.profile.is_unlisted = True
+        self.reader.profile.save(update_fields=['is_unlisted'])
+        path = reverse('user_list')
+        self.assertNotContains(self.client.get(path), 'id="!ink_reader"')
+        results = self.client.get(path, {'search': 'INK_READER'})
+        self.assertContains(results, 'id="!ink_reader"')
+        self.assertTrue(results.context_data['ink_hide_ranks'])
+
     def test_home_blog_and_direct_fragments_share_visibility(self):
         for path in (reverse('home'), reverse('blog_modern_list'), reverse('blog_post_list')):
             with self.subTest(path=path):

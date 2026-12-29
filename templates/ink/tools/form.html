@@ -23,8 +23,9 @@
     <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}">
         {% if object %}<a href="{{ object.get_absolute_url() }}">{{ _('Back') }}</a>{% endif %}
         <a href="?ui=classic">{{ _('Classic form') }}</a>
+        {% if delete and post %}<a class="danger-button" href="#blog-delete">{{ _('Delete blog post') }}</a>{% endif %}
         {% if route_name == 'blog_post_new' %}
-            <a href="/about/blog/">{{ _('Blog guidelines') }}</a>
+            <a href="{{ url('blog_guidelines') }}">{{ _('Blog guidelines') }}</a>
         {% endif %}
         {% if route_name == 'problem_edit_type_group' and request.user.is_staff %}
             {% if perms.judge.change_problemgroup %}<a href="{{ url('admin:judge_problemgroup_changelist') }}">{{ _('Groups') }}</a>{% endif %}
@@ -169,21 +170,21 @@
             <button type="submit" class="primary ui-btn ui-btn--primary">{{ _('Save') }}</button>
         </form>
         {% if delete and post %}
-            <details class="ink-panel community-section">
-                <summary>{{ _('Delete') }}</summary>
+            <section id="blog-delete" class="ink-panel community-section">
+                <h2>{{ _('Delete blog post') }}</h2>
                 <p>{{ _('Are you sure you want to delete this blog post?') }} <strong>{{ post.title }}</strong></p>
                 <form method="post" action="{{ url('blog_post_delete', post.id, post.slug) }}">
                     {% csrf_token %}
-                    <button type="submit">{{ _('Delete') }}</button>
+                    <button type="submit" class="danger-button">{{ _('Delete') }}</button>
                 </form>
-            </details>
+            </section>
         {% endif %}
         <template data-remote-field>
             <div class="tool-remote" data-empty="{{ _('No results found') }}"
                  data-failed="{{ _('Could not load search results.') }}">
                 <label>{{ _('Search') }} <input type="search" autocomplete="off"></label>
                 <button type="button" data-remote-search>{{ _('Search') }}</button>
-                <p role="status"></p>
+                <p role="status" hidden></p>
                 <div class="link-bar" data-remote-results></div>
             </div>
         </template>

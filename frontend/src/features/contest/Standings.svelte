@@ -212,7 +212,10 @@
 {#if current.contest.is_frozen || boundary}
     <p class="notice" role="status">{labels.freeze}
         {#if current.contest.freeze_at}<time datetime={current.contest.freeze_at}>
-            {new Date(current.contest.freeze_at).toLocaleString(document.documentElement.lang || 'vi')}
+            {new Date(current.contest.freeze_at).toLocaleString('en-GB', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+            }).replace(',', '')}
         </time>{/if}
     </p>
 {/if}

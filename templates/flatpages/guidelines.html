@@ -1,0 +1,23 @@
+{% set use_ink = ink_flatpage() %}
+{% extends 'base_ink.html' if use_ink else 'base.html' %}
+{% block body %}
+    <article class="{{ 'community-reading prose-ink ink-panel' if use_ink else 'content-description' }}">
+        {% if guide == 'blog' %}
+            <ul>
+                <li>{{ _('Use a clear title and a short summary so readers can identify the topic from the post list.') }}</li>
+                <li>{{ _('Preview Markdown, formulas, and images before publishing. Add alternative text to meaningful images.') }}</li>
+                <li>{{ _('Check the publication time and visibility. Keep drafts private until they are ready.') }}</li>
+                <li>{{ _('Credit the original authors and avoid sharing private information or solutions for ongoing contests.') }}</li>
+            </ul>
+        {% else %}
+            <p>{{ _('The checker compares a submission’s output with the expected output. Use the standard checker when each test has a single expected output.') }}</p>
+            <dl>
+                <dt>{{ _('Floating-point checker') }}</dt>
+                <dd>{{ _('Use a floating-point checker when answers can differ within an allowed numerical tolerance. Set the tolerance to match the problem statement.') }}</dd>
+                <dt>{{ _('Custom checker') }}</dt>
+                <dd>{{ _('Use a custom checker when several outputs can be correct. Upload the checker file through the test data form and select the matching checker type.') }}</dd>
+            </dl>
+            <p>{{ _('Before publishing, test the checker on known correct answers, alternative valid answers, and incorrect answers.') }}</p>
+        {% endif %}
+    </article>
+{% endblock %}

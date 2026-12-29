@@ -216,7 +216,7 @@
                 {% endif %}
                 {% if show_languages %}
                     <details class="problem-aside-section">
-                        <summary>{{ _('Allowed languages') }}</summary>
+                        <summary class="allowed-languages-summary">{{ _('Allowed languages') }} <span aria-hidden="true"></span></summary>
                         <p class="problem-aside-langs">
                             {% set usable = problem.usable_common_names %}
                             {% for lang in problem.languages_list() %}

@@ -6,11 +6,6 @@
             {% csrf_token %}
             {% if form.non_field_errors() %}<div class="form-errors" role="alert">{{ form.non_field_errors() }}</div>{% endif %}
             {% for field in form.visible_fields() %}
-                {% if field.name == 'password1' %}
-                    <details class="auth-password-reqs"><summary>{{ _('Password requirements') }}</summary>
-                        <ul>{% for validator in password_validators %}<li>{{ validator.get_help_text() }}</li>{% endfor %}</ul>
-                    </details>
-                {% endif %}
                 <div class="auth-field{% if field.widget_type == 'checkbox' %} auth-field-check{% endif %}">
                     {% if field.widget_type == 'checkbox' %}
                         <div class="tool-checkbox">
@@ -21,7 +16,12 @@
                         {{ field.label_tag() }}
                         {{ field }}
                     {% endif %}
-                    {% if field.help_text %}<p class="form-note">{{ field.help_text }}</p>{% endif %}
+                    {% if field.name == 'password1' and password_validators %}
+                        <div class="auth-password-reqs form-note" id="{{ field.auto_id }}_helptext">
+                            <strong>{{ _('Password requirements') }}</strong>
+                            <ul>{% for validator in password_validators %}<li>{{ validator.get_help_text() }}</li>{% endfor %}</ul>
+                        </div>
+                    {% elif field.help_text %}<p class="form-note">{{ field.help_text }}</p>{% endif %}
                     {% if field.errors %}<div class="form-errors" role="alert">{{ field.errors }}</div>{% endif %}
                 </div>
             {% endfor %}

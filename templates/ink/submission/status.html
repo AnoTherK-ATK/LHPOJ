@@ -3,7 +3,7 @@
     <div class="submission-meta">
         <span class="code-label">#{{ submission.id }}</span>
         <span>{{ submission.language }}</span>
-        <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
+        <time datetime="{{ submission.date.isoformat() }}">{{ submission.date|date('d/m/Y H:i') }}</time>
         {% if submission.contest_object %}
             <a href="{{ url('contest_view', submission.contest_object.key) }}">{{ submission.contest_object.name }}</a>
         {% else %}<span>{{ _('Practice submission') }}</span>{% endif %}

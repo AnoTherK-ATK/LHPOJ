@@ -80,10 +80,10 @@ class OrganizationMixin(object):
             slug = kwargs.get('slug', None)
             if slug:
                 return generic_message(request, _('No such organization'),
-                                       _('Could not find an organization with the key "%s".') % slug)
+                                       _('Could not find an organization with the key "%s".') % slug, status=404)
             else:
                 return generic_message(request, _('No such organization'),
-                                       _('Could not find such organization.'))
+                                       _('Could not find such organization.'), status=404)
 
     def can_edit_organization(self, org=None):
         if org is None:

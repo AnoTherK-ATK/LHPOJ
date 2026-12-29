@@ -122,6 +122,8 @@ function enhanceFields(section: ParentNode, signal: AbortSignal) {
         if (endpoint.origin !== location.origin) continue
 
         select.dataset.toolRemote = 'true'
+        const fieldLabel = select.labels?.[0]?.textContent?.trim()
+        if (fieldLabel) search.setAttribute('aria-label', fieldLabel + ' — ' + button.textContent?.trim())
         select.after(remote)
         let latestSearch = 0
         const performSearch = async () => {
@@ -132,6 +134,7 @@ function enhanceFields(section: ParentNode, signal: AbortSignal) {
             url.searchParams.set('term', term)
             results.replaceChildren()
             status.textContent = ''
+            status.hidden = true
             try {
                 const response = await fetch(url, { signal, credentials: 'same-origin' })
                 if (!response.ok || response.redirected) throw new Error('Search unavailable')
@@ -157,6 +160,8 @@ function enhanceFields(section: ParentNode, signal: AbortSignal) {
                 if (!data.results.length) status.textContent = remote.dataset.empty || ''
             } catch {
                 if (serial === latestSearch && !signal.aborted) status.textContent = remote.dataset.failed || ''
+            } finally {
+                status.hidden = !status.textContent
             }
         }
         button.addEventListener('click', () => { void performSearch() }, { signal })

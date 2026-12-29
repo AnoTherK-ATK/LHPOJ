@@ -49,6 +49,11 @@
             var textareaId   = $('#id_' + field_name);
             var editorId     = 'martor-' + field_name;
             var editor       = ace.edit(editorId);
+            var field = textareaId[0];
+            var label = field.getAttribute('aria-label') ||
+                Array.from(field.labels || []).map(function (item) { return item.textContent.trim(); }).join(' ') ||
+                obj.closest('form')?.querySelector('h3')?.textContent.trim();
+            if (label) editor.textInput.getElement().setAttribute('aria-label', label);
             var editorConfig = JSON.parse(textareaId.data('enable-configs').replace(/'/g, '"'));
             var csrfToken = function () {
                 return textareaId.closest('form').find('input[name="csrfmiddlewaretoken"]').val() || getCookie('csrftoken');

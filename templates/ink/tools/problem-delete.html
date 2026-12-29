@@ -10,7 +10,7 @@
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
             <a href="{{ object.get_absolute_url() }}">{{ _('Cancel') }}</a>
-            <button type="submit">{{ _('Delete') }}</button>
+            <button type="submit" class="danger-button">{{ _('Delete') }}</button>
         </form>
     </section>
 {% endblock %}

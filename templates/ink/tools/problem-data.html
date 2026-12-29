@@ -121,7 +121,7 @@
                     {% for name in ('checker', 'precision', 'custom_checker', 'checker_type', 'treat_checker_points_as_percentage', 'checker_args') %}
                         {{ field(data_form[name], true) }}
                     {% endfor %}
-                    <a href="/custom_checkers">{{ _('Instruction') }}</a>
+                    <a href="{{ url('custom_checker_guide') }}">{{ _('Instruction') }}</a>
                 </fieldset>
             </div>
         </details>

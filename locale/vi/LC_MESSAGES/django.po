@@ -4051,11 +4051,11 @@ msgstr "Bạn đang không tham gia kỳ thi \"%s\"."
 #: judge/views/contests.py:683
 #, python-format
 msgid "Contests in %(month)s"
-msgstr "Kỳ thi trong tháng %(month)s"
+msgstr "Kỳ thi tháng %(month)s"
 
 #: judge/views/contests.py:683
 msgid "F Y"
-msgstr "F Y"
+msgstr "m/Y"
 
 #: judge/views/contests.py:741
 #, python-format
@@ -4965,39 +4965,39 @@ msgstr "Thêm tag %s từ trang web"
 
 #: judge/views/ticket.py:34 judge/views/ticket.py:41
 msgid "Ticket title"
-msgstr "Tiêu đề của ticket"
+msgstr "Tiêu đề phiếu hỗ trợ"
 
 #: judge/views/ticket.py:42
 msgid "Link to the issue"
-msgstr "URL tới vấn đề"
+msgstr "Liên kết đến trang liên quan"
 
 #: judge/views/ticket.py:43
 msgid "Issue description"
-msgstr "Mô tả vấn đề"
+msgstr "Nội dung phiếu hỗ trợ"
 
 #: judge/views/ticket.py:85
 #, python-format
 msgid "New ticket: %s"
-msgstr "Ticket mới: %s"
+msgstr "Phiếu hỗ trợ mới: %s"
 
 #: judge/views/ticket.py:104 judge/views/ticket.py:107
 msgid "Open new issue"
-msgstr "Báo cáo vấn đề"
+msgstr "Gửi phiếu hỗ trợ"
 
 #: judge/views/ticket.py:138 judge/views/ticket.py:141
 #, python-format
 msgid "New ticket for %s"
-msgstr "Báo cáo vấn đề cho %s"
+msgstr "Gửi phiếu hỗ trợ về %s"
 
 #: judge/views/ticket.py:199
 #, python-format
 msgid "New reply on ticket: %s"
-msgstr "Phản hồi mới trên ticket: %s"
+msgstr "Phản hồi mới trong phiếu hỗ trợ: %s"
 
 #: judge/views/ticket.py:208
 #, python-format
 msgid "%(title)s - Ticket %(id)d"
-msgstr "%(title)s - Vấn đề %(id)d"
+msgstr "%(title)s - Phiếu hỗ trợ %(id)d"
 
 #: judge/views/ticket.py:246
 msgid "You cannot vote your own ticket."
@@ -5006,12 +5006,12 @@ msgstr "Bạn không thể tự đánh giá"
 #: judge/views/ticket.py:328
 #, python-format
 msgid "Tickets - Page %(number)d of %(total)d"
-msgstr "Các tickets - Trang %(number)d / %(total)d"
+msgstr "Phiếu hỗ trợ - Trang %(number)d / %(total)d"
 
 #: judge/views/ticket.py:379
 #, python-format
 msgid "New Ticket: %s"
-msgstr "Ticket mới: %s"
+msgstr "Phiếu hỗ trợ mới: %s"
 
 #: judge/views/ticket.py:380
 #, python-format
@@ -5029,7 +5029,7 @@ msgstr "không ai cả"
 #: judge/views/ticket.py:402
 #, python-format
 msgid "New Ticket Message For: %s"
-msgstr "Tin nhắn mới cho ticket: %s"
+msgstr "Tin nhắn mới trong phiếu hỗ trợ: %s"
 
 #: judge/views/ticket.py:404
 msgid "Status changed"
@@ -5205,9 +5205,10 @@ msgstr ""
 "Trang này sử dụng Markdown. Để xem tài liệu đầy đủ, <a href=\"%(doc_url)s\" "
 "target=\"_blank\">nhấn vào đây</a>."
 
-#: martor/templates/martor/guide.html:9 martor/templates/martor/toolbar.html:26
+#: martor/templates/martor/guide.html:9
+#: martor/templates/martor/toolbar.html:26
 msgid "Code"
-msgstr "Code"
+msgstr "Mã"
 
 #: martor/templates/martor/guide.html:10
 msgid "Or"
@@ -5432,7 +5433,7 @@ msgstr "Giao diện"
 
 #: templates/base.html:313
 msgid "Report issue"
-msgstr "Báo cáo vấn đề"
+msgstr "Gửi phiếu hỗ trợ"
 
 #: templates/base.html:326 templates/notification/list.html:55
 msgid "Unread"
@@ -5583,11 +5584,11 @@ msgstr "Tìm kiếm"
 
 #: templates/blog/list.html:83
 msgid "My open tickets"
-msgstr "Báo cáo của tôi"
+msgstr "Phiếu hỗ trợ đang mở của tôi"
 
 #: templates/blog/list.html:104
 msgid "New tickets"
-msgstr "Báo cáo mới"
+msgstr "Phiếu hỗ trợ mới"
 
 #: templates/blog/list.html:125 templates/contest/list.html:233
 msgid "Ongoing contests"
@@ -7557,7 +7558,7 @@ msgstr "Sửa nhóm loại"
 
 #: templates/problem/problem.html:227
 msgid "Manage submissions"
-msgstr "Quản lí submissions"
+msgstr "Quản lý bài nộp"
 
 #: templates/problem/problem.html:243 templates/problem/problem.html:245
 msgid "(partial)"
@@ -7605,7 +7606,7 @@ msgstr "Gửi thắc mắc"
 
 #: templates/problem/problem.html:393
 msgid "Report an issue"
-msgstr "Báo cáo vấn đề"
+msgstr "Gửi phiếu hỗ trợ"
 
 #: templates/problem/problem.html:403
 msgid "Submit Solution"
@@ -10270,3 +10271,148 @@ msgstr "Chưa có ghi chú."
 
 msgid "Mark this ticket as helpful."
 msgstr "Đánh dấu phiếu hỗ trợ này có đóng góp hữu ích."
+
+msgid "Related page URL"
+msgstr "URL trang liên quan"
+
+msgid "Message"
+msgstr "Nội dung"
+
+msgid "Key"
+msgstr "Mã định danh"
+
+msgid "Ban reason"
+msgstr "Lý do cấm"
+
+msgid "Paid credit"
+msgstr "Tín dụng đã mua"
+
+msgid "Checker type"
+msgstr "Loại trình kiểm tra"
+
+msgid "Main tutorial language"
+msgstr "Ngôn ngữ lời giải chính"
+
+msgid "Statement languages"
+msgstr "Ngôn ngữ đề bài"
+
+msgid "Generate code"
+msgstr "Sinh mã"
+
+msgid "Create short URL"
+msgstr "Tạo URL rút gọn"
+
+msgid "Problem code, name, contest, or tag"
+msgstr "Mã bài, tên bài, kỳ thi hoặc thẻ"
+
+msgid "Enter your source code."
+msgstr "Bạn chưa nhập mã nguồn."
+
+msgid "Submit either source code or a file."
+msgstr "Chỉ gửi mã nguồn hoặc tệp, chọn một trong hai."
+
+msgid "Upload a source file for this language."
+msgstr "Hãy tải tệp mã nguồn lên cho ngôn ngữ này."
+
+msgid "End time must be later than start time."
+msgstr "Giờ kết thúc phải sau giờ bắt đầu."
+
+msgid "New problem"
+msgstr "Tạo bài mới"
+
+msgid "Import Polygon"
+msgstr "Nhập từ Polygon"
+
+msgid "Post summary"
+msgstr "Tóm tắt bài viết"
+
+msgid "Delete blog post"
+msgstr "Xóa bài viết"
+
+msgid "Search choices"
+msgstr "Tìm trong các lựa chọn"
+
+msgid "Image unavailable"
+msgstr "Ảnh không khả dụng"
+
+msgid "No contest events this month."
+msgstr "Tháng này không có sự kiện kỳ thi."
+
+msgid "Tab indents. Press Escape, then Tab to leave the editor."
+msgstr "Tab dùng để thụt dòng. Nhấn Escape rồi Tab để rời ô soạn thảo."
+
+#, python-format
+msgid "Files ending in .%(extension)s must be no larger than %(limit)s MB."
+msgstr "Tệp có đuôi .%(extension)s được phép có dung lượng tối đa %(limit)s MB."
+
+msgid "Custom checkers"
+msgstr "Trình kiểm tra tùy chỉnh"
+
+msgid "Floating-point checker"
+msgstr "Trình kiểm tra số thực"
+
+msgid ""
+"Use a clear title and a short summary so readers can identify the topic from"
+" the post list."
+msgstr ""
+"Đặt tiêu đề rõ ràng và viết tóm tắt ngắn để người đọc nhận ra chủ đề từ danh"
+" sách bài viết."
+
+msgid ""
+"Preview Markdown, formulas, and images before publishing. Add alternative "
+"text to meaningful images."
+msgstr ""
+"Xem trước Markdown, công thức và ảnh trước khi đăng. Thêm văn bản thay thế "
+"cho ảnh có nội dung."
+
+msgid ""
+"Check the publication time and visibility. Keep drafts private until they "
+"are ready."
+msgstr ""
+"Kiểm tra giờ đăng và chế độ hiển thị. Giữ bản nháp ở chế độ riêng tư cho đến"
+" khi hoàn tất."
+
+msgid ""
+"Credit the original authors and avoid sharing private information or "
+"solutions for ongoing contests."
+msgstr ""
+"Ghi nguồn và tên tác giả. Tránh chia sẻ thông tin riêng tư hoặc lời giải của"
+" kỳ thi đang diễn ra."
+
+msgid ""
+"The checker compares a submission’s output with the expected output. Use the"
+" standard checker when each test has a single expected output."
+msgstr ""
+"Trình kiểm tra so sánh đầu ra của bài nộp với đáp án. Dùng trình kiểm tra "
+"chuẩn khi mỗi test có một đầu ra mong đợi."
+
+msgid ""
+"Use a floating-point checker when answers can differ within an allowed "
+"numerical tolerance. Set the tolerance to match the problem statement."
+msgstr ""
+"Dùng trình kiểm tra số thực nếu đáp án có thể sai khác trong giới hạn cho "
+"phép. Đặt sai số theo đề bài."
+
+msgid ""
+"Use a custom checker when several outputs can be correct. Upload the checker"
+" file through the test data form and select the matching checker type."
+msgstr ""
+"Dùng trình kiểm tra tùy chỉnh nếu có nhiều đầu ra đúng. Tải tệp kiểm tra lên"
+" trong biểu mẫu dữ liệu chấm và chọn loại tương ứng."
+
+msgid ""
+"Before publishing, test the checker on known correct answers, alternative "
+"valid answers, and incorrect answers."
+msgstr ""
+"Trước khi công bố bài, thử trình kiểm tra với đáp án chuẩn, các đáp án đúng "
+"khác và đáp án sai."
+
+#, python-format
+msgid "Times use the %(zone)s time zone."
+msgstr "Giờ đăng tính theo múi giờ %(zone)s."
+
+msgid "Administrators"
+msgstr "Quản trị viên"
+
+msgid "Contest ID"
+msgstr "Mã kỳ thi"

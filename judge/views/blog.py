@@ -415,7 +415,6 @@ class BlogPostCreate(InkToolFormMixin, TitleMixin, CreateView):
         with revisions.create_revision(atomic=True):
             post = form.save()
             post.slug = remove_accents(self.request.user.username.lower())
-            post.publish_on = timezone.now()
             if not form.cleaned_data.get('authors'):
                 post.authors.add(self.request.user.profile)
             else:
@@ -425,7 +424,8 @@ class BlogPostCreate(InkToolFormMixin, TitleMixin, CreateView):
             revisions.set_comment(_('Created on site'))
             revisions.set_user(self.request.user)
 
-        on_new_blogpost(post.id)
+        if post.visible and post.publish_on <= timezone.now():
+            on_new_blogpost(post.id)
 
         return HttpResponseRedirect(post.get_absolute_url())
 
@@ -484,7 +484,7 @@ class BlogPostEdit(InkToolFormMixin, BlogPostMixin, TitleMixin, UpdateView):
 class BlogPostDelete(BlogPostMixin, SingleObjectMixin, View):
     def dispatch(self, request, *args, **kwargs):
         if request.method != 'POST':
-            return HttpResponseForbidden()
+            raise PermissionDenied()
 
         return super().dispatch(request, *args, **kwargs)
 

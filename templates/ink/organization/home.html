@@ -55,8 +55,15 @@
                         {% endif %}
                         {% if perms.judge.change_organization %}
                             <li><a href="{{ url('admin:judge_organization_change', organization.id) }}">{{ _('Admin organization') }}</a></li>
-                            {% for admin in organization.admins.all() %}<li>{{ person(admin) }}</li>{% endfor %}
                         {% endif %}
+                    </ul>
+                </section>
+            {% endif %}
+            {% if perms.judge.change_organization and organization.admins.all() %}
+                <section class="ink-panel">
+                    <h2>{{ _('Administrators') }}</h2>
+                    <ul class="ink-link-list">
+                        {% for admin in organization.admins.all() %}<li>{{ person(admin) }}</li>{% endfor %}
                     </ul>
                 </section>
             {% endif %}

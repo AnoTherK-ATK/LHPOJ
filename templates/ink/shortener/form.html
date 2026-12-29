@@ -16,7 +16,7 @@
         {{ field(form.short_code) }}
         {{ field(form.is_active) }}
         <div class="link-bar">
-            <button type="submit" class="primary">{{ _('Save') if is_edit else _('Create') }}</button>
+            <button type="submit" class="primary">{{ _('Save') if is_edit else _('Create short URL') }}</button>
             {% if is_edit and perms.urlshortener.view_urlshortener %}<a class="button" href="{{ object.get_absolute_url() }}">{{ _('Cancel') }}</a>{% endif %}
         </div>
     </form>

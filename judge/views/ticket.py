@@ -32,8 +32,8 @@ ticket_widget = MartorWidget(attrs={'data-markdownfy-url': reverse_lazy('ticket_
 
 class TicketForm(forms.Form):
     title = forms.CharField(max_length=100, label=gettext_lazy('Ticket title'))
-    issue_url = forms.URLField(max_length=200, required=False)
-    body = forms.CharField(widget=ticket_widget)
+    issue_url = forms.URLField(label=_('Related page URL'), max_length=200, required=False)
+    body = forms.CharField(label=_('Message'), widget=ticket_widget)
 
     def __init__(self, request, issue_url=None, *args, **kwargs):
         self.request = request
@@ -159,7 +159,7 @@ class NewProblemTicketView(ProblemMixin, TitleMixin, NewTicketView):
 
 
 class TicketCommentForm(forms.Form):
-    body = forms.CharField(widget=ticket_widget)
+    body = forms.CharField(label=_('Message'), widget=ticket_widget)
 
 
 class TicketMixin(LoginRequiredMixin):

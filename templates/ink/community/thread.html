@@ -41,7 +41,7 @@
                         {{ vote_controls(node.score, url('comment_upvote'), url('comment_downvote'), node.id, node.vote_score|default(0), can_vote, none if request.user.is_authenticated else comment_login_next) }}
                         {% if request.user.is_authenticated and not comment_lock and not is_new_user and not request.profile.mute and (node.time > reply_cutoff or perms.judge.change_comment) %}
                             {% set bound_reply = reply_parent_id is defined and reply_parent_id == node.id %}
-                            <details data-ink-reply-editor{% if bound_reply %} open{% endif %}>
+                            <details id="reply-{{ node.id }}" data-ink-reply-editor{% if bound_reply %} open{% endif %}>
                                 <summary>{{ _('Reply') }}</summary>
                                 <form class="community-form" data-ink-math-preview method="post" action="{{ ink_comment_url }}?page={{ comments_page_obj.number if comments_page_obj else 1 }}#comment-{{ node.id }}">
                                     {% csrf_token %}

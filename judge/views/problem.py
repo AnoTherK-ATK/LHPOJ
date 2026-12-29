@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.db import transaction
-from django.db.models import BooleanField, Case, Prefetch, Q, When
+from django.db.models import BooleanField, Case, IntegerField, Prefetch, Q, When
 from django.db.utils import ProgrammingError
 from django.forms import Textarea
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
@@ -309,11 +309,11 @@ class ProblemSubmitMixin(InkTemplateMixin):
             return self.old_submission.language
         return self.request.profile.language
 
-    def get_submit_form(self, **kwargs):
+    def get_submit_form(self, *, bound=False, **kwargs):
         if not self.request.user.is_authenticated:
             return None
 
-        if self.request.method == 'POST':
+        if bound:
             form = ProblemSubmitForm(
                 self.request.POST,
                 self.request.FILES,
@@ -347,7 +347,9 @@ class ProblemSubmitMixin(InkTemplateMixin):
         )
 
         if self.uses_ink():
-            form.fields['source'].widget = Textarea(attrs={'rows': 16, 'spellcheck': 'false'})
+            form.fields['source'].widget = Textarea(attrs={
+                'rows': 16, 'spellcheck': 'false', 'aria-describedby': 'source-keyboard-help',
+            })
             return form
 
         # Set ACE editor settings
@@ -385,7 +387,7 @@ class ProblemSubmitMixin(InkTemplateMixin):
                                    _('Your contest session changed. Reopen the problem before submitting.'),
                                    status=409), None
 
-        form = self.get_submit_form()
+        form = self.get_submit_form(bound=True)
 
         if not form.is_valid():
             return None, form  # Return None to indicate validation failure
@@ -568,7 +570,7 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
                 return self.render_to_response(self.get_context_data(
                     object=self.object,
                     comment_form=self.get_comment_form(request),
-                    **({'ink_bound_submit_form': failed_form} if self.uses_ink() else {}),
+                    ink_bound_submit_form=failed_form,
                 ))
             return response
 
@@ -687,6 +689,13 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
                 queryset = list(queryset)
                 queryset.sort(key=lambda problem: problem.types_list[0] if problem.types_list else '',
                               reverse=self.order.startswith('-'))
+        if self.search_query and not self.request.GET.get('order'):
+            if isinstance(queryset, list):
+                queryset.sort(key=lambda problem: problem.code.lower() != self.search_query.lower())
+            else:
+                queryset = queryset.annotate(_code_match=Case(
+                    When(code__iexact=self.search_query, then=0), default=1, output_field=IntegerField(),
+                )).order_by('_code_match', *queryset.query.order_by)
         return queryset
 
     @cached_property
@@ -741,10 +750,11 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
             self.search_query = query = ' '.join(self.request.GET.getlist('search')).strip()
             if query:
                 if settings.ENABLE_FTS and self.full_text:
-                    queryset = self.apply_full_text(queryset, query)
+                    matches = self.apply_full_text(queryset, query).order_by().values('pk')
+                    queryset = queryset.filter(Q(code__icontains=query) | Q(pk__in=matches))
                 else:
                     queryset = queryset.filter(
-                        Q(name__icontains=query) | Q(source__icontains=query) |
+                        Q(code__icontains=query) | Q(name__icontains=query) | Q(source__icontains=query) |
                         Q(contests__contest__name__icontains=query) |
                         Q(types__name__icontains=query) |
                         Q(types__full_name__icontains=query) |
@@ -963,7 +973,7 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, ProblemSubmitM
         return _('Submit to %s') % self.object.translated_name(self.request.LANGUAGE_CODE)
 
     def get_form(self, form_class=None):
-        return self.get_submit_form()
+        return self.get_submit_form(bound=self.request.method == 'POST')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

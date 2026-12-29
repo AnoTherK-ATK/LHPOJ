@@ -58,6 +58,15 @@ class InkPracticeTest(TestCase):
     def sign_in(self):
         self.client.force_login(self.student)
 
+    @override_settings(VNOJ_INTERACT_MIN_PROBLEM_COUNT=0)
+    def test_blank_comment_keeps_practice_submission_form_unbound(self):
+        self.sign_in()
+        response = self.client.post(self.detail, {'body': ''})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('body', response.context_data['comment_form'].errors)
+        self.assertFalse(response.context_data['form'].is_bound)
+        self.assertEqual(Submission.objects.filter(problem=self.problem).count(), 0)
+
     @override_settings(LANGUAGE_CODE='en')
     def test_site_preferences_switch_language_for_guest_and_member(self):
         switch = reverse('set_language')
@@ -78,7 +87,10 @@ class InkPracticeTest(TestCase):
         registration = reverse('registration_register')
         login = reverse('auth_login')
         self.assertContains(self.client.get(login), 'id="primary-nav"')
-        self.assertContains(self.client.get(registration), 'name="language"')
+        registration_page = self.client.get(registration)
+        self.assertContains(registration_page, 'name="language"')
+        self.assertNotContains(registration_page, '&lt;ul&gt;')
+        self.assertContains(registration_page, 'id="id_password1_helptext"', count=1)
         password = 'K2T!registration-synthetic'
         data = {
             'username': 'new_ink_member', 'full_name': 'New Ink member', 'email': 'new-ink-member@example.test',

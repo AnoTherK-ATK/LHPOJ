@@ -1,4 +1,4 @@
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view'
@@ -57,10 +57,13 @@ export function mountEditor(textarea: HTMLTextAreaElement, options: EditorOption
             EditorView.contentAttributes.of({
                 'aria-label': textarea.labels?.[0]?.textContent?.trim() || textarea.name,
                 'spellcheck': 'false',
+                ...(textarea.getAttribute('aria-describedby')
+                    ? { 'aria-describedby': textarea.getAttribute('aria-describedby')! } : {}),
             }),
             keymap.of([
                 { key: 'Mod-s', run: () => { options.saveTemplate(); return true } },
                 { key: 'Mod-o', run: () => { options.chooseFile(); return true } },
+                indentWithTab,
                 ...defaultKeymap,
                 ...historyKeymap,
             ]),
@@ -81,6 +84,8 @@ export function mountEditor(textarea: HTMLTextAreaElement, options: EditorOption
         }
     }
     label?.addEventListener('click', focusEditor)
+    const keyboardHelp = document.getElementById(textarea.getAttribute('aria-describedby') ?? '')
+    if (keyboardHelp) keyboardHelp.hidden = false
     textarea.hidden = true
     let languageRequest = 0
     return {
@@ -106,6 +111,7 @@ export function mountEditor(textarea: HTMLTextAreaElement, options: EditorOption
             view.destroy()
             parent.remove()
             textarea.hidden = false
+            if (keyboardHelp) keyboardHelp.hidden = true
         },
     }
 }

@@ -25,7 +25,7 @@
             <thead role="rowgroup">
                 <tr role="row" data-ink-get hx-boost="true">
                     {% for key, label in columns %}
-                        <th role="columnheader" scope="col" class="col-{{ key }}{% if key in ('points', 'ac_rate', 'user_count') %} number{% endif %}"
+                        <th role="columnheader" scope="col" class="col-{{ key }}{% if key in ('points', 'ac_rate', 'user_count') %} number{% elif key in ('code', 'group') %} problem-text-column{% endif %}"
                             {% if ink_order.lstrip('-') == key %}aria-sort="{{ 'descending' if ink_order.startswith('-') else 'ascending' }}"{% endif %}>
                             <a href="{{ sort_links[key] }}">{{ label }}{{ sort_order[key] }}</a>
                         </th>

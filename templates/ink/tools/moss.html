@@ -29,7 +29,7 @@
             <details class="ink-panel">
                 <summary>{{ _('Delete MOSS results') }}</summary>
                 <form method="post" action="{{ url('contest_moss_delete', contest.key) }}">
-                    {% csrf_token %}<button type="submit">{{ _('Delete MOSS results') }}</button>
+                    {% csrf_token %}<button type="submit" class="danger-button">{{ _('Delete MOSS results') }}</button>
                 </form>
             </details>
         {% endif %}

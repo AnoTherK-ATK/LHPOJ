@@ -78,8 +78,10 @@ export function setupSubmit(form: HTMLFormElement) {
         upload.disabled = !fileOnly
         upload.accept = fileOnly && extension ? '.' + extension : ''
         if (requirements) {
-            requirements.textContent = [upload.accept, option?.dataset.fileLimit && option.dataset.fileLimit + ' MB']
-                .filter(Boolean).join(' · ')
+            requirements.textContent = fileOnly && extension && option?.dataset.fileLimit
+                ? (requirements.dataset.message || '').replace('__EXT__', extension)
+                    .replace('__LIMIT__', option.dataset.fileLimit)
+                : ''
         }
         source.disabled = fileOnly
         upload.value = ''

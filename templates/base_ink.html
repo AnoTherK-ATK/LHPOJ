@@ -1,11 +1,12 @@
 <!doctype html>
 {% from 'ink/components/macros.html' import avatar, handle with context %}
-<html lang="{{ LANGUAGE_CODE }}" data-theme="{{ SITE_THEME_NAME }}" hx-history="false"{% if LHPOJ_INK_RATING_EFFECTS %} data-rating-effects{% endif %}>
+<html lang="{{ LANGUAGE_CODE }}" data-theme="{{ SITE_THEME_NAME }}" data-image-unavailable="{{ _('Image unavailable') }}" data-field-search="{{ _('Search choices') }}" hx-history="false"{% if LHPOJ_INK_RATING_EFFECTS %} data-rating-effects{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="htmx-config" content='{"allowScriptTags":false,"allowEval":false,"historyRestoreAsHxRequest":false,"refreshOnHistoryMiss":true}'>
     <title>{% block title %}{{ title }} – {{ SITE_LONG_NAME }}{% endblock %}</title>
+    <link rel="icon" href="{{ misc_config.site_favicon|default(url('favicon'), true) }}">
     {% block meta %}{% endblock %}
     <script>
         const themeRoot = document.documentElement;
@@ -134,7 +135,13 @@
             <nav class="contest-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
                 <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
                 <span aria-hidden="true">/</span>
-                <span class="sr-only" aria-current="page">{{ contest.name }}</span>
+                {% if route == 'contest_view' %}
+                    <span aria-current="page">{{ contest.name }}</span>
+                {% else %}
+                    <a href="{{ url('contest_view', contest.key) }}">{{ contest.name }}</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">{{ title }}</span>
+                {% endif %}
             </nav>
         {% endif %}
         {% block title_row %}<h1>{% block content_title %}{{ content_title|default(title) }}{% endblock %}</h1>{% endblock %}
@@ -145,7 +152,7 @@
         {% endfor %}
         {% block body %}{% endblock %}
     </main>
-    <footer class="site-footer">{{ SITE_LONG_NAME }}</footer>
+    <footer class="site-footer">{{ SITE_LONG_NAME }} · <a href="https://dmoj.ca/">DMOJ</a></footer>
     {% block bodyend %}{% endblock %}
 </body>
 </html>

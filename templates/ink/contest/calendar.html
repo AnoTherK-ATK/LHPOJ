@@ -13,7 +13,26 @@
     </div>
 {% endblock %}
 {% block body %}
-    <div class="ranking-scroll" tabindex="0" role="region" aria-label="{{ _('Calendar') }}">
+    <div class="contest-calendar-agenda">
+        {% set agenda = namespace(has_events=false) %}
+        {% for week in calendar %}
+            {% for day in week if not day.is_pad and (day.oneday or day.starts or day.ends) %}
+                {% set agenda.has_events = true %}
+                <section class="ink-panel">
+                    <h2><time datetime="{{ day.date.isoformat() }}"{% if day.is_today %} aria-current="date"{% endif %}>{{ day.date|date(_('d/m/Y')) }}</time></h2>
+                    <ul class="ink-link-list">
+                        {% for contests, status in [(day.oneday, ''), (day.starts, _('Starts')), (day.ends, _('Ends'))] %}
+                            {% for contest in contests %}
+                                <li><a href="{{ url('contest_view', contest.key) }}">{{ contest.name }}</a>{% if status %} · {{ status }}{% endif %}</li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endfor %}
+        {% endfor %}
+        {% if not agenda.has_events %}<p class="notice">{{ _('No contest events this month.') }}</p>{% endif %}
+    </div>
+    <div class="ranking-scroll contest-calendar-grid" tabindex="0" role="region" aria-label="{{ _('Calendar') }}">
         <table class="ranking-table contest-calendar">
             <thead><tr>{% for weekday in [_('Sunday'), _('Monday'), _('Tuesday'), _('Wednesday'), _('Thursday'), _('Friday'), _('Saturday')] %}
                 <th scope="col">{{ weekday }}</th>

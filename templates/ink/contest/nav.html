@@ -1,5 +1,5 @@
 {% set route = request.resolver_match.url_name %}
-<nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Contest navigation') }}">
+<nav class="tab-bar ui-subnav-bar contest-local-nav" aria-label="{{ _('Contest navigation') }}">
     <a href="{{ url('contest_view', contest.key) }}"{% if route == 'contest_view' %} aria-current="page"{% endif %}>{{ _('Contest room') }}</a>
     {% if contest.can_see_own_scoreboard(request.user) and (contest.start_time <= now or can_edit) %}
         <a href="{{ url('contest_ranking', contest.key) }}"{% if route == 'contest_ranking' %} aria-current="page"{% endif %}>{{ _('Rankings') }}</a>

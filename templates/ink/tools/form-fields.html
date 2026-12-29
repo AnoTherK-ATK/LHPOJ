@@ -1,22 +1,26 @@
 {% from 'ink/community/components.html' import markdown_preview with context %}
 
+{% macro field_label(field) %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required-marker" aria-hidden="true">*</span>{% endif %}</label>
+{% endmacro %}
+
 {% macro field(field, identify=false) %}
         <div class="tool-field"{% if identify %} data-field-name="{{ field.name }}"{% endif %}>
             {% set preview = field.field.widget.attrs.get('data-markdownfy-url') %}
             {% if field.widget_type == 'checkbox' %}
                 <div class="tool-checkbox">
                     {{ field }}
-                    {{ field.label_tag() }}
+                    {{ field_label(field) }}
                 </div>
                 {{ field.errors }}
             {% elif field.widget_type == 'clearablefile' %}
-                {{ field.label_tag() }}
+                {{ field_label(field) }}
                 <div class="tool-clearable-file">{{ field }}</div>
                 {{ field.errors }}
             {% elif preview and field.widget_type != 'martor' %}
-                {{ markdown_preview(field, preview) }}
+                {{ markdown_preview(field, preview, required=field.field.required) }}
             {% else %}
-                {{ field.label_tag() }}
+                {{ field_label(field) }}
                 {{ field }}
                 {{ field.errors }}
             {% endif %}
@@ -25,7 +29,7 @@
 {% endmacro %}
 
 {% macro fields(form, identify=false) %}
-    {{ form.non_field_errors() }}
+    {% if form.non_field_errors() %}<div class="form-errors tool-form-errors" role="alert">{{ form.non_field_errors() }}</div>{% endif %}
     {% for hidden in form.hidden_fields() %}
         {{ hidden }}{{ hidden.errors }}
     {% endfor %}

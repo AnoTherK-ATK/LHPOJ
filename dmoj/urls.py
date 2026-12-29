@@ -2,8 +2,11 @@ import os
 
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.flatpages.views import flatpage
 from django.contrib.sitemaps.views import sitemap
-from django.http import Http404, HttpResponsePermanentRedirect
+from django.templatetags.static import static
+from django.http import Http404, HttpResponsePermanentRedirect, HttpResponseRedirect
+from django.shortcuts import render
 from django.urls import include, path, re_path, reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -99,7 +102,24 @@ def paged_list_view(view, name):
     ])
 
 
+def favicon(request):
+    return HttpResponseRedirect(request.misc_config['site_favicon'] or static('icons/favicon.ico'))
+
+
+def guidelines(request, guide, title, page_url):
+    try:
+        return flatpage(request, page_url)
+    except Http404:
+        return render(request, 'flatpages/guidelines.html', {'title': title, 'guide': guide})
+
+
 urlpatterns = [
+    path('favicon.ico', favicon, name='favicon'),
+    path('about/blog/', guidelines, {'guide': 'blog', 'title': _('Blog guidelines'), 'page_url': '/about/blog/'},
+         name='blog_guidelines'),
+    re_path(r'^custom_checkers/?$', guidelines,
+            {'guide': 'checkers', 'title': _('Custom checkers'), 'page_url': '/custom_checkers/'},
+            name='custom_checker_guide'),
     path('', blog.PostList.as_view(template_name='home.html', title=_('Home')), kwargs={'page': 1}, name='home'),
     path('500/', exception),
     path('admin/', admin.site.urls),

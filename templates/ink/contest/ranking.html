@@ -33,6 +33,15 @@
                 {% endif %}
                 <a class="button" href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
                 <a class="button" href="{{ ranking_csv_url }}">{{ _('Download as CSV') }}</a>
+                {% if ranking_snapshot.contest.replay_url and (show_virtual or ranking_snapshot.own) %}
+                    <span>{{ _('Hide virtual participations to use replay.') }}</span>
+                {% elif ranking_snapshot.contest.replay_url %}
+                    <button type="button" class="primary" disabled>{{ _('Replay') }}</button>
+                {% endif %}
+                {% set organizations = ranking_snapshot.participations|default([])|map(attribute='user.organization')|select|list %}
+                {% if organizations %}
+                    <label>{{ _('Organization') }} <select disabled><option>{{ _('All') }}</option></select></label>
+                {% endif %}
             </div>
             {% set can_moderate = ranking_snapshot.contest.can_edit and ranking_snapshot.contest.disqualify_url %}
             {% if can_moderate %}{% csrf_token %}{% endif %}

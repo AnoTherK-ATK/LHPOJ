@@ -75,6 +75,8 @@ class RegistrationView(InkTemplateMixin, OldRegistrationView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if self.uses_ink():
+            password = form['password1']
+            password.field.widget.attrs['aria-describedby'] = f'{password.auto_id}_helptext'
             for name, widget_type in (('timezone', forms.Select), ('language', forms.Select),
                                       ('organizations', forms.SelectMultiple)):
                 field = form.fields[name]

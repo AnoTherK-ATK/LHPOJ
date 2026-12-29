@@ -62,7 +62,8 @@ class ProblemDataForm(ModelForm):
                             widget=Select2Widget(attrs={'style': 'width: 200px'}))
     io_input_file = CharField(max_length=100, label=gettext_lazy('Input from file'), required=False)
     io_output_file = CharField(max_length=100, label=gettext_lazy('Output to file'), required=False)
-    checker_type = ChoiceField(choices=CUSTOM_CHECKERS, widget=Select2Widget(attrs={'style': 'width: 200px'}))
+    checker_type = ChoiceField(choices=CUSTOM_CHECKERS, label=gettext_lazy('Checker type'),
+                               widget=Select2Widget(attrs={'style': 'width: 200px'}))
 
     def __init__(self, *args, ink=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -235,11 +236,13 @@ class ProblemSubmissionDiff(InkToolFormMixin, TitleMixin, ProblemMixin, DetailVi
                    if value.isascii() and value.isdigit() and len(value) <= 10]
             subs = Submission.objects.filter(problem=self.object, id__in=ids)
 
-        if not subs:
+        if subs is None:
             raise Submission.DoesNotExist()
 
-        subs = subs.order_by('id')
-        context['submissions'] = subs.filter(language__file_only=False)
+        subs = subs.filter(language__file_only=False).order_by('id')
+        if not subs:
+            raise Submission.DoesNotExist()
+        context['submissions'] = subs
 
         # If we have associated data we can do better than just guess
         data = ProblemTestCase.objects.filter(dataset=self.object, type='C')
@@ -254,7 +257,7 @@ class ProblemSubmissionDiff(InkToolFormMixin, TitleMixin, ProblemMixin, DetailVi
         try:
             return super(ProblemSubmissionDiff, self).get(request, *args, **kwargs)
         except Submission.DoesNotExist:
-            return generic_message(self.request, _('No such submissions'), _('Could not find any submissions.'))
+            return generic_message(request, _('No such submissions'), _('Could not find any submissions.'), status=404)
 
 
 class ProblemDataView(InkToolFormMixin, TitleMixin, ProblemManagerMixin):

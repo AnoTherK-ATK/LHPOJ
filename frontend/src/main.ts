@@ -5,6 +5,30 @@ import './styles.css'
 import './features/problem-list'
 import htmx from 'htmx.org'
 
+interface Select2Events {
+    (element: Document): {
+        on(event: string, selector: string, listener: (this: HTMLSelectElement) => void): void
+    }
+}
+const select2Events = (window as Window & { jQuery?: Select2Events }).jQuery
+select2Events?.(document).on('select2:open', 'select', function () {
+    const selection = this.nextElementSibling
+    const label = this.labels?.[0]?.textContent?.trim() || this.getAttribute('aria-label')
+    const search = label || document.documentElement.dataset.fieldSearch || ''
+    selection?.querySelector('.select2-search__field')?.setAttribute('aria-label', search)
+    const dropdown = document.querySelector('.select2-container--open .select2-dropdown .select2-search__field')
+    dropdown?.setAttribute('aria-label', search)
+})
+document.addEventListener('focusin', event => {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.matches('.select2-search__field')) return
+    if (event.target.hasAttribute('aria-label')) return
+    const select = event.target.closest('.select2-container')?.previousElementSibling
+    const name = select instanceof HTMLSelectElement
+        ? select.labels?.[0]?.textContent?.trim() || select.getAttribute('aria-label')
+        : null
+    event.target.setAttribute('aria-label', name || document.documentElement.dataset.fieldSearch || '')
+})
+
 const systemTheme = matchMedia('(prefers-color-scheme: dark)')
 function applyTheme(theme: string) {
     const root = document.documentElement
@@ -58,13 +82,45 @@ const navToggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]')
 const primaryNav = document.querySelector<HTMLElement>('[data-primary-nav]')
 const navBackdrop = document.querySelector<HTMLElement>('[data-nav-backdrop]')
 const navClose = document.querySelector<HTMLButtonElement>('[data-nav-close]')
-function setDrawerOpen(open: boolean) {
+const mobileNav = matchMedia('(max-width: 900px)')
+const drawerBackground = Array.from(document.querySelectorAll<HTMLElement>(
+    '.skip-link, .site-header .brand, .site-actions, #main, .site-footer',
+))
+function setDrawerOpen(open: boolean, restoreFocus = true) {
     if (!navToggle || !primaryNav) return
     primaryNav.classList.toggle('is-open', open)
-    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+    primaryNav.inert = mobileNav.matches && !open
+    navToggle.setAttribute('aria-expanded', String(open))
     if (navBackdrop) navBackdrop.hidden = !open
+    for (const element of drawerBackground) element.inert = open
+    navToggle.inert = open
     document.body.classList.toggle('nav-drawer-open', open)
+    if (open) navClose?.focus()
+    else if (restoreFocus) navToggle.focus()
 }
+setDrawerOpen(false, false)
+mobileNav.addEventListener('change', () => {
+    const focusWasInDrawer = primaryNav?.contains(document.activeElement)
+    setDrawerOpen(false, mobileNav.matches && focusWasInDrawer)
+    if (!mobileNav.matches && document.activeElement === navClose) primaryNav?.querySelector('a')?.focus()
+})
+primaryNav?.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || !primaryNav.classList.contains('is-open')) return
+    const focusable = Array.from(primaryNav.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), summary'))
+        .filter(element => {
+            const closed = element.closest('details:not([open])')
+            return element.getClientRects().length > 0 && (!closed || closed.firstElementChild === element)
+        })
+    const first = focusable[0]
+    const last = focusable.at(-1)
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+    }
+})
 navToggle?.addEventListener('click', () => setDrawerOpen(!primaryNav?.classList.contains('is-open')))
 navClose?.addEventListener('click', () => setDrawerOpen(false))
 navBackdrop?.addEventListener('click', () => setDrawerOpen(false))
@@ -177,7 +233,7 @@ if (copySource && sourceCode && copyStatus && navigator.clipboard) {
 }
 
 function enableImageFallbacks(root: ParentNode) {
-    for (const image of root.querySelectorAll<HTMLImageElement>('[data-ink-image]')) {
+    for (const image of root.querySelectorAll<HTMLImageElement>('[data-ink-image], .prose-ink img')) {
         if (image.dataset.inkImageReady) continue
         image.dataset.inkImageReady = 'true'
         const useFallback = () => {
@@ -190,6 +246,13 @@ function enableImageFallbacks(root: ParentNode) {
             image.hidden = true
             const initial = image.nextElementSibling
             if (image.hasAttribute('data-ink-image-initial') && initial instanceof HTMLElement) initial.hidden = false
+            if (!image.hasAttribute('data-ink-image')) {
+                const fallback = document.createElement('span')
+                fallback.className = 'ink-image-unavailable'
+                fallback.textContent = [document.documentElement.dataset.imageUnavailable, image.alt.trim()]
+                    .filter(Boolean).join(' — ')
+                image.replaceWith(fallback)
+            }
         }
         image.addEventListener('error', useFallback)
         if (image.complete && !image.naturalWidth) useFallback()
@@ -229,7 +292,6 @@ document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && event.target instanceof HTMLElement) {
         if (primaryNav?.classList.contains('is-open')) {
             setDrawerOpen(false)
-            navToggle?.focus()
             event.preventDefault()
             return
         }
@@ -245,7 +307,7 @@ document.addEventListener('keydown', event => {
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         const search = document.querySelector<HTMLInputElement>('main .search-control input')
-        if (search) {
+        if (search && !primaryNav?.classList.contains('is-open')) {
             event.preventDefault()
             search.select()
             search.focus()

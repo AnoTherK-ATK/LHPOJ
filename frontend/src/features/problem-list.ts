@@ -83,7 +83,10 @@ document.addEventListener('htmx:afterSettle', raw => {
     if (elt.id !== 'problem-results' || xhr !== pending) return
     const current = new URL(location.href)
     const order = form?.querySelector<HTMLInputElement>('[name="order"]')
-    if (order && current.searchParams.has('order')) order.value = current.searchParams.get('order') ?? ''
+    if (order) {
+        order.disabled = !current.searchParams.has('order')
+        order.value = current.searchParams.get('order') ?? ''
+    }
     if (document.activeElement === document.body) {
         elt.querySelector<HTMLElement>('#result-summary')?.focus()
     }

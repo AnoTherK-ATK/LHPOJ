@@ -6,10 +6,10 @@
         {% include 'ink/organization/nav.html' %}
     {% else %}
         <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Problems') }}">
-            <a href="{{ url('problem_list') }}" aria-current="page">{{ _('Problem list') }}</a>
-            {% if perms.judge.add_problem %}<a href="{{ url('problem_create') }}">{{ _('Creating new problem') }}</a>{% endif %}
+            <a href="{{ url('problem_list') }}" aria-current="page">{{ _('Problems') }}</a>
+            {% if perms.judge.add_problem %}<a href="{{ url('problem_create') }}">{{ _('New problem') }}</a>{% endif %}
             {% if perms.judge.import_polygon_package %}
-                <a href="{{ url('problem_import_polygon') }}">{{ _('Import problem from Codeforces Polygon package') }}</a>
+                <a href="{{ url('problem_import_polygon') }}">{{ _('Import Polygon') }}</a>
             {% endif %}
         </nav>
     {% endif %}
@@ -20,9 +20,9 @@
          hx-swap="outerHTML" hx-sync="#problem-browser:replace" hx-push-url="true">
         <form id="problem-filters" class="filter-panel problem-filter-panel" method="get" action="{{ ink_list_url }}"
               data-ink-get hx-boost="true">
-            <input type="hidden" name="order" value="{{ ink_order }}">
+            <input type="hidden" name="order" value="{{ ink_order }}"{% if not request.GET.get('order') %} disabled{% endif %}>
             <div class="filters problem-filters-row">
-                {{ search_field(_('Search problems'), 'search', search_query or '', 'problem-search', _('Problem name, contest, or tag')) }}
+                {{ search_field(_('Search problems'), 'search', search_query or '', 'problem-search', _('Problem code, name, contest, or tag')) }}
                 <label>{{ _('Category') }}
                     <select name="category">
                         <option value="">{{ _('All') }}</option>

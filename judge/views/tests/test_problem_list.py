@@ -43,6 +43,12 @@ class ProblemListInkTest(TestCase):
         )
         self.assertIn('no-store', ink['Cache-Control'])
 
+    def test_search_by_problem_code_ranks_exact_match_first(self):
+        create_problem('graphs_10', name='Another problem', is_public=True)
+        create_problem('graphs_100', name='Private problem')
+        response = self.client.get(self.url, {'search': 'GRAPHS_1'})
+        self.assertEqual([problem.code for problem in response.context_data['problems']], ['graphs_1', 'graphs_10'])
+
     def test_advanced_filters_count_only_active_advanced_options(self):
         response = self.client.get(self.url, {'type': self.dp.pk})
         self.assertContains(response, 'data-advanced-filters>')

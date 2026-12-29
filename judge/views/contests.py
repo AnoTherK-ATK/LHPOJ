@@ -272,10 +272,10 @@ class ContestMixin(object):
             key = kwargs.get(self.slug_url_kwarg, None)
             if key:
                 return generic_message(request, _('No such contest'),
-                                       _('Could not find a contest with the key "%s".') % key)
+                                       _('Could not find a contest with the key "%s".') % key, status=404)
             else:
                 return generic_message(request, _('No such contest'),
-                                       _('Could not find such contest.'))
+                                       _('Could not find such contest.'), status=404)
         except PrivateContestError as e:
             if ink_enabled(request, allow_active_contest=True) or 'data' in request.GET or 'csv' in request.GET:
                 return generic_message(request, _('Permission denied'), _('This contest is private.'), status=403)
@@ -283,7 +283,7 @@ class ContestMixin(object):
                 'error': e, 'title': _('Access to contest "%s" denied') % e.name,
             }, status=403)
         except PermissionDenied as e:
-            return generic_message(request, _('Permission denied'), e)
+            return generic_message(request, _('Permission denied'), e, status=403)
 
     def show_entry_form(self, form=None):
         contest = self.object
@@ -694,7 +694,7 @@ class ContestCalendar(InkTemplateMixin, TitleMixin, ContestListMixin, TemplateVi
             self.month = int(kwargs['month'])
         except (KeyError, ValueError):
             raise ImproperlyConfigured('ContestCalendar requires integer year and month')
-        self.today = timezone.now().date()
+        self.today = timezone.localdate()
         return self.render()
 
     def render(self):

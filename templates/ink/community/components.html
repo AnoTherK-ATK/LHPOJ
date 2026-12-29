@@ -84,9 +84,9 @@
     </ul>
 {% endmacro %}
 
-{% macro markdown_preview(field, endpoint) %}
+{% macro markdown_preview(field, endpoint, required=false) %}
     <div class="community-preview" data-community-preview data-preview-url="{{ endpoint }}">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if required %} <span class="required-marker" aria-hidden="true">*</span>{% endif %}</label>
         {{ field }}
         {{ field.errors }}
         <button type="button" data-preview-start hidden>{{ _('Preview') }}</button>

@@ -8,7 +8,7 @@
         <div class="community-meta">{{ person(object, avatar_size=32) }}</div>
         {{ fields(form) }}
         <div class="link-bar">
-            <button type="submit" class="primary">{{ _('Unban') if unban else _('Ban') }}</button>
+            <button type="submit" class="{{ 'primary' if unban else 'danger-button' }}">{{ _('Unban') if unban else _('Ban') }}</button>
             <a class="button" href="{{ url('user_page', object.user.username) }}">{{ _('Cancel') }}</a>
         </div>
     </form>

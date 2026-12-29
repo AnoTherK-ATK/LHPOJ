@@ -50,6 +50,7 @@
     <div class="source-input" data-source-input>
         <label for="id_source">{{ _('Source code') }}</label>
         {{ form.source }}
+        <p class="form-note" id="source-keyboard-help" hidden>{{ _('Tab indents. Press Escape, then Tab to leave the editor.') }}</p>
         <div class="source-actions">
             <label data-import-source hidden>{{ _('Open source file') }} <input type="file" data-import-file></label>
             <button type="button" data-load-template hidden>{{ _('Load language template') }}</button>
@@ -59,7 +60,7 @@
         <label for="id_submission_file">{{ _('Source file') }}</label>
         {{ form.submission_file }}
         <p class="form-note">{{ _('Attach a file only for a language that requires one.') }}</p>
-        <small data-file-requirements></small>
+        <small data-file-requirements data-message="{{ _('Files ending in .%(extension)s must be no larger than %(limit)s MB.', extension='__EXT__', limit='__LIMIT__') }}"></small>
     </div>
     {% if form.fields.judge.choices %}
         <label for="id_judge">{{ _('Judge') }}</label>

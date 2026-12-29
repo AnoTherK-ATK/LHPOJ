@@ -60,7 +60,7 @@
     {% if submission.status == 'IE' %}
         {% include 'submission/internal-error-message.html' %}
     {% elif submission.error %}
-        <section class="ink-panel">
+        <section class="ink-panel compilation-log">
             <h2>{{ _('Compilation Error') if submission.status == 'CE' else _('Compilation Warnings') }}</h2>
             <pre>{{ submission.error|ansi2html }}</pre>
         </section>

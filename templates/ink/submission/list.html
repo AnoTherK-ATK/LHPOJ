@@ -90,7 +90,7 @@
                                 {{ avatar(submission.user, 32) }}
                                 <div class="sub-user-meta">
                                     <a href="{{ url('user_page', submission.user.user.username) }}">{{ handle(submission.user.display_name, submission.user.rating, submission.user.display_rank) }}</a>
-                                    <time class="sub-time" datetime="{{ submission.date.isoformat() }}">{{ submission.date|date(_('N j, Y, g:i a')) }}</time>
+                                    <time class="sub-time" datetime="{{ submission.date.isoformat() }}">{{ submission.date|date('d/m/Y H:i') }}</time>
                                 </div>
                             </div>
                         </td>

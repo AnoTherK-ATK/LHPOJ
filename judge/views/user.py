@@ -690,7 +690,7 @@ class UserList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixi
         return super().get_default_sort_order(request)
 
     def get_queryset(self):
-        queryset = (Profile.objects.filter(is_unlisted=False)
+        queryset = (Profile.objects
                     .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
                     .prefetch_related(Prefetch('organizations',
                                       queryset=Organization.objects.filter(is_unlisted=False).only(
@@ -699,16 +699,22 @@ class UserList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixi
                     .select_related('display_badge')
                     .only('display_rank', 'display_badge', 'user', 'points', 'rating', 'performance_points',
                           'problem_count', 'organizations', 'username_display_override'))
-        if self.uses_ink() and getattr(self, 'search_query', ''):
-            queryset, query = _apply_user_search(queryset, self.search_query)
+        if self.uses_ink() and self.search_query:
+            queryset, query = _apply_user_search(queryset.filter(user__is_active=True), self.search_query)
             return _order_user_search(queryset, query, self.order)
-        return queryset.order_by(self.order, 'id')
+        return queryset.filter(is_unlisted=False).order_by(self.order, 'id')
 
     def get_context_data(self, **kwargs):
         context = super(UserList, self).get_context_data(**kwargs)
         if self.uses_ink():
-            self.rank_ink_users(context)
-            context['ink_search_query'] = getattr(self, 'search_query', '')
+            if self.search_query:
+                context['users'] = [(None, profile) for profile in context['users']]
+                context['ink_hide_ranks'] = True
+                context['ink_sort_field'] = self.order.lstrip('-')
+                context['ink_sort_descending'] = self.order.startswith('-')
+            else:
+                self.rank_ink_users(context)
+            context['ink_search_query'] = self.search_query
         else:
             context['users'] = ranker(
                 context['users'],
@@ -834,9 +840,14 @@ class UserLogoutView(InkTemplateMixin, TitleMixin, TemplateView):
     ink_template_name = 'ink/auth/account-result.html'
     title = gettext_lazy('You have been successfully logged out.')
 
+    def get(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return HttpResponseRedirect(reverse('home'))
+        return super().get(request, *args, **kwargs)
+
     def post(self, request, *args, **kwargs):
         auth_logout(request)
-        return HttpResponseRedirect(request.get_full_path())
+        return HttpResponseRedirect(reverse('auth_logout'))
 
 
 class CustomPasswordResetView(InkTemplateMixin, PasswordResetView):

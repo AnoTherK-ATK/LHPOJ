@@ -56,3 +56,9 @@ class InkErrorRoutesTest(TestCase):
         self.client.force_login(user)
         protected = reverse('user_comment', args=[user.username])
         self.assertContains(self.client.get(protected), 'class="error-card"', status_code=403)
+
+    def test_missing_contest_and_organization_use_shared_layout(self):
+        for name in ('contest_view', 'organization_home'):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name, args=['ink-error-missing']))
+                self.assertContains(response, 'class="error-card"', status_code=404)
