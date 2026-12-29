@@ -1573,6 +1573,7 @@ class ContestTagDetail(InkTemplateMixin, TitleMixin, ContestTagDetailAjax):
 
 
 class CreateContest(InkToolFormMixin, PermissionRequiredMixin, TitleMixin, CreateView):
+    ink_martor_editors = True
     ink_formsets = (('contest_problem_formset', gettext_lazy('Problems'), True),)
     template_name = 'contest/create.html'
     model = Contest
@@ -1633,6 +1634,7 @@ class CreateContest(InkToolFormMixin, PermissionRequiredMixin, TitleMixin, Creat
 
 
 class EditContest(InkToolFormMixin, ContestMixin, LoginRequiredMixin, TitleMixin, UpdateView):
+    ink_martor_editors = True
     ink_formsets = CreateContest.ink_formsets
     template_name = 'contest/edit.html'
     model = Contest

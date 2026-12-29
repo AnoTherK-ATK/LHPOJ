@@ -14,8 +14,8 @@
     {% if ink_martor_editors %}
         {% with editor_form=form %}{% include 'ink/components/martor-scripts.html' %}{% endwith %}
     {% endif %}
-    {% if contest_editor %}
-        {% if not ink_martor_editors %}{% include 'ink/components/jquery.html' %}{% endif %}
+    {% if contest_editor and not ink_martor_editors %}
+        {% include 'ink/components/jquery.html' %}
         <script src="{{ static('libs/select2/select2.js') }}"></script>
     {% endif %}
 {% endblock %}
