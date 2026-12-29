@@ -3388,7 +3388,7 @@ msgstr "Lỗi Nội Bộ"
 
 #: judge/models/submission.py:32 judge/models/submission.py:60
 msgid "Short Circuited"
-msgstr "Ngắn Mạch"
+msgstr "Đã bỏ qua"
 
 #: judge/models/submission.py:33 judge/models/submission.py:43
 #: judge/models/submission.py:72
