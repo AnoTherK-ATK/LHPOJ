@@ -2,7 +2,7 @@
 
 The approved cutover starts at **00:00 on 1 January 2027, Asia/Ho_Chi_Minh (UTC+07)**. This is **17:00 UTC on 31 December 2026**. All operator times below use Vietnam time.
 
-The application revision is pinned to **6f4273532db3d95f31bf118ceb42c07d83995f01**. The tooling is under [scripts/production](../scripts/production/). This document does not schedule an unattended deployment. The commands are for the supervised deployment session. Production has not been changed by preparing these files.
+The application revision is pinned to **a0930580d44b47c014af9dbabedc957f462670c4**. The tooling is under [scripts/production](../scripts/production/). This document does not schedule an unattended deployment. The commands are for the supervised deployment session. Production has not been changed by preparing these files.
 
 | Local time | Activity | Public traffic |
 | --- | --- | --- |
@@ -25,8 +25,8 @@ The bulk backup streams roughly 21 GiB of source problem data and reads back the
    scp scripts/production/build-artifact.sh lhpoj:/tmp/lhpoj-build-artifact-20270101.sh
    ssh lhpoj 'bash /tmp/lhpoj-build-artifact-20270101.sh "$HOME/lhpoj-staging/artifacts/20270101"'
    New-Item -ItemType Directory -Force .codex-attachments/production-artifacts | Out-Null
-   scp lhpoj:lhpoj-staging/artifacts/20270101/lhpoj-frontend-6f427353.tar.gz .codex-attachments/production-artifacts/
-   scp lhpoj:lhpoj-staging/artifacts/20270101/lhpoj-frontend-6f427353.tar.gz.sha256 .codex-attachments/production-artifacts/
+   scp lhpoj:lhpoj-staging/artifacts/20270101/lhpoj-frontend-a0930580.tar.gz .codex-attachments/production-artifacts/
+   scp lhpoj:lhpoj-staging/artifacts/20270101/lhpoj-frontend-a0930580.tar.gz.sha256 .codex-attachments/production-artifacts/
    ```
 
    Compare the local SHA256 with the downloaded checksum before upload. Record artifact size, Node version and build results. Frontend compilation and replay tests do not replace backend regression or production functional testing.
@@ -34,14 +34,14 @@ The bulk backup streams roughly 21 GiB of source problem data and reads back the
 2. **Upload, audit and stage before the maintenance window.** The launcher fixes the SSH destination to `lhpoj@lhpoj.io.vn`. A `-WhatIf` run must not connect, read a password, or modify production.
 
    ```powershell
-   $artifact = (Resolve-Path .codex-attachments/production-artifacts/lhpoj-frontend-6f427353.tar.gz).Path
+   $artifact = (Resolve-Path .codex-attachments/production-artifacts/lhpoj-frontend-a0930580.tar.gz).Path
    ./scripts/production/Invoke-Production.ps1 -Phase Upload -Artifact $artifact -WhatIf
    ./scripts/production/Invoke-Production.ps1 -Phase Upload -Artifact $artifact
    ./scripts/production/Invoke-Production.ps1 -Phase Audit
    ./scripts/production/Invoke-Production.ps1 -Phase Stage -Artifact $artifact
    ```
 
-   Upload only places the tools and artifact under `/home/lhpoj/deploy-tools/rollout-20270101`. Stage verifies the artifact checksum and revision, creates `/home/lhpoj/releases/frontend-6f427353`, installs Node 24 alongside the existing system package, and creates a Python 3.12 environment. It copies production settings privately and overrides the release static directory, production host/debug/cookie settings, and obsolete compressor filters. It compiles translations and collects static files. It records the installed Python dependencies and does not start the release.
+   Upload only places the tools and artifact under `/home/lhpoj/deploy-tools/rollout-20270101`. Stage verifies the artifact checksum and revision, creates `/home/lhpoj/releases/frontend-a0930580`, installs Node 24 alongside the existing system package, and creates a Python 3.12 environment. It copies production settings privately and overrides the release static directory, production host/debug/cookie settings, and obsolete compressor filters. It compiles translations and collects static files. It records the installed Python dependencies and does not start the release.
 
    Existing build prerequisites were present when inspected. If dependencies or staging checks fail, fix the isolated candidate while the old site remains online. A retry can reuse the same verified candidate and Node version. Do not retry Stage after making the release active.
 
@@ -150,6 +150,4 @@ python -B -m unittest discover -s scripts/production/tests -v
 
 The tooling has unit coverage for time boundaries, read-only inventory, nginx preservation and rollback on validation failure, log bounds, artifact checksum/path validation, non-execution defaults, and guarded environment deletion. No full production cutover has been executed during preparation.
 
-Validation on the staging VM used application revision `6f4273532db3d95f31bf118ceb42c07d83995f01` and Node 24.24.0. The release build and all nine contest replay tests passed; Svelte reported zero errors and six warnings. All 27 rollout-tool tests and both shell syntax checks passed on Linux. The generated artifact is 70,990,588 bytes with SHA256 `bb5fa7136f36fb55949daad117b575c334f5c53acdc6984039c306622f67b553`; a matching local copy is under `.codex-attachments/production-artifacts/`.
-
-The production Node dependencies and frontend dependency audit each reported zero vulnerabilities. The root development dependency audit still reported nine findings (two moderate, seven high); these development packages are omitted from the release artifact. These checks do not constitute a production migration or service-switch rehearsal.
+The previous artifact was built before the npm lockfile compatibility fix. Build a fresh artifact for the pinned revision and verify its checksum before staging.
