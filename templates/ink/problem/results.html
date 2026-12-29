@@ -53,8 +53,13 @@
                         {% if request.user.is_authenticated %}
                             <td role="cell" class="col-solved" data-label="{{ _('My status') }}">
                                 {% if problem.id in completed_problem_ids or problem.id in attempted_problems %}
-                                    <a href="{{ url('user_submissions', problem.code, request.user.username) }}">
-                                        {{ _('Solved') if problem.id in completed_problem_ids else _('Attempted') }}
+                                    {% set solved = problem.id in completed_problem_ids %}
+                                    {% set status_label = _('Solved') if solved else _('Attempted') %}
+                                    <a class="problem-progress-link {{ 'status-solved' if solved else 'status-attempted' }}"
+                                       href="{{ url('user_submissions', problem.code, request.user.username) }}"
+                                       title="{{ status_label }}">
+                                        <span class="problem-progress-icon {{ 'is-solved' if solved else 'is-attempted' }}" aria-hidden="true"></span>
+                                        <span class="sr-only">{{ status_label }}</span>
                                     </a>
                                 {% else %}—{% endif %}
                             </td>
