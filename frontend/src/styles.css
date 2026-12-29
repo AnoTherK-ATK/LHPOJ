@@ -1781,6 +1781,10 @@ button, .button, select, input:not([type="checkbox"]):not([type="radio"]):not([t
 .sample-case, .sample-prefix {
     display: block; position: relative; padding: 3px 14px 3px 38px; white-space: pre;
 }
+.sample-prefix {
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    border-bottom: 1px dashed var(--outline);
+}
 .sample-case-even { background: var(--recess); }
 .sample-case.is-active { background: var(--selected); box-shadow: inset 3px 0 var(--accent); }
 .sample-case::before {
