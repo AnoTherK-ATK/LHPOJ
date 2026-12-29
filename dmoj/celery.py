@@ -44,6 +44,13 @@ app.conf.beat_schedule = {
             'expires': 60 * 60 * 24,
         },
     },
+    'contest-full-rejudge-after-end': {
+        'task': 'judge.tasks.contest.judge_pending_full_rejudge_contests',
+        'schedule': crontab(minute='*/5'),
+        'options': {
+            'expires': 60 * 5,
+        },
+    },
 }
 
 

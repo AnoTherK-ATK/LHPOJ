@@ -246,7 +246,9 @@ def pandoc_tex_to_markdown(tex):
             f.write(PANDOC_FILTER)
 
         subprocess.run(
-            ['pandoc', '--lua-filter=filter.lua', '-t', 'gfm', '-o', 'temp.md', 'temp.tex'],
+            # --sandbox stops pandoc's LaTeX reader from following \input{/abs/path}, which
+            # could otherwise read server files (e.g. local_settings.py) into the statement.
+            ['pandoc', '--sandbox', '--lua-filter=filter.lua', '-t', 'gfm', '-o', 'temp.md', 'temp.tex'],
             cwd=tmp_dir,
             check=True,
         )

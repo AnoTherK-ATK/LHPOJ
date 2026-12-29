@@ -53,7 +53,7 @@ def judge_request(packet, reply=True):
         return result
 
 
-def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=None):
+def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=None, full_rejudge=False):
     from .models import ContestSubmission, Submission, SubmissionTestCase
 
     updates = {'time': None, 'memory': None, 'points': None, 'result': None, 'case_points': 0, 'case_total': 0,
@@ -61,11 +61,14 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
     try:
         # This is set proactively; it might get unset in judgecallback's on_grading_begin if the problem doesn't
         # actually have pretests stored on the judge.
-        updates['is_pretested'] = all(ContestSubmission.objects.filter(submission=submission)
-                                      .values_list('problem__contest__run_pretests_only', 'problem__is_pretested')[0])
+        pretested = all(ContestSubmission.objects.filter(submission=submission)
+                        .values_list('problem__contest__run_pretests_only', 'problem__is_pretested')[0])
     except IndexError:
         priority = DEFAULT_PRIORITY
     else:
+        # full_rejudge forces grading on the complete test set, regardless of run_pretests_only.
+        # It is used to re-grade a pretest-only contest's submissions once the contest ends.
+        updates['is_pretested'] = False if full_rejudge else pretested
         priority = CONTEST_SUBMISSION_PRIORITY
 
     # This should prevent double rejudge issues by permitting only the judging of

@@ -150,6 +150,15 @@ class Contest(models.Model):
                                                         'testcases. Commonly set during a contest, then unset '
                                                         'prior to rejudging user submissions when the contest ends.'),
                                             default=False)
+    full_rejudge_after_end = models.BooleanField(verbose_name=_('rejudge in full after contest ends'),
+                                                 help_text=_('Only meaningful together with "run pretests only". '
+                                                             'When the contest ends, every submission is '
+                                                             'automatically rejudged on the full test set so final '
+                                                             'scores reflect all testcases.'),
+                                                 default=False)
+    full_rejudge_done = models.BooleanField(default=False, editable=False, db_index=True,
+                                            help_text=_('Internal flag: set once the post-contest full rejudge '
+                                                        'has been scheduled.'))
     show_short_display = models.BooleanField(verbose_name=_('show short form settings display'),
                                              help_text=_('Whether to show a section containing contest settings '
                                                          'on the contest page or not.'),
