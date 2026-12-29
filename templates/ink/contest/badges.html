@@ -4,7 +4,7 @@
             {% if contest.is_rated %}<span class="contest-badge contest-badge--rated"><span aria-hidden="true">★</span> {{ _('Rated') }}</span>{% endif %}
             {% if contest.is_private %}<span class="contest-badge contest-badge--private"><span aria-hidden="true">◆</span> {{ _('Private') }}</span>{% endif %}
             {% if contest.is_organization_private %}
-                <span class="contest-badge contest-badge--organization"><span aria-hidden="true">▣</span> {{ _('Organization only') }}{% if contest.organization %} · {{ contest.organization.name }}{% endif %}</span>
+                <span class="contest-badge contest-badge--organization" title="{{ _('Organization only') }}"><span aria-hidden="true">▣</span> {{ contest.organization.name if contest.organization else _('Organization only') }}</span>
             {% endif %}
         </span>
     {% endif %}

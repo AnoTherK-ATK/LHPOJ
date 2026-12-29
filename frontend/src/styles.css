@@ -608,6 +608,21 @@ textarea {
     top: 50%; transform: translateY(-50%);
 }
 .tool-field .select2-selection__arrow { display: none; }
+.tool-field .select2-selection--multiple {
+    height: auto; align-items: start; padding: 4px 8px;
+}
+.tool-field .select2-selection--multiple .select2-selection__rendered {
+    display: flex; flex-wrap: wrap; gap: 4px; width: 100%; padding: 0; margin: 0;
+}
+.tool-field .select2-selection--multiple .select2-selection__choice {
+    display: inline-flex; align-items: center; gap: 5px; margin: 2px 0;
+    padding: 2px 8px; background: var(--recess); color: var(--ink);
+    border: 1px solid var(--rule); border-radius: 4px;
+}
+.tool-field .select2-selection--multiple .select2-search__field {
+    min-height: 32px; min-width: 8rem; max-width: 100%; margin: 0; padding: 4px;
+    border: 0; border-radius: 0; background: transparent;
+}
 .select2-dropdown { background: var(--surface); color: var(--ink); border-color: var(--outline); }
 .select2-results__option--highlighted { background: var(--link-hover); color: var(--ink); }
 [data-ink-math-preview] .section-martor .tab-martor-menu { flex-wrap: wrap; }
@@ -622,6 +637,9 @@ textarea {
 }
 [data-ink-math-preview] .section-martor [data-tab^=editor-tab-].segment { padding: 0; }
 [data-ink-math-preview] .martor-field { width: 100%; height: 240px; min-height: 120px; }
+[data-ink-math-preview] .martor-field.ace_editor {
+    font: 500 14px/1.6 var(--font-mono);
+}
 [data-ink-math-preview] .resizable .resizable-b { background: var(--rule) !important; }
 [data-ink-math-preview] .main-martor-fullscreen {
     position: fixed; inset: 0; z-index: 1000; overflow: auto; padding: 12px; background: var(--surface);
@@ -1854,6 +1872,7 @@ button, .button, select, input:not([type="checkbox"]):not([type="radio"]):not([t
 .contest-badge--rated { color: #76550a; background: #e9b93520; }
 .contest-badge--private { color: #9b4051; background: #e65a7420; }
 .contest-badge--organization { color: #315b9c; background: #5595e820; }
+.contest-list-meta .contest-badges:has(.contest-badge--organization) { flex-basis: 100%; }
 .dark .contest-badge--rated { color: #f0ca6b; }
 .dark .contest-badge--private { color: #f4a2b0; }
 .dark .contest-badge--organization { color: #a6c7ff; }

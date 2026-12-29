@@ -111,6 +111,7 @@ function enhanceFields(section: ParentNode, signal: AbortSignal) {
             signal.addEventListener('abort', () => { delete select.dataset.toolRemote }, { once: true })
             continue
         }
+        if (select.classList.contains('select2-hidden-accessible')) continue
         const remote = template.content.firstElementChild?.cloneNode(true) as HTMLElement | undefined
         const search = remote?.querySelector<HTMLInputElement>('input')
         const button = remote?.querySelector<HTMLButtonElement>('button')

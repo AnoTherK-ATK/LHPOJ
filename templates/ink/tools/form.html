@@ -4,7 +4,7 @@
 {% set contest_editor = route_name in ('contest_new', 'contest_edit', 'contest_create_organization') %}
 {% set problem_editor = route_name == 'problem_edit' %}
 {% block media %}
-    {% if contest_editor %}<link rel="stylesheet" href="{{ static('libs/select2/select2.css') }}">{% endif %}
+    {% if contest_editor or problem_editor %}<link rel="stylesheet" href="{{ static('libs/select2/select2.css') }}">{% endif %}
     {% if ink_martor_editors %}
         {{ form.media.css }}
         <link rel="stylesheet" href="{{ static('featherlight.css') }}">
