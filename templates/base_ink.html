@@ -97,7 +97,6 @@
                             <div class="menu-group">
                                 <a href="{{ url('user_page') }}">{{ _('Profile') }}</a>
                                 <a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a>
-                                <a href="{{ url('notification_list') }}">{{ _('Notifications') }}{% if UNREAD_NOTIFICATION_COUNT %} ({{ UNREAD_NOTIFICATION_COUNT }}){% endif %}</a>
                                 <a href="{{ url('ticket_list') }}">{{ _('Tickets') }}</a>
                             </div>
                             {% if request.user.is_staff or request.user.is_impersonate %}
