@@ -40,8 +40,16 @@ UserReferences.register()
 
 class DelimitedLatex(markdown2.Latex):
     name = 'delimited-latex'
-    _single_dollar_re = re.compile(r'(?<![\\$])\$(?![\s$])((?:\\[^\n]|[^\\$\n])+?)(?<!\s)\$(?![\d$])')
+    _single_dollar_re = re.compile(
+        r'(?<![\\$])\$(?![\s$])((?:\\[^\n]|[^\\$\n])+?)(?<!\s)\$(?![\d$])'
+        r'|(?<![\\~])~(?![\s~])((?:\\[^\n]|[^\\~\n])+?)(?<!\s)~(?!~)',
+    )
     _double_dollar_re = re.compile(r'(?<![\\$])\$\$(?!\$)(.*?)(?<!\\)\$\$(?!\$)', re.DOTALL)
+
+    def _convert_single_match(self, match):
+        # Parse legacy ~math~ before Markdown treats TeX underscores as emphasis.
+        # Latex.run protects code spans and fenced blocks before this pass.
+        return self.converter.convert(match.group(1) or match.group(2))
 
     def run(self, text):
         self.code_blocks = {}
