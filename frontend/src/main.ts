@@ -321,7 +321,7 @@ document.addEventListener('keydown', event => {
 })
 
 const practiceSelector = '[data-problem-workspace], [data-ink-submit], [data-submission-tracker], ' +
-    '[data-visible-submissions], [data-ink-math]'
+    '[data-visible-submissions], [data-ink-math], .sample-cases'
 let disposeCommunity: (() => void) | undefined
 let communityLoading = false
 

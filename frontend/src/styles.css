@@ -1766,6 +1766,31 @@ button, .button, select, input:not([type="checkbox"]):not([type="radio"]):not([t
 }
 .sample-copy-btn { min-height: 28px; padding: 2px 10px; font-size: 12px; border-radius: var(--radius-sm); }
 .prose-ink .sample-io-block pre { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.sample-cases { margin-block: 1em; min-width: 0; }
+.sample-panel { border: 1px solid var(--rule); border-radius: var(--radius-md); overflow: hidden; }
+.sample-panel + .sample-panel { margin-top: 10px; }
+.sample-panel .sample-io-header { justify-content: space-between; min-height: 38px; }
+.sample-panel-title { font-size: .875rem; }
+.prose-ink .sample-panel pre {
+    margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--surface);
+    overflow-x: auto; line-height: 1.6;
+}
+.prose-ink .sample-panel pre > code {
+    display: block; min-width: 100%; width: max-content; padding: 0; background: transparent; color: var(--ink);
+}
+.sample-case, .sample-prefix {
+    display: block; position: relative; padding: 3px 14px 3px 38px; white-space: pre;
+}
+.sample-case-even { background: var(--recess); }
+.sample-case.is-active { background: var(--selected); box-shadow: inset 3px 0 var(--accent); }
+.sample-case::before {
+    content: attr(data-case-number); position: absolute; inset-inline-start: 6px; top: 4px;
+    min-width: 22px; text-align: center; font: 500 11px/20px var(--font-mono);
+    color: var(--muted); opacity: 0; pointer-events: none;
+}
+.sample-case.is-active::before { opacity: 1; color: var(--accent); }
+.sample-case:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media print { .sample-case::before { opacity: 1; } .sample-copy-btn { display: none; } }
 
 /* SUB-01 & SUB-02: Luogu-inspired spacious Submissions list with color-coded Score */
 .submission-table tbody td { padding: 14px 12px; vertical-align: middle; }

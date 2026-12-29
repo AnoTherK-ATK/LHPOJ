@@ -1,6 +1,7 @@
 import { setupSubmit } from './submit'
 import { setupTracker } from './tracker'
 import { watchSubmissionList } from './submission-list'
+import { setupSamples } from './samples'
 
 function setupWorkspace(signal: AbortSignal) {
     const workspace = document.querySelector<HTMLElement>('[data-problem-workspace]')
@@ -128,8 +129,15 @@ function setupSampleCopyButtons(signal: AbortSignal) {
                 timer = window.setTimeout(() => { btn.textContent = label }, 1800)
             }, { signal })
             header.append(btn)
-            pre.before(wrapper)
-            wrapper.append(header, pre)
+            const panel = pre.closest('.sample-panel')
+            if (panel) {
+                panel.querySelector('.sample-copy-btn')?.remove()
+                panel.querySelector('.sample-io-header')?.append(btn)
+            }
+            else {
+                pre.before(wrapper)
+                wrapper.append(header, pre)
+            }
         }
     }
 }
@@ -140,6 +148,7 @@ export function setupPractice() {
     const tracker = document.querySelector<HTMLElement>('[data-submission-tracker]')
     const list = document.querySelector<HTMLElement>('[data-visible-submissions]')
     setupWorkspace(lifetime.signal)
+    setupSamples(lifetime.signal)
     setupSampleCopyButtons(lifetime.signal)
     const dispose = [
         form ? setupSubmit(form) : undefined,

@@ -17,6 +17,7 @@ from judge.jinja2.reference import rereference
 from judge.utils.camo import client as camo_client
 from judge.utils.texoid import TEXOID_ENABLED, TexoidRenderer
 from .bleach_whitelist import all_styles, mathml_attrs, mathml_tags
+from . import samples  # noqa: F401, register the sample fenced block
 from .. import registry
 
 logger = logging.getLogger('judge.html')
@@ -131,7 +132,8 @@ def markdown(text, style, math_engine=None, lazy_load=False, strip_paragraphs=Fa
     else:
         safe_mode = None
 
-    extras = ['delimited-latex', 'spoiler', 'fenced-code-blocks', 'cuddled-lists', 'tables', 'strike', 'user-references']
+    extras = ['delimited-latex', 'spoiler', 'sample-cases', 'fenced-code-blocks',
+              'cuddled-lists', 'tables', 'strike', 'user-references']
     if styles.get('nofollow', True):
         extras.append('nofollow')
 
