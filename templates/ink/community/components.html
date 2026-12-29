@@ -1,0 +1,96 @@
+{% from 'ink/components/macros.html' import avatar, handle with context %}
+
+{% macro person(profile, avatar_size=none) %}
+    <a class="community-handle{% if avatar_size %} community-handle-avatar{% endif %}" href="{{ url('user_page', profile.user.username) }}">
+        {% if avatar_size %}{{ avatar(profile, avatar_size) }}{% endif %}
+        {{ handle(profile.display_name, profile.rating, profile.display_rank) }}
+    </a>
+{% endmacro %}
+
+{% macro page_links(page, prefix, first, suffix='') %}
+    {% if page and page.has_other_pages() %}
+        <nav class="pagination" aria-label="{{ _('Pagination') }}">
+            {% if page.has_previous() %}
+                {% set prev = page.previous_page_number() %}
+                <a rel="prev" href="{{ (first if prev == 1 else prefix ~ prev) ~ suffix }}">{{ _('Previous') }}</a>
+            {% endif %}
+            {% for number in page.page_range %}
+                {% if not number %}<span aria-hidden="true">…</span>
+                {% elif number == page.number %}<span aria-current="page">{{ number }}</span>
+                {% else %}<a href="{{ (first if number == 1 else prefix ~ number) ~ suffix }}">{{ number }}</a>{% endif %}
+            {% endfor %}
+            {% if page.has_next() %}<a rel="next" href="{{ prefix ~ page.next_page_number() ~ suffix }}">{{ _('Next') }}</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endmacro %}
+
+{% macro vote_controls(score, upvote_url, downvote_url, item_id, vote_score=0, can_vote=false, login_url=none) %}
+    {% set voted_up = vote_score == 1 %}
+    {% set voted_down = vote_score == -1 %}
+    <div class="community-votes" role="group" aria-label="{{ _('Votes') }}">
+        {% if can_vote and not voted_up and not voted_down %}
+            <form method="post" action="{{ upvote_url }}">
+                {% csrf_token %}<input type="hidden" name="id" value="{{ item_id }}"><input type="hidden" name="ink_vote" value="1">
+                <button type="submit" class="vote-btn vote-up" aria-label="{{ _('Upvote') }}" title="{{ _('Upvote') }}">▲</button>
+            </form>
+        {% elif login_url %}
+            <a class="button vote-btn vote-up" href="{{ login_url }}" aria-label="{{ _('Log in to vote') }}" title="{{ _('Log in to vote') }}">▲</a>
+        {% else %}
+            <button type="button" class="vote-btn vote-up{% if voted_up %} is-voted{% endif %}" disabled
+                    aria-label="{{ _('Upvote') }}" aria-pressed="{{ 'true' if voted_up else 'false' }}">▲</button>
+        {% endif %}
+        <span class="number vote-score">{{ score }}</span>
+        {% if can_vote and not voted_up and not voted_down %}
+            <form method="post" action="{{ downvote_url }}">
+                {% csrf_token %}<input type="hidden" name="id" value="{{ item_id }}"><input type="hidden" name="ink_vote" value="1">
+                <button type="submit" class="vote-btn vote-down" aria-label="{{ _('Downvote') }}" title="{{ _('Downvote') }}">▼</button>
+            </form>
+        {% elif login_url %}
+            <a class="button vote-btn vote-down" href="{{ login_url }}" aria-label="{{ _('Log in to vote') }}" title="{{ _('Log in to vote') }}">▼</a>
+        {% else %}
+            <button type="button" class="vote-btn vote-down{% if voted_down %} is-voted{% endif %}" disabled
+                    aria-label="{{ _('Downvote') }}" aria-pressed="{{ 'true' if voted_down else 'false' }}">▼</button>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro post_list(posts, counts, full_content=false) %}
+    {% set login_next = url('auth_login') ~ '?next=' ~ (request.get_full_path()|urlencode) %}
+    <ul class="community-posts">
+        {% for post in posts %}
+            {% set can_vote = request.user.is_authenticated and not request.profile.mute and not request.profile.is_new_user and request.profile not in post.authors.all() %}
+            <li class="community-post-card">
+                <div class="post-list-layout">
+                    {{ vote_controls(post.score, url('blog_upvote'), url('blog_downvote'), post.id, post.vote_score|default(0), can_vote, none if request.user.is_authenticated else login_next) }}
+                    <div class="post-list-main">
+                        <div class="post-title-row">
+                            <h3><a href="{{ post.get_absolute_url() }}">{{ post.title }}</a></h3>
+                            {% if post.sticky %}<span class="community-label pinned-label"><span aria-hidden="true">📌</span> {{ _('Pinned') }}</span>{% endif %}
+                        </div>
+                        <div class="community-meta">
+                            <time datetime="{{ post.publish_on.isoformat() }}">{{ post.publish_on|date('d/m/Y H:i') }}</time>
+                            {% for author in post.authors.all() %}{{ person(author) }}{% endfor %}
+                            <a href="{{ post.get_absolute_url() }}#comments">{{ counts.get(post.id, 0) }} {{ _('Comments')|lower }}</a>
+                        </div>
+                        {% if full_content %}
+                            <div class="prose-ink home-post-body" data-ink-math>{{ post.content|markdown('blog', MATH_ENGINE)|reference(ink=true) }}</div>
+                        {% elif post.summary %}
+                            <p>{{ post.summary|striptags|truncate(240) }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </li>
+        {% else %}<li>{{ _('No posts yet.') }}</li>{% endfor %}
+    </ul>
+{% endmacro %}
+
+{% macro markdown_preview(field, endpoint, required=false) %}
+    <div class="community-preview" data-community-preview data-preview-url="{{ endpoint }}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if required %} <span class="required-marker" aria-hidden="true">*</span>{% endif %}</label>
+        {{ field }}
+        {{ field.errors }}
+        <button type="button" data-preview-start hidden>{{ _('Preview') }}</button>
+        <div class="prose-ink" data-preview-content hidden></div>
+        <p role="status" data-preview-status hidden data-preview-failed="{{ _('Could not load the preview.') }}"></p>
+    </div>
+{% endmacro %}

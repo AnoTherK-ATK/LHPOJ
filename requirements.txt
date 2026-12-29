@@ -24,6 +24,7 @@ ua-parser
 pyyaml
 jinja2
 django_jinja>=2.5.0
+django-vite==3.1.0
 llist
 requests
 django-fernet-fields @ git+https://github.com/DMOJ/django-fernet-fields.git
@@ -40,6 +41,7 @@ netaddr
 webauthn<1
 bleach[css]
 markdown2 @ git+https://github.com/VNOI-Admin/python-markdown2.git
+latex2mathml
 discord-webhook
 django-admin-sortable2
 icalendar

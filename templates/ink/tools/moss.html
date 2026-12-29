@@ -1,0 +1,37 @@
+{% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}"><a href="{{ contest.get_absolute_url() }}">{{ _('Back to contest') }}</a></nav>
+{% endblock %}
+{% block body %}
+    <div class="community-reading">
+        {% if has_results %}
+            <ul class="community-posts">
+                {% for problem, results in moss_results %}
+                    <li>
+                        <h2>{{ problem.name }}</h2>
+                        <ul class="ink-link-list">{% for result in results %}
+                            <li>{{ result.language }} · {% if result.submission_count %}
+                                <a href="{{ result.url }}">{{ result.submission_count }} {{ _('Submissions')|lower }}</a>
+                            {% else %}{{ _('No submissions') }}{% endif %}</li>
+                        {% endfor %}</ul>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        <details class="ink-panel">
+            <summary>{{ _('Re-MOSS contest') if has_results else _('MOSS contest') }}</summary>
+            <p>{{ _('Submit contest solutions to MOSS for comparison.') }} <strong>{{ contest.name }}</strong></p>
+            <form method="post">
+                {% csrf_token %}<button type="submit">{{ _('MOSS contest') }}</button>
+            </form>
+        </details>
+        {% if has_results %}
+            <details class="ink-panel">
+                <summary>{{ _('Delete MOSS results') }}</summary>
+                <form method="post" action="{{ url('contest_moss_delete', contest.key) }}">
+                    {% csrf_token %}<button type="submit" class="danger-button">{{ _('Delete MOSS results') }}</button>
+                </form>
+            </details>
+        {% endif %}
+    </div>
+{% endblock %}

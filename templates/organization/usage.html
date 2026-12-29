@@ -1,4 +1,7 @@
-{% extends "base.html" %}
+{% extends 'base_ink.html' if ink_dashboard else 'base.html' %}
+{% from 'ink/components/macros.html' import pagination with context %}
+
+{% block main_class %} ink-dashboard organization-dashboard{% endblock %}
 
 {% block media %}
     <style>
@@ -68,6 +71,11 @@
 {% endblock %}
 
 {% block js_media %}
+    {% if ink_dashboard %}
+        {% include 'ink/components/jquery.html' %}
+        <script src="{{ static('libs/select2/select2.js') }}"></script>
+        <link rel="stylesheet" href="{{ static('libs/select2/select2.css') }}">
+    {% endif %}
     {% include "stats/media-js.html" %}
     <script type="text/javascript">
         $(document).ready(function() {
@@ -85,6 +93,8 @@
                 e.preventDefault();
                 var target = $(this).data('tab');
                 $('#inner-page-tabs .tab').removeClass('active');
+                $('#inner-page-tabs [data-tab]').removeAttr('aria-current');
+                $(this).attr('aria-current', 'page');
                 $(this).closest('.tab').addClass('active');
                 $('.page-tab-content').removeClass('active');
                 $('#tab-' + target).addClass('active');
@@ -102,11 +112,24 @@
             }
 
             // Storage breakdown pie charts
+            var compactCharts = window.matchMedia('(max-width: 650px)');
             var storagePieOpts = {
                 responsive: true,
+                legend: {
+                    position: compactCharts.matches ? 'bottom' : 'right',
+                    labels: { fontColor: chartFontColor(), boxWidth: 12 }
+                }
             };
-            draw_pie_chart({{ storage_count_chart|tojson }}, $('#storage-count-chart'), storagePieOpts);
-            draw_pie_chart({{ storage_size_chart|tojson }}, $('#storage-size-chart'), storagePieOpts);
+            var storageCharts = [
+                draw_pie_chart({{ storage_count_chart|tojson }}, $('#storage-count-chart'), storagePieOpts),
+                draw_pie_chart({{ storage_size_chart|tojson }}, $('#storage-size-chart'), storagePieOpts)
+            ];
+            compactCharts.addEventListener('change', function (event) {
+                storageCharts.forEach(function (chart) {
+                    chart.options.legend.position = event.matches ? 'bottom' : 'right';
+                    chart.update();
+                });
+            });
 
             // Initialize select2 for author dropdown
             $('#author-select').select2({
@@ -172,7 +195,7 @@
                     $form.append($('<input>')
                         .attr('type', 'hidden')
                         .attr('name', 'csrfmiddlewaretoken')
-                        .attr('value', $.cookie('csrftoken')));
+                        .attr('value', {% if ink_dashboard %}document.querySelector('#usage-csrf input').value{% else %}$.cookie('csrftoken'){% endif %}));
 
                     $('.problem-select-checkbox:checked').each(function () {
                         $form.append($('<input>')
@@ -242,30 +265,34 @@
 {% endblock %}
 
 {% block title_row %}
-    {% set tab = 'usage' %}
-    {% include "organization/tabs.html" %}
+    {% if ink_dashboard %}{{ super() }}
+    {% else %}{% set tab = 'usage' %}{% include 'organization/tabs.html' %}{% endif %}
 {% endblock %}
 {% block title_ruler %}{% endblock %}
 
 {% block body %}
+    {% if ink_dashboard %}
+        {% include 'ink/organization/nav.html' %}
+        <div id="usage-csrf" hidden>{% csrf_token %}</div>
+    {% endif %}
     <div class="tabs" id="inner-page-tabs" style="margin-top: 0.5em;">
         <ul>
             <li class="tab">
-                <a href="#" data-tab="storage">
+                <a href="#tab-storage" data-tab="storage">
                     <i class="tab-icon fa fa-hdd-o"></i>{{ _('Storage usage') }}
                 </a>
             </li>
             <li class="tab">
-                <a href="#" data-tab="credit">
+                <a href="#tab-credit" data-tab="credit">
                     <i class="tab-icon fa fa-line-chart"></i>{{ _('Credit usage') }}
                 </a>
             </li>
         </ul>
     </div>
 
-    {% include "messages.html" %}
+    {% if not ink_dashboard %}{% include 'messages.html' %}{% endif %}
 
-    <div id="tab-storage" class="page-tab-content">
+    <div id="tab-storage" class="page-tab-content active">
         <div class="storage-summary">
             <div>
                 {{ _('Total used storage: ') }}
@@ -406,6 +433,7 @@
             </button>
         </div>
 
+        {% if ink_dashboard %}<div class="statistics-scroll" tabindex="0" role="region" aria-label="{{ _('Problems') }}">{% endif %}
         <table class="storage-table table">
             <thead>
                 <tr>
@@ -423,7 +451,7 @@
                 {% for problem in problems %}
                 <tr>
                     <td style="text-align: center; vertical-align: middle;">
-                        <input type="checkbox" class="problem-select-checkbox" value="{{ problem.id }}"
+                        <input type="checkbox" class="problem-select-checkbox" value="{{ problem.id }}" aria-label="{{ problem.name }}"
                                data-author-ids="{{ (problem.authors.all()|map(attribute='id')|list + problem.curators.all()|map(attribute='id')|list)|tojson }}"
                                style="transform: scale(1.2); cursor: pointer;">
                     </td>
@@ -468,9 +496,11 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% if ink_dashboard %}</div>{% endif %}
 
         {% if page_obj.has_other_pages() %}
-            <div class="bottom-pagination-bar">{% include "list-pages.html" %}</div>
+            {% if ink_dashboard %}{{ pagination(page_obj, page_prefix, first_page_href) }}
+            {% else %}<div class="bottom-pagination-bar">{% include 'list-pages.html' %}</div>{% endif %}
         {% endif %}
     </div>
 

@@ -3388,7 +3388,7 @@ msgstr "Lỗi Nội Bộ"
 
 #: judge/models/submission.py:32 judge/models/submission.py:60
 msgid "Short Circuited"
-msgstr "Ngắn Mạch"
+msgstr "Đã bỏ qua"
 
 #: judge/models/submission.py:33 judge/models/submission.py:43
 #: judge/models/submission.py:72
@@ -4051,11 +4051,11 @@ msgstr "Bạn đang không tham gia kỳ thi \"%s\"."
 #: judge/views/contests.py:683
 #, python-format
 msgid "Contests in %(month)s"
-msgstr "Kỳ thi trong tháng %(month)s"
+msgstr "Kỳ thi tháng %(month)s"
 
 #: judge/views/contests.py:683
 msgid "F Y"
-msgstr "F Y"
+msgstr "m/Y"
 
 #: judge/views/contests.py:741
 #, python-format
@@ -4767,7 +4767,6 @@ msgstr "Tính lại điểm cho %s..."
 msgid "Successfully scheduled %d submission for rejudging."
 msgid_plural "Successfully scheduled %d submissions for rejudging."
 msgstr[0] "Đã lên lịch chấm lại %d bài giải"
-msgstr[1] "Đã lên lịch chấm lại %d bài giải"
 
 #: judge/views/ranked_submission.py:67 judge/views/ranked_submission.py:70
 #, python-format
@@ -4966,39 +4965,39 @@ msgstr "Thêm tag %s từ trang web"
 
 #: judge/views/ticket.py:34 judge/views/ticket.py:41
 msgid "Ticket title"
-msgstr "Tiêu đề của ticket"
+msgstr "Tiêu đề phiếu hỗ trợ"
 
 #: judge/views/ticket.py:42
 msgid "Link to the issue"
-msgstr "URL tới vấn đề"
+msgstr "Liên kết đến trang liên quan"
 
 #: judge/views/ticket.py:43
 msgid "Issue description"
-msgstr "Mô tả vấn đề"
+msgstr "Nội dung phiếu hỗ trợ"
 
 #: judge/views/ticket.py:85
 #, python-format
 msgid "New ticket: %s"
-msgstr "Ticket mới: %s"
+msgstr "Phiếu hỗ trợ mới: %s"
 
 #: judge/views/ticket.py:104 judge/views/ticket.py:107
 msgid "Open new issue"
-msgstr "Báo cáo vấn đề"
+msgstr "Gửi phiếu hỗ trợ"
 
 #: judge/views/ticket.py:138 judge/views/ticket.py:141
 #, python-format
 msgid "New ticket for %s"
-msgstr "Báo cáo vấn đề cho %s"
+msgstr "Gửi phiếu hỗ trợ về %s"
 
 #: judge/views/ticket.py:199
 #, python-format
 msgid "New reply on ticket: %s"
-msgstr "Phản hồi mới trên ticket: %s"
+msgstr "Phản hồi mới trong phiếu hỗ trợ: %s"
 
 #: judge/views/ticket.py:208
 #, python-format
 msgid "%(title)s - Ticket %(id)d"
-msgstr "%(title)s - Vấn đề %(id)d"
+msgstr "%(title)s - Phiếu hỗ trợ %(id)d"
 
 #: judge/views/ticket.py:246
 msgid "You cannot vote your own ticket."
@@ -5007,12 +5006,12 @@ msgstr "Bạn không thể tự đánh giá"
 #: judge/views/ticket.py:328
 #, python-format
 msgid "Tickets - Page %(number)d of %(total)d"
-msgstr "Các tickets - Trang %(number)d / %(total)d"
+msgstr "Phiếu hỗ trợ - Trang %(number)d / %(total)d"
 
 #: judge/views/ticket.py:379
 #, python-format
 msgid "New Ticket: %s"
-msgstr "Ticket mới: %s"
+msgstr "Phiếu hỗ trợ mới: %s"
 
 #: judge/views/ticket.py:380
 #, python-format
@@ -5030,7 +5029,7 @@ msgstr "không ai cả"
 #: judge/views/ticket.py:402
 #, python-format
 msgid "New Ticket Message For: %s"
-msgstr "Tin nhắn mới cho ticket: %s"
+msgstr "Tin nhắn mới trong phiếu hỗ trợ: %s"
 
 #: judge/views/ticket.py:404
 msgid "Status changed"
@@ -5157,6 +5156,10 @@ msgstr "Bảng xếp hạng"
 msgid "Contributors"
 msgstr "Đóng góp"
 
+#: templates/ink/components/macros.html templates/ink/contest/ranking.html
+msgid "Contributor"
+msgstr "Người đóng góp"
+
 #: judge/views/user.py:696
 msgid "You have been successfully logged out."
 msgstr "Bạn đã đăng xuất thành công."
@@ -5202,9 +5205,10 @@ msgstr ""
 "Trang này sử dụng Markdown. Để xem tài liệu đầy đủ, <a href=\"%(doc_url)s\" "
 "target=\"_blank\">nhấn vào đây</a>."
 
-#: martor/templates/martor/guide.html:9 martor/templates/martor/toolbar.html:26
+#: martor/templates/martor/guide.html:9
+#: martor/templates/martor/toolbar.html:26
 msgid "Code"
-msgstr "Code"
+msgstr "Mã"
 
 #: martor/templates/martor/guide.html:10
 msgid "Or"
@@ -5429,7 +5433,7 @@ msgstr "Giao diện"
 
 #: templates/base.html:313
 msgid "Report issue"
-msgstr "Báo cáo vấn đề"
+msgstr "Gửi phiếu hỗ trợ"
 
 #: templates/base.html:326 templates/notification/list.html:55
 msgid "Unread"
@@ -5580,11 +5584,11 @@ msgstr "Tìm kiếm"
 
 #: templates/blog/list.html:83
 msgid "My open tickets"
-msgstr "Báo cáo của tôi"
+msgstr "Phiếu hỗ trợ đang mở của tôi"
 
 #: templates/blog/list.html:104
 msgid "New tickets"
-msgstr "Báo cáo mới"
+msgstr "Phiếu hỗ trợ mới"
 
 #: templates/blog/list.html:125 templates/contest/list.html:233
 msgid "Ongoing contests"
@@ -6499,7 +6503,7 @@ msgstr "Hiển thị tên/tổ chức"
 
 #: templates/contest/ranking.html:505
 msgid "Show virtual participations"
-msgstr "Hiển thị xếp hạng của virtual"
+msgstr "Hiện lượt thi ảo"
 
 #: templates/contest/ranking.html:507
 msgid "Download as CSV"
@@ -7345,7 +7349,6 @@ msgstr ""
 msgid "Author:"
 msgid_plural "Authors:"
 msgstr[0] "Tác giả:"
-msgstr[1] "Các tác giả:"
 
 #: templates/problem/import-polygon.html:95
 msgid "Not valid Polygon package"
@@ -7512,7 +7515,6 @@ msgstr "Gửi bài giải"
 msgid "%(counter)s submission left"
 msgid_plural "%(counter)s submissions left"
 msgstr[0] "Còn %(counter)s lần nộp"
-msgstr[1] "Còn %(counter)s lần nộp"
 
 #: templates/problem/problem.html:171
 msgid "0 submissions left"
@@ -7556,7 +7558,7 @@ msgstr "Sửa nhóm loại"
 
 #: templates/problem/problem.html:227
 msgid "Manage submissions"
-msgstr "Quản lí submissions"
+msgstr "Quản lý bài nộp"
 
 #: templates/problem/problem.html:243 templates/problem/problem.html:245
 msgid "(partial)"
@@ -7579,7 +7581,6 @@ msgstr "Nguồn bài:"
 msgid "Problem type"
 msgid_plural "Problem types"
 msgstr[0] "Dạng bài"
-msgstr[1] "Dạng bài"
 
 #: templates/problem/problem.html:338
 msgid "Allowed languages"
@@ -7594,7 +7595,6 @@ msgstr "Không có máy chấm %(lang)s đang online"
 msgid "Judge:"
 msgid_plural "Judges:"
 msgstr[0] "Máy chấm"
-msgstr[1] "Các máy chấm"
 
 #: templates/problem/problem.html:375
 msgid "none available"
@@ -7606,7 +7606,7 @@ msgstr "Gửi thắc mắc"
 
 #: templates/problem/problem.html:393
 msgid "Report an issue"
-msgstr "Báo cáo vấn đề"
+msgstr "Gửi phiếu hỗ trợ"
 
 #: templates/problem/problem.html:403
 msgid "Submit Solution"
@@ -7704,7 +7704,15 @@ msgstr "Ngôn ngữ này chỉ chấp nhận nộp bằng file."
 
 #: templates/problem/submit-form.html:68
 msgid "No judge is available for this problem."
-msgstr "Bài tập này hiện tại không chấm."
+msgstr "Hiện chưa có máy chấm cho bài này."
+
+#: templates/ink/problem/submit-form.html
+msgid "You can still write your solution."
+msgstr "Bạn vẫn có thể soạn lời giải."
+
+#: templates/ink/problem/submit-form.html
+msgid "No languages configured"
+msgstr "Bài này chưa được cấu hình ngôn ngữ"
 
 #: templates/problem/submit-form.html:72
 msgid "Submit!"
@@ -7872,6 +7880,66 @@ msgstr "Đặt lại mật khẩu"
 #: templates/registration/password_reset_confirm.html:12
 msgid "Invalid password reset link."
 msgstr "Đường dẫn đặt lại mật khẩu không hợp lệ."
+
+#: judge/jinja2/reference.py
+msgid "Reveal spoiler"
+msgstr "Hiện nội dung ẩn"
+
+#: templates/ink/account/profile-edit.html
+msgid "Preferences"
+msgstr "Tùy chọn"
+
+#: templates/ink/account/profile-edit.html
+msgid "Security"
+msgstr "Bảo mật"
+
+#: templates/ink/account/profile-edit.html
+msgid "Data"
+msgstr "Dữ liệu"
+
+#: templates/ink/components/macros.html
+msgid "Could not copy"
+msgstr "Không sao chép được"
+
+#: templates/ink/auth/account-result.html
+msgid "The activation link is invalid or has expired."
+msgstr "Liên kết kích hoạt không hợp lệ hoặc đã hết hạn."
+
+#: templates/ink/auth/two-factor.html
+msgid "Could not verify the security key. Try again or use a code."
+msgstr "Không xác minh được khóa bảo mật. Hãy thử lại hoặc dùng mã xác thực."
+
+#: templates/ink/account/profile-actions.html
+msgid "The request could not be completed. Please try again."
+msgstr "Không thể hoàn thành yêu cầu. Vui lòng thử lại."
+
+#: templates/status/oj-status.html
+msgid "Could not load OJ stats"
+msgstr "Không tải được thống kê hệ thống"
+
+#: judge/views/error.py
+msgid "Page not found"
+msgstr "Không tìm thấy trang"
+
+#: judge/views/error.py
+msgid "The page may have moved, or the address may be incorrect."
+msgstr "Trang có thể đã được chuyển đi hoặc địa chỉ bạn nhập chưa đúng."
+
+#: judge/views/error.py
+msgid "Access denied"
+msgstr "Không có quyền truy cập"
+
+#: judge/views/error.py
+msgid "You do not have permission to view this page."
+msgstr "Tài khoản của bạn không có quyền xem trang này."
+
+#: judge/views/error.py
+msgid "Something went wrong"
+msgstr "Đã xảy ra lỗi hệ thống"
+
+#: judge/views/error.py
+msgid "The site could not finish this request. Please try again in a moment."
+msgstr "Trang web chưa xử lý được yêu cầu. Vui lòng thử lại sau ít phút."
 
 #: templates/registration/password_reset_done.html:4
 msgid ""
@@ -9204,9 +9272,6 @@ msgstr "URL rút gọn này không hoạt động."
 #~ msgid "Participation ended."
 #~ msgstr "Thời gian tham gia đã kết thúc."
 
-#~ msgid "Penalty"
-#~ msgstr "Penalty"
-
 #~ msgid "Storage"
 #~ msgstr "Lưu trữ"
 
@@ -9227,9 +9292,6 @@ msgstr "URL rút gọn này không hoạt động."
 
 #~ msgid "Apply!"
 #~ msgstr "Áp dụng!"
-
-#~ msgid "Order in contest"
-#~ msgstr "Thứ tự của bài tập trong kỳ thi"
 
 #, python-format
 #~ msgid "Enter access code for \"%s\""
@@ -9263,3 +9325,1094 @@ msgstr "URL rút gọn này không hoạt động."
 
 #~ msgid "Maximum single-case runtime:"
 #~ msgstr "Thời gian chạy test lâu nhất:"
+
+msgid "Skip to content"
+msgstr "Đến nội dung chính"
+
+msgid "Main navigation"
+msgstr "Điều hướng chính"
+
+msgid "System"
+msgstr "Theo hệ thống"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Search problems"
+msgstr "Tìm bài tập"
+
+msgid "Name or ID"
+msgstr "Tên hoặc mã bài"
+
+msgid "Clear filters"
+msgstr "Xóa bộ lọc"
+
+msgid "Advanced filters"
+msgstr "Bộ lọc nâng cao"
+
+msgid "Minimum points"
+msgstr "Điểm tối thiểu"
+
+msgid "Maximum points"
+msgstr "Điểm tối đa"
+
+msgid "Options for this search"
+msgstr "Tùy chọn cho lần tìm này"
+
+msgid "Could not update the results. Try again or open the full page."
+msgstr "Không tải được kết quả. Hãy thử lại hoặc mở trang đầy đủ."
+
+msgid "Open full page"
+msgstr "Mở trang đầy đủ"
+
+msgid "Page"
+msgstr "Trang"
+
+msgid "problems on this page"
+msgstr "bài trên trang"
+
+msgid "Default search options"
+msgstr "Tùy chọn tìm kiếm mặc định"
+
+msgid "Save defaults"
+msgstr "Lưu mặc định"
+
+msgid "AC rate"
+msgstr "Tỉ lệ AC"
+
+msgid "My status"
+msgstr "Của tôi"
+
+msgid "View editorial"
+msgstr "Xem lời giải"
+
+msgid "No matching problems."
+msgstr "Không tìm thấy bài phù hợp."
+
+msgid "Attempted"
+msgstr "Đã thử"
+
+msgid "Pagination"
+msgstr "Phân trang"
+
+msgid "Previous"
+msgstr "Trang trước"
+
+msgid "Problem information"
+msgstr "Thông tin bài tập"
+
+msgid "%(points)s practice points"
+msgstr "%(points)s điểm luyện tập"
+
+msgid "Problem actions"
+msgstr "Thao tác với bài tập"
+
+msgid "Write a solution"
+msgstr "Soạn lời giải"
+
+msgid "Log in to submit"
+msgstr "Đăng nhập để nộp bài"
+
+msgid "Problem workspace"
+msgstr "Đề bài và lời giải"
+
+msgid "Read the problem"
+msgstr "Đọc đề"
+
+msgid "Previous submission"
+msgstr "Lần nộp trước"
+
+msgid "Submitting…"
+msgstr "Đang gửi bài…"
+
+msgid "The submission could not be confirmed. Check My submissions before submitting again."
+msgstr "Chưa xác nhận được bài nộp. Hãy kiểm tra Bài nộp của tôi trước khi gửi lại."
+
+msgid "The server rejected this submission. Your code is still here."
+msgstr "Máy chủ từ chối bài nộp. Mã của bạn vẫn còn trong tab này."
+
+msgid "Your session changed. Sign in again in another tab before continuing."
+msgstr "Phiên đăng nhập đã thay đổi. Hãy đăng nhập lại ở tab khác trước khi tiếp tục."
+
+msgid "Could not save your theme. Your code is still here."
+msgstr "Không lưu được giao diện. Mã của bạn vẫn còn trong tab này."
+
+msgid "Clear the source field before loading a language template."
+msgstr "Xóa nội dung ô mã trước khi tải mã mẫu."
+
+msgid "Check the file type and size for this language."
+msgstr "Kiểm tra loại và kích thước tệp cho ngôn ngữ này."
+
+msgid "Language template saved on this device."
+msgstr "Đã lưu mã mẫu theo ngôn ngữ trên thiết bị này."
+
+msgid "Could not load the language template."
+msgstr "Không tải được mã mẫu."
+
+msgid "Practice submission"
+msgstr "Nộp bài luyện tập"
+
+msgid "Practice points"
+msgstr "Điểm luyện tập"
+
+msgid "Your contest session changed. Reopen the problem before submitting."
+msgstr "Phiên thi đã thay đổi. Hãy mở lại đề trước khi nộp."
+
+msgid "Check My submissions"
+msgstr "Kiểm tra Bài nộp của tôi"
+
+msgid "Sign in again"
+msgstr "Đăng nhập lại"
+
+msgid "Back to editing"
+msgstr "Quay lại soạn mã"
+
+msgid "Open source file"
+msgstr "Mở tệp mã nguồn"
+
+msgid "Load language template"
+msgstr "Tải mã mẫu"
+
+msgid "Attach a file only for a language that requires one."
+msgstr "Chỉ đính kèm tệp khi ngôn ngữ yêu cầu nộp tệp."
+
+msgid "Password requirements"
+msgstr "Yêu cầu về mật khẩu"
+
+msgid "Browse problems"
+msgstr "Mở kho bài"
+
+msgid "Current contests"
+msgstr "Kỳ thi đang diễn ra"
+
+msgid "No posts yet."
+msgstr "Chưa có bài viết."
+
+msgid "Live update paused. The last confirmed result is still shown."
+msgstr "Đã tạm dừng cập nhật trực tiếp. Kết quả xác nhận gần nhất vẫn hiển thị."
+
+msgid "This result is no longer available in this session."
+msgstr "Phiên hiện tại không còn quyền xem kết quả này."
+
+msgid "Refresh result"
+msgstr "Làm mới kết quả"
+
+msgid "Pretest score"
+msgstr "Điểm chấm thử"
+
+msgid "Test score"
+msgstr "Điểm theo test"
+
+msgid "Waiting for the judge to report the result."
+msgstr "Đang chờ máy chấm trả kết quả."
+
+msgid "Edit and resubmit"
+msgstr "Sửa và nộp lại"
+
+msgid "No test results are available."
+msgstr "Chưa có kết quả từng test."
+
+msgid "Test details"
+msgstr "Chi tiết test"
+
+msgid "New submissions are available."
+msgstr "Có bài nộp mới."
+
+msgid "No submissions yet."
+msgstr "Chưa có bài nộp."
+
+msgid "Review the submission errors"
+msgstr "Xem lỗi nộp bài"
+
+msgid "Contest navigation"
+msgstr "Điều hướng kỳ thi"
+
+msgid "Contest room"
+msgstr "Phòng thi"
+
+msgid "Public Rankings"
+msgstr "Bảng xếp hạng công khai"
+
+msgid "Virtual participation"
+msgstr "Đang thi thử"
+
+msgid "Spectating"
+msgstr "Đang xem kỳ thi"
+
+msgid "Participating"
+msgstr "Đang dự thi"
+
+msgid "Upcoming contest"
+msgstr "Kỳ thi sắp diễn ra"
+
+msgid "Contest in progress"
+msgstr "Kỳ thi đang diễn ra"
+
+msgid "Your contest window has ended"
+msgstr "Lượt thi của bạn đã hết giờ"
+
+msgid "An access code is required."
+msgstr "Kỳ thi yêu cầu mã tham gia."
+
+msgid "Confirm leaving"
+msgstr "Xác nhận rời kỳ thi"
+
+msgid "Contest points"
+msgstr "Điểm thi"
+
+msgid "Unavailable problem"
+msgstr "Đề chưa mở"
+
+msgid "Contest access code"
+msgstr "Mã vào kỳ thi"
+
+msgid "No contests"
+msgstr "Chưa có kỳ thi"
+
+msgid "My active contests"
+msgstr "Kỳ thi tôi đang tham gia"
+
+msgid "Search contests"
+msgstr "Tìm kỳ thi"
+
+msgid "Private contests"
+msgstr "Kỳ thi riêng tư"
+
+msgid "Include"
+msgstr "Bao gồm"
+
+msgid "Previous month"
+msgstr "Tháng trước"
+
+msgid "Next month"
+msgstr "Tháng sau"
+
+msgid "Show all organizations"
+msgstr "Hiện mọi tổ chức"
+
+msgid "Search organization"
+msgstr "Tìm tổ chức"
+
+msgid "Hide virtual participations"
+msgstr "Ẩn lượt thi ảo"
+
+msgid "Tie-breaker"
+msgstr "Chỉ số phụ"
+
+msgid "The scoreboard is frozen."
+msgstr "Bảng xếp hạng đã đóng băng."
+
+msgid "No standings yet."
+msgstr "Chưa có kết quả xếp hạng."
+
+msgid "Replay"
+msgstr "Phát lại"
+
+msgid "Return to standings"
+msgstr "Quay về bảng hiện tại"
+
+msgid "Loading replay…"
+msgstr "Đang tải dữ liệu phát lại…"
+
+msgid "Hide virtual participations to use replay."
+msgstr "Ẩn lượt thi thử để phát lại."
+
+msgid "Replay time"
+msgstr "Mốc phát lại"
+
+msgid "Play"
+msgstr "Phát"
+
+msgid "Pause"
+msgstr "Tạm dừng"
+
+msgid "Unable to refresh the standings. Try again."
+msgstr "Không làm mới được bảng xếp hạng. Hãy thử lại."
+
+msgid "Replay is unavailable."
+msgstr "Không thể phát lại kỳ thi này."
+
+msgid "Ghost"
+msgstr "Lượt thi bổ sung"
+
+msgid "Attempts"
+msgstr "Lượt thử"
+
+msgid "Restore participant"
+msgstr "Khôi phục thí sinh"
+
+msgid "Disqualify participant"
+msgstr "Loại thí sinh"
+
+msgid "Your virtual participation"
+msgstr "Lượt thi thử của bạn"
+
+msgid "The official standings are not available."
+msgstr "Bảng xếp hạng chính thức chưa mở."
+
+msgid "This contest is private."
+msgstr "Đây là kỳ thi riêng tư."
+
+msgid "View rankings"
+msgstr "Xem bảng xếp hạng"
+
+msgid "Practice with the problem archive and follow contests from the LHPOJ community."
+msgstr "Luyện tập trong kho bài và theo dõi các kỳ thi của cộng đồng LHPOJ."
+
+msgid "News and events"
+msgstr "Bảng tin và sự kiện"
+
+msgid "Return to contest"
+msgstr "Trở lại kỳ thi"
+
+msgid "Recent comments"
+msgstr "Bình luận gần đây"
+
+msgid "Top rated users"
+msgstr "Thành viên rating cao"
+
+msgid "Pinned"
+msgstr "Đã ghim"
+
+msgid "Post actions"
+msgstr "Thao tác bài viết"
+
+msgid "All posts"
+msgstr "Tất cả bài viết"
+
+msgid "Write a post"
+msgstr "Viết bài"
+
+msgid "Search posts"
+msgstr "Tìm bài viết"
+
+msgid "Blog tag"
+msgstr "Chủ đề bài viết"
+
+msgid "Top votes"
+msgstr "Nhiều lượt bình chọn"
+
+msgid "Unpublished post"
+msgstr "Bài viết chưa công bố"
+
+msgid "Use this editorial when stuck. Write your own solution before submitting."
+msgstr "Hãy đọc lời giải khi cần gợi ý và tự viết mã trước khi nộp."
+
+msgid "Comment guidelines"
+msgstr "Quy định bình luận"
+
+msgid "Link to comment"
+msgstr "Liên kết đến bình luận"
+
+msgid "Reply to %(user)s"
+msgstr "Trả lời %(user)s"
+
+msgid "Comment pages"
+msgstr "Các trang bình luận"
+
+msgid "Comment history"
+msgstr "Lịch sử bình luận"
+
+msgid "Back to comment"
+msgstr "Quay lại bình luận"
+
+msgid "Older revision"
+msgstr "Bản cũ hơn"
+
+msgid "Newer revision"
+msgstr "Bản mới hơn"
+
+msgid "Could not load the preview."
+msgstr "Không tải được bản xem trước."
+
+msgid "Solved problems"
+msgstr "Bài đã giải"
+
+msgid "Profile and security"
+msgstr "Hồ sơ và bảo mật"
+
+msgid "Rating history shown in the table below"
+msgstr "Biểu đồ dựa trên bảng lịch sử rating bên dưới"
+
+msgid "Find a username"
+msgstr "Tìm tên đăng nhập"
+
+msgid "Find my row"
+msgstr "Tìm vị trí của tôi"
+
+msgid "No members found."
+msgstr "Không tìm thấy thành viên."
+
+msgid "No public scored submissions."
+msgstr "Chưa có bài nộp công khai được tính điểm."
+
+msgid "Tickets are visible to their author and the people handling them."
+msgstr "Người gửi và người xử lý có thể xem phiếu hỗ trợ."
+
+msgid "Open tickets only"
+msgstr "Chỉ phiếu đang mở"
+
+msgid "Default ticket filters"
+msgstr "Bộ lọc phiếu mặc định"
+
+msgid "No matching tickets."
+msgstr "Không có phiếu hỗ trợ phù hợp."
+
+msgid "Open ticket"
+msgstr "Mở phiếu hỗ trợ"
+
+msgid "This message goes to the people handling the ticket."
+msgstr "Tin nhắn này chỉ xuất hiện trong phiếu hỗ trợ."
+
+msgid "Ticket conversation"
+msgstr "Trao đổi trong phiếu hỗ trợ"
+
+msgid "Closed the ticket"
+msgstr "Đã đóng phiếu"
+
+msgid "Reopened the ticket"
+msgstr "Đã mở lại phiếu"
+
+msgid "Edit notes"
+msgstr "Sửa ghi chú"
+
+msgid "These notes are visible to the assignees and staff who can manage tickets."
+msgstr "Chỉ người được giao và quản trị viên có quyền xử lý phiếu mới xem được ghi chú."
+
+msgid "Open notification"
+msgstr "Mở thông báo"
+
+msgid "Mark unread"
+msgstr "Đánh dấu chưa đọc"
+
+msgid "Mark read"
+msgstr "Đánh dấu đã đọc"
+
+msgid "System information"
+msgstr "Thông tin hệ thống"
+
+msgid "Judge status"
+msgstr "Trạng thái máy chấm"
+
+msgid "Version matrix"
+msgstr "Ma trận phiên bản"
+
+msgid "Community tags"
+msgstr "Nhãn cộng đồng"
+
+msgid "Runtime version unavailable."
+msgstr "Chưa có thông tin phiên bản."
+
+msgid "No runtimes are available."
+msgstr "Chưa có môi trường chấm khả dụng."
+
+msgid "Open magazine in a new page"
+msgstr "Mở trang tạp chí"
+
+msgid "Add a tagged problem"
+msgstr "Thêm bài gắn nhãn"
+
+msgid "Open original problem"
+msgstr "Mở đề gốc"
+
+msgid "Show community tags"
+msgstr "Hiện nhãn cộng đồng"
+
+msgid "No tags yet."
+msgstr "Chưa có nhãn."
+
+msgid "Classic form"
+msgstr "Biểu mẫu cũ"
+
+msgid "Blog guidelines"
+msgstr "Hướng dẫn viết blog"
+
+msgid "Add row"
+msgstr "Thêm dòng"
+
+msgid "No results found"
+msgstr "Không tìm thấy kết quả"
+
+msgid "Could not load search results."
+msgstr "Không tải được kết quả tìm kiếm."
+
+msgid "Manage problem"
+msgstr "Quản lý đề"
+
+msgid "Manage problems"
+msgstr "Quản lý đề"
+
+msgid "Affected contests"
+msgstr "Kỳ thi bị ảnh hưởng"
+
+msgid "The matching submissions have changed. Preview again."
+msgstr "Danh sách bài phù hợp đã thay đổi. Hãy xem trước lại."
+
+msgid "Download package"
+msgstr "Tải gói dữ liệu"
+
+msgid "View generated configuration"
+msgstr "Xem cấu hình đã tạo"
+
+msgid "Files in package"
+msgstr "Tệp trong gói dữ liệu"
+
+msgid "Use the order field to place test cases and batch boundaries."
+msgstr "Dùng trường thứ tự để sắp xếp ca kiểm thử và mốc phân nhóm."
+
+msgid "Detailed case comparison"
+msgstr "So sánh chi tiết theo ca kiểm thử"
+
+msgid "First submission"
+msgstr "Bài nộp thứ nhất"
+
+msgid "Second submission"
+msgstr "Bài nộp thứ hai"
+
+msgid "Review the language mapping before importing the package."
+msgstr "Kiểm tra cách ghép ngôn ngữ trước khi nhập gói."
+
+msgid "Choose a different site language for each statement."
+msgstr "Chọn một ngôn ngữ trang web riêng cho mỗi bản đề."
+
+msgid "Select the package again before submitting."
+msgstr "Chọn lại gói dữ liệu trước khi gửi."
+
+msgid "Submit contest solutions to MOSS for comparison."
+msgstr "Gửi lời giải trong kỳ thi đến MOSS để so sánh."
+
+msgid "The task could not be completed."
+msgstr "Không thể hoàn thành tác vụ."
+
+msgid "Waiting for the task to start…"
+msgstr "Đang chờ tác vụ bắt đầu…"
+
+msgid "Active filters"
+msgstr "Bộ lọc đang dùng"
+
+msgid "Back to the statement"
+msgstr "Xem lại đề"
+
+msgid "All submissions for this problem"
+msgstr "Tất cả bài nộp của đề"
+
+msgid "My contest submissions"
+msgstr "Bài nộp của tôi trong kỳ thi"
+
+msgid "Contest submissions"
+msgstr "Bài nộp của kỳ thi"
+
+#, python-format
+msgid "Menu for %(username)s"
+msgstr "Menu của %(username)s"
+
+#, python-format
+msgid "Remove filter %(filter)s"
+msgstr "Bỏ bộ lọc %(filter)s"
+
+#, python-format
+msgid "Minimum points: %(points)s"
+msgstr "Điểm từ %(points)s"
+
+#, python-format
+msgid "Maximum points: %(points)s"
+msgstr "Điểm đến %(points)s"
+
+msgid "Source code"
+msgstr "Mã nguồn"
+
+msgid "Handle"
+msgstr "Tài khoản"
+
+msgid "Displayed on profile"
+msgstr "Đang hiển thị"
+
+msgid "Performance points"
+msgstr "Điểm hiệu suất"
+
+msgid "Breadcrumb"
+msgstr "Đường dẫn điều hướng"
+
+msgid "New here?"
+msgstr "Chưa có tài khoản?"
+
+msgid "Username or display name"
+msgstr "Tên đăng nhập hoặc tên hiển thị"
+
+#, python-format
+msgid "No matching users for \"%(query)s\"."
+msgstr "Không tìm thấy người dùng nào khớp với \"%(query)s\"."
+
+#, python-format
+msgid "Showing %(count)s matching users for \"%(query)s\"."
+msgstr "Hiển thị %(count)s người dùng khớp với \"%(query)s\"."
+
+msgid "Select visible"
+msgstr "Chọn các mục đang hiển thị"
+
+msgid "Posts"
+msgstr "Bài viết"
+
+msgid "Leave blank for no limit."
+msgstr "Để trống nếu không giới hạn."
+
+msgid "add another"
+msgstr "Thêm dòng khác"
+
+msgid "Switch to drag and drop mode"
+msgstr "Chuyển sang chế độ kéo thả"
+
+msgid "Switch to manual order mode"
+msgstr "Chuyển sang chế độ nhập thứ tự"
+
+msgid "Order in contest"
+msgstr "Thứ tự trong kỳ thi"
+
+msgid "Input"
+msgstr "Đầu vào"
+
+msgid "Output"
+msgstr "Đầu ra"
+
+msgid "Magazine"
+msgstr "Tạp chí"
+
+msgid "Points range"
+msgstr "Khoảng điểm"
+
+msgid "AND"
+msgstr "VÀ"
+
+msgid "OR"
+msgstr "HOẶC"
+
+#, python-format
+msgid "%(count)s characters"
+msgstr "%(count)s ký tự"
+
+msgid "Could not save your theme."
+msgstr "Không lưu được giao diện đã chọn."
+
+msgid "Account"
+msgstr "Tài khoản"
+
+msgid "Profile"
+msgstr "Hồ sơ"
+
+msgid "Tickets"
+msgstr "Phiếu hỗ trợ"
+
+msgid "Home sections"
+msgstr "Các mục trên trang chủ"
+
+msgid "Unban"
+msgstr "Bỏ cấm"
+
+msgid "Ban"
+msgstr "Cấm"
+
+msgid "Account settings"
+msgstr "Cài đặt tài khoản"
+
+msgid "Terms & Conditions"
+msgstr "Điều khoản sử dụng"
+
+msgid "Log in to vote"
+msgstr "Đăng nhập để bình chọn"
+
+msgid "Time limit"
+msgstr "Giới hạn thời gian"
+
+msgid "Memory limit"
+msgstr "Giới hạn bộ nhớ"
+
+msgid "Contribution"
+msgstr "Đóng góp"
+
+msgid "Unrated"
+msgstr "Chưa có rating"
+
+msgid "Blog posts"
+msgstr "Bài blog"
+
+msgid "Log in to comment"
+msgstr "Đăng nhập để bình luận"
+
+msgid "Open"
+msgstr "Đang mở"
+
+msgid "Closed"
+msgstr "Đã đóng"
+
+msgid "All tickets"
+msgstr "Tất cả phiếu hỗ trợ"
+
+msgid "Contest views"
+msgstr "Các chế độ xem kỳ thi"
+
+msgid "Calendar months"
+msgstr "Chuyển tháng"
+
+msgid "Starts"
+msgstr "Bắt đầu"
+
+msgid "Ends"
+msgstr "Kết thúc"
+
+msgid "Remaining"
+msgstr "Còn lại"
+
+msgid "Registered"
+msgstr "Đã đăng ký"
+
+msgid "Participants"
+msgstr "Người tham gia"
+
+msgid "participants"
+msgstr "người tham gia"
+
+msgid "Private"
+msgstr "Riêng tư"
+
+msgid "New contest"
+msgstr "Tạo kỳ thi"
+
+msgid "Contest name"
+msgstr "Tên kỳ thi"
+
+msgid "members"
+msgstr "thành viên"
+
+msgid "Virtual"
+msgstr "Thi ảo"
+
+msgid "Disqualified"
+msgstr "Đã bị loại"
+
+msgid "Show ghost participations"
+msgstr "Hiện lượt thi tham chiếu"
+
+msgid "Penalty"
+msgstr "Điểm phạt"
+
+msgid "Bonus"
+msgstr "Điểm thưởng"
+
+msgid "Membership"
+msgstr "Tư cách thành viên"
+
+msgid "No pending requests."
+msgstr "Không có yêu cầu đang chờ."
+
+msgid "No requests."
+msgstr "Không có yêu cầu."
+
+msgid "Group"
+msgstr "Nhóm"
+
+msgid "Problem name, contest, or tag"
+msgstr "Tên bài, kỳ thi hoặc dạng bài"
+
+msgid "Filter tags…"
+msgstr "Tìm dạng bài…"
+
+msgid "Filter tags"
+msgstr "Tìm dạng bài"
+
+msgid "Tag match mode"
+msgstr "Điều kiện khớp dạng bài"
+
+msgid "Submission views"
+msgstr "Các chế độ xem bài nộp"
+
+msgid "Source"
+msgstr "Mã nguồn"
+
+msgid "Diff"
+msgstr "So sánh"
+
+msgid "Memory"
+msgstr "Bộ nhớ"
+
+msgid "Confirm"
+msgstr "Xác nhận"
+
+msgid "Could not copy source."
+msgstr "Không sao chép được mã nguồn."
+
+msgid "Back to contest"
+msgstr "Quay lại kỳ thi"
+
+msgid "Back"
+msgstr "Quay lại"
+
+msgid "Groups"
+msgstr "Nhóm bài"
+
+msgid "Back to test data"
+msgstr "Quay lại dữ liệu kiểm thử"
+
+msgid "Generated configuration"
+msgstr "Cấu hình đã tạo"
+
+msgid "The submissions are identical."
+msgstr "Hai bài nộp giống nhau."
+
+msgid "Diff Result"
+msgstr "Kết quả so sánh"
+
+msgid "Submission"
+msgstr "Bài nộp"
+
+msgid "Compare"
+msgstr "So sánh"
+
+msgid "Back to problem"
+msgstr "Quay lại bài tập"
+
+msgid "Submission ID"
+msgstr "Mã bài nộp"
+
+msgid "Progress"
+msgstr "Tiến độ"
+
+msgid "Continue"
+msgstr "Tiếp tục"
+
+msgid "Offline"
+msgstr "Ngoại tuyến"
+
+msgid "Runtime"
+msgstr "Môi trường chạy"
+
+msgid "Searching…"
+msgstr "Đang tìm…"
+
+msgid "Loading more results…"
+msgstr "Đang tải thêm kết quả…"
+
+msgid "Organization only"
+msgstr "Chỉ dành cho tổ chức"
+
+msgid "Rated"
+msgstr "Tính rating"
+
+msgid "Add new case below"
+msgstr "Thêm test bên dưới"
+
+msgid "Drag to reorder"
+msgstr "Kéo để đổi thứ tự"
+
+msgid "Move up"
+msgstr "Chuyển lên"
+
+msgid "Move down"
+msgstr "Chuyển xuống"
+
+msgid "Test data package"
+msgstr "Gói dữ liệu chấm"
+
+msgid "Could not build the ZIP file."
+msgstr "Không thể tạo tệp ZIP."
+
+msgid "No matching input and output files were found."
+msgstr "Không tìm thấy cặp input và output mới để thêm."
+
+msgid "There are too many test cases to add."
+msgstr "Số test case vượt quá giới hạn cho phép."
+
+msgid "Test cases were added. Save to apply the changes."
+msgstr "Đã thêm test case. Bấm Lưu để áp dụng."
+
+msgid "ZIP ready. Save to upload it."
+msgstr "Tệp ZIP đã sẵn sàng. Bấm Lưu để tải lên."
+
+msgid "Build ZIP"
+msgstr "Tạo ZIP"
+
+msgid "Add cases from ZIP"
+msgstr "Thêm test từ ZIP"
+
+msgid "Judge configuration"
+msgstr "Cấu hình chấm"
+
+msgid "Add batch"
+msgstr "Thêm batch"
+
+msgid "No test cases yet."
+msgstr "Chưa có test case."
+
+msgid "Precision"
+msgstr "Độ chính xác"
+
+msgid "Options"
+msgstr "Tùy chọn"
+
+msgid "Drop files here"
+msgstr "Kéo thả các tệp vào đây"
+
+msgid "Select all rows for deletion"
+msgstr "Đánh dấu xóa tất cả các dòng"
+
+msgid "First submission ID"
+msgstr "ID bài nộp thứ nhất"
+
+msgid "Second submission ID"
+msgstr "ID bài nộp thứ hai"
+
+msgid "Ticket information"
+msgstr "Thông tin phiếu hỗ trợ"
+
+msgid "Ticket"
+msgstr "Phiếu hỗ trợ"
+
+msgid "No notes yet."
+msgstr "Chưa có ghi chú."
+
+msgid "Mark this ticket as helpful."
+msgstr "Đánh dấu phiếu hỗ trợ này có đóng góp hữu ích."
+
+msgid "Related page URL"
+msgstr "URL trang liên quan"
+
+msgid "Message"
+msgstr "Nội dung"
+
+msgid "Key"
+msgstr "Mã định danh"
+
+msgid "Ban reason"
+msgstr "Lý do cấm"
+
+msgid "Paid credit"
+msgstr "Tín dụng đã mua"
+
+msgid "Checker type"
+msgstr "Loại trình kiểm tra"
+
+msgid "Main tutorial language"
+msgstr "Ngôn ngữ lời giải chính"
+
+msgid "Statement languages"
+msgstr "Ngôn ngữ đề bài"
+
+msgid "Generate code"
+msgstr "Sinh mã"
+
+msgid "Create short URL"
+msgstr "Tạo URL rút gọn"
+
+msgid "Problem code, name, contest, or tag"
+msgstr "Mã bài, tên bài, kỳ thi hoặc thẻ"
+
+msgid "Enter your source code."
+msgstr "Bạn chưa nhập mã nguồn."
+
+msgid "Submit either source code or a file."
+msgstr "Chỉ gửi mã nguồn hoặc tệp, chọn một trong hai."
+
+msgid "Upload a source file for this language."
+msgstr "Hãy tải tệp mã nguồn lên cho ngôn ngữ này."
+
+msgid "End time must be later than start time."
+msgstr "Giờ kết thúc phải sau giờ bắt đầu."
+
+msgid "New problem"
+msgstr "Tạo bài mới"
+
+msgid "Import Polygon"
+msgstr "Nhập từ Polygon"
+
+msgid "Post summary"
+msgstr "Tóm tắt bài viết"
+
+msgid "Delete blog post"
+msgstr "Xóa bài viết"
+
+msgid "Search choices"
+msgstr "Tìm trong các lựa chọn"
+
+msgid "Image unavailable"
+msgstr "Ảnh không khả dụng"
+
+msgid "No contest events this month."
+msgstr "Tháng này không có sự kiện kỳ thi."
+
+msgid "Tab indents. Press Escape, then Tab to leave the editor."
+msgstr "Tab dùng để thụt dòng. Nhấn Escape rồi Tab để rời ô soạn thảo."
+
+#, python-format
+msgid "Files ending in .%(extension)s must be no larger than %(limit)s MB."
+msgstr "Tệp có đuôi .%(extension)s được phép có dung lượng tối đa %(limit)s MB."
+
+msgid "Custom checkers"
+msgstr "Trình kiểm tra tùy chỉnh"
+
+msgid "Floating-point checker"
+msgstr "Trình kiểm tra số thực"
+
+msgid ""
+"Use a clear title and a short summary so readers can identify the topic from"
+" the post list."
+msgstr ""
+"Đặt tiêu đề rõ ràng và viết tóm tắt ngắn để người đọc nhận ra chủ đề từ danh"
+" sách bài viết."
+
+msgid ""
+"Preview Markdown, formulas, and images before publishing. Add alternative "
+"text to meaningful images."
+msgstr ""
+"Xem trước Markdown, công thức và ảnh trước khi đăng. Thêm văn bản thay thế "
+"cho ảnh có nội dung."
+
+msgid ""
+"Check the publication time and visibility. Keep drafts private until they "
+"are ready."
+msgstr ""
+"Kiểm tra giờ đăng và chế độ hiển thị. Giữ bản nháp ở chế độ riêng tư cho đến"
+" khi hoàn tất."
+
+msgid ""
+"Credit the original authors and avoid sharing private information or "
+"solutions for ongoing contests."
+msgstr ""
+"Ghi nguồn và tên tác giả. Tránh chia sẻ thông tin riêng tư hoặc lời giải của"
+" kỳ thi đang diễn ra."
+
+msgid ""
+"The checker compares a submission’s output with the expected output. Use the"
+" standard checker when each test has a single expected output."
+msgstr ""
+"Trình kiểm tra so sánh đầu ra của bài nộp với đáp án. Dùng trình kiểm tra "
+"chuẩn khi mỗi test có một đầu ra mong đợi."
+
+msgid ""
+"Use a floating-point checker when answers can differ within an allowed "
+"numerical tolerance. Set the tolerance to match the problem statement."
+msgstr ""
+"Dùng trình kiểm tra số thực nếu đáp án có thể sai khác trong giới hạn cho "
+"phép. Đặt sai số theo đề bài."
+
+msgid ""
+"Use a custom checker when several outputs can be correct. Upload the checker"
+" file through the test data form and select the matching checker type."
+msgstr ""
+"Dùng trình kiểm tra tùy chỉnh nếu có nhiều đầu ra đúng. Tải tệp kiểm tra lên"
+" trong biểu mẫu dữ liệu chấm và chọn loại tương ứng."
+
+msgid ""
+"Before publishing, test the checker on known correct answers, alternative "
+"valid answers, and incorrect answers."
+msgstr ""
+"Trước khi công bố bài, thử trình kiểm tra với đáp án chuẩn, các đáp án đúng "
+"khác và đáp án sai."
+
+#, python-format
+msgid "Times use the %(zone)s time zone."
+msgstr "Giờ đăng tính theo múi giờ %(zone)s."
+
+msgid "Administrators"
+msgstr "Quản trị viên"
+
+msgid "Contest ID"
+msgstr "Mã kỳ thi"

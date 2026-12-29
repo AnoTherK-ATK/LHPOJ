@@ -84,17 +84,27 @@ class Language(models.Model):
 
     @cached_property
     def short_display_name(self):
-        return self.short_name or self.key
+        value = (self.short_name or self.key or '').strip()
+        if self.key == 'PY3' and value.lower().replace(' ', '').startswith('python33.'):
+            return 'Python 3'
+        return value
 
     def __str__(self):
+        value = (self.name or '').strip()
+        if self.key == 'PY3' and value.lower().replace(' ', '').startswith('python33.'):
+            return 'Python 3'
         return self.name
 
     @cached_property
     def display_name(self):
+        name = str(self)
         if self.info:
-            return '%s (%s)' % (self.name, self.info)
+            info = self.info.strip()
+            if self.key == 'PY3' and info in ('3.', '3'):
+                return name
+            return '%s (%s)' % (name, self.info)
         else:
-            return self.name
+            return name
 
     @classmethod
     def get_python3(cls):

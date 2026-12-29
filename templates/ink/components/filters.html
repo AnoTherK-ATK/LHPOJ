@@ -1,0 +1,29 @@
+{% macro search_field(label, name, value='', id=none, placeholder=none, required=false) -%}
+    <label class="search-field">
+        <span>{{ label }}</span>
+        <span class="search-control">
+            <input type="search" name="{{ name }}" value="{{ value }}" aria-keyshortcuts="Control+K Meta+K"
+                   {% if id %}id="{{ id }}"{% endif %}
+                   {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+                   {% if required %}required{% endif %}>
+        </span>
+    </label>
+{%- endmacro %}
+
+{% macro filter_dropdown(label, name, options, selected) -%}
+    <details class="filter-dropdown" data-filter-dropdown>
+        <summary aria-label="{{ label }}">
+            <span>{{ label }}</span>
+            <span class="filter-count" data-filter-count{% if not selected %} hidden{% endif %}>{{ selected|length }}</span>
+        </summary>
+        <fieldset class="filter-options">
+            <legend class="sr-only">{{ label }}</legend>
+            {% for value, text in options %}
+                <label class="check">
+                    <input type="checkbox" name="{{ name }}" value="{{ value }}"{% if value in selected %} checked{% endif %}>
+                    {{ text }}
+                </label>
+            {% endfor %}
+        </fieldset>
+    </details>
+{%- endmacro %}

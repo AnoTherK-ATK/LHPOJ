@@ -1,0 +1,85 @@
+{% from 'ink/components/macros.html' import pagination with context %}
+<section id="problem-results" aria-labelledby="result-summary">
+    {% if ink_filter_chips %}
+        <ul class="active-problem-filters" aria-label="{{ _('Active filters') }}">
+            {% for label, href in ink_filter_chips %}
+                <li><a href="{{ href }}" aria-label="{{ _('Remove filter %(filter)s', filter=label) }}">{{ label }} <span aria-hidden="true">×</span></a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <div class="result-bar">
+        <h2 id="result-summary" tabindex="-1">{{ _('Page') }} {{ page_obj.number }} · {{ problems|length }} {{ _('problems on this page') }}</h2>
+        <div class="result-actions">
+            {% if not organization %}<a class="button" href="{{ url('problem_random') }}{% if ink_random_query %}?{{ ink_random_query }}{% endif %}">{{ _('Random') }}</a>{% endif %}
+            {% if request.user.is_superuser and not organization %}
+                <a class="button" href="{{ url('admin:judge_problem_changelist') }}">{{ _('Admin') }}</a>
+            {% endif %}
+        </div>
+    </div>
+    {% if problems %}
+        {% set columns = [('code', _('ID')), ('name', _('Problem')), ('group', _('Category'))] %}
+        {% if show_types %}{% set columns = columns + [('type', _('Problem types'))] %}{% endif %}
+        {% set columns = columns + [('points', _('Points')), ('ac_rate', _('AC rate')), ('user_count', _('# AC')), ('editorial', _('Editorial'))] %}
+        {% if request.user.is_authenticated %}{% set columns = columns + [('solved', _('My status'))] %}{% endif %}
+        <table class="problem-table problem-list-table" role="table" aria-labelledby="result-summary">
+            <thead role="rowgroup">
+                <tr role="row" data-ink-get hx-boost="true">
+                    {% for key, label in columns %}
+                        <th role="columnheader" scope="col" class="col-{{ key }}{% if key in ('points', 'ac_rate', 'user_count') %} number{% elif key in ('code', 'group') %} problem-text-column{% endif %}"
+                            {% if ink_order.lstrip('-') == key %}aria-sort="{{ 'descending' if ink_order.startswith('-') else 'ascending' }}"{% endif %}>
+                            <a href="{{ sort_links[key] }}">{{ label }}{{ sort_order[key] }}</a>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody role="rowgroup">
+                {% for problem in problems %}
+                    {% set detail = url('problem_detail', problem.code) %}
+                    <tr role="row" id="problem-{{ problem.code }}">
+                        <td role="cell" class="col-code number" data-label="{{ _('ID') }}"><a href="{{ detail }}">{{ problem.code }}</a></td>
+                        <td role="cell" class="col-name problem-name"><a data-problem-link href="{{ detail }}">{{ problem.i18n_name or problem.name }}</a>
+                            {% if not problem.is_public %}<small>{{ _('Private') }}</small>{% endif %}
+                        </td>
+                        <td role="cell" class="col-group" data-label="{{ _('Category') }}">{{ problem.group.full_name }}</td>
+                        {% if show_types %}<td role="cell" class="col-type" data-label="{{ _('Problem types') }}">{{ problem.types_list|join(', ') }}</td>{% endif %}
+                        <td role="cell" class="col-points number" data-label="{{ _('Points') }}">{{ problem.points|floatformat(2) }}</td>
+                        <td role="cell" class="col-ac_rate number" data-label="{{ _('AC rate') }}">{{ problem.ac_rate|floatformat(1) }}%</td>
+                        <td role="cell" class="col-user_count number" data-label="{{ _('# AC') }}"><a href="{{ url('ranked_submissions', problem.code) }}">{{ problem.user_count }}</a></td>
+                        <td role="cell" class="col-editorial" data-label="{{ _('Editorial') }}">
+                            {% if problem.has_public_editorial %}
+                                <a href="{{ url('problem_editorial', problem.code) }}">{{ _('View editorial') }}</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        {% if request.user.is_authenticated %}
+                            <td role="cell" class="col-solved" data-label="{{ _('My status') }}">
+                                {% if problem.id in completed_problem_ids or problem.id in attempted_problems %}
+                                    {% set solved = problem.id in completed_problem_ids %}
+                                    {% set status_label = _('Solved') if solved else _('Attempted') %}
+                                    <a class="problem-progress-link {{ 'status-solved' if solved else 'status-attempted' }}"
+                                       href="{{ url('user_submissions', problem.code, request.user.username) }}"
+                                       title="{{ status_label }}">
+                                        <span class="problem-progress-icon {{ 'is-solved' if solved else 'is-attempted' }}" aria-hidden="true"></span>
+                                        <span class="sr-only">{{ status_label }}</span>
+                                    </a>
+                                {% else %}—{% endif %}
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {{ pagination(page_obj, page_prefix, first_page_href) }}
+    {% else %}
+        <p class="notice">{{ _('No matching problems.') }} <a href="{{ ink_list_url }}?search=">{{ _('Clear filters') }}</a></p>
+    {% endif %}
+    {% if hot_problems %}
+        <aside class="hot-problems">
+            <h2>{{ _('Hot problems') }}</h2>
+            <ul>
+                {% for problem in hot_problems %}
+                    <li><a href="{{ url('problem_detail', problem.code) }}">{{ problem.name }}</a></li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
+</section>

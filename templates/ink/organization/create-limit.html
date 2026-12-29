@@ -1,0 +1,8 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <section class="ink-panel community-reading">
+        <p>{{ (_('You are not allowed to create new organizations because you are the administrator of **more than %(limit)s** organizations. Please use your existing organizations.', limit=admin_limit))|markdown('default', strip_paragraphs=True) }}</p>
+        <ul class="ink-link-list">{% for org in admin_of %}<li><a href="{{ org.get_absolute_url() }}">{{ org.name }}</a></li>{% endfor %}</ul>
+        <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
+    </section>
+{% endblock %}

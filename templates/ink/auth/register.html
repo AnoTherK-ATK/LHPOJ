@@ -1,0 +1,34 @@
+{% extends 'ink/auth/base.html' %}
+{% block js_media %}{% if form.captcha %}{{ recaptcha_init(LANGUAGE_CODE) }}{% endif %}{% endblock %}
+{% block body %}
+    {% if not oauth_only %}
+        <form method="post" action="{{ url('registration_register') }}" class="auth-form">
+            {% csrf_token %}
+            {% if form.non_field_errors() %}<div class="form-errors" role="alert">{{ form.non_field_errors() }}</div>{% endif %}
+            {% for field in form.visible_fields() %}
+                <div class="auth-field{% if field.widget_type == 'checkbox' %} auth-field-check{% endif %}">
+                    {% if field.widget_type == 'checkbox' %}
+                        <div class="tool-checkbox">
+                            {{ field }}
+                            {{ field.label_tag() }}
+                        </div>
+                    {% else %}
+                        {{ field.label_tag() }}
+                        {{ field }}
+                    {% endif %}
+                    {% if field.name == 'password1' and password_validators %}
+                        <div class="auth-password-reqs form-note" id="{{ field.auto_id }}_helptext">
+                            <strong>{{ _('Password requirements') }}</strong>
+                            <ul>{% for validator in password_validators %}<li>{{ validator.get_help_text() }}</li>{% endfor %}</ul>
+                        </div>
+                    {% elif field.help_text %}<p class="form-note">{{ field.help_text }}</p>{% endif %}
+                    {% if field.errors %}<div class="form-errors" role="alert">{{ field.errors }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            {% for field in form.hidden_fields() %}{{ field }}{% endfor %}
+            <button type="submit" class="ui-btn ui-btn--primary primary">{{ _('Register!') }}</button>
+        </form>
+    {% endif %}
+    {% include 'ink/auth/oauth.html' %}
+    {% if tos_url %}<p><a href="{{ tos_url }}">{{ _('Terms & Conditions') }}</a></p>{% endif %}
+{% endblock %}

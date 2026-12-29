@@ -1,0 +1,9 @@
+{% extends 'base_ink.html' %}
+{% block meta %}<meta name="referrer" content="no-referrer">{% endblock %}
+{% block body %}
+    <form action="{{ request.path }}" method="get" class="auth-form auth-main">
+        <label for="ranking-code">{{ _('Ranking access code required') }}</label>
+        <input id="ranking-code" name="code" type="password" autocomplete="off" required>
+        <button type="submit" class="primary">{{ _('View rankings') }}</button>
+    </form>
+{% endblock %}

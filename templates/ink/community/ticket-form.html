@@ -1,0 +1,18 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import markdown_preview with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar"><a href="{{ url('ticket_list') }}">{{ _('Tickets') }}</a></nav>
+{% endblock %}
+{% block body %}
+    <p class="notice">{{ _('This message goes to the people handling the ticket.') }}</p>
+    <form method="post" class="community-form community-reading">
+        {% csrf_token %}
+        {{ form.non_field_errors() }}
+        <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}{{ form.title.errors }}
+        {% if form.issue_url.field.required %}
+            <label for="{{ form.issue_url.id_for_label }}">{{ form.issue_url.label }}</label>{{ form.issue_url }}{{ form.issue_url.errors }}
+        {% endif %}
+        {{ markdown_preview(form.body, url('ticket_preview')) }}
+        <button class="primary" type="submit">{{ _('Open ticket') }}</button>
+    </form>
+{% endblock %}

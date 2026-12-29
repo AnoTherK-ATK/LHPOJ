@@ -1,0 +1,19 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar">
+        <a href="{{ object.organization.get_absolute_url() }}">{{ object.organization.name }}</a>
+        {% if object.organization.is_admin(request.profile) %}<a href="{{ url('organization_requests_pending', object.organization.slug) }}">{{ _('View requests') }}</a>{% endif %}
+    </nav>
+{% endblock %}
+{% block body %}
+    <section class="ink-panel community-reading">
+        <div class="community-meta">
+            {{ person(object.user, avatar_size=32) }}
+            <time datetime="{{ object.time.isoformat() }}">{{ object.time|date('d/m/Y H:i T') }}</time>
+            <span class="community-label">{{ object.get_state_display() }}</span>
+        </div>
+        <h2>{{ _('Reason:') }}</h2>
+        <p class="literal-notes">{{ object.reason }}</p>
+    </section>
+{% endblock %}

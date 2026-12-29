@@ -1,0 +1,69 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import field with context %}
+{% block media %}{{ form.media.css }}{% endblock %}
+{% block js_media %}{% if form.media.js %}{% include 'ink/components/jquery.html' %}{{ form.media.js }}{% endif %}{% endblock %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar"><a href="{{ url('user_edit_profile') }}">{{ _('Edit profile') }}</a></nav>
+{% endblock %}
+{% block body %}
+    <section class="ink-panel community-reading">
+        {% if in_progress_url %}
+            <p>{{ _('We are currently preparing your data.') }}</p>
+            <a class="button primary" href="{{ in_progress_url }}">{{ _('Track progress') }}</a>
+        {% elif can_prepare_data %}
+            <p>{{ _('You may only prepare a new data download once every %(duration)s.', duration=ratelimit|timedelta) }}</p>
+            <p class="form-note">{{ _('Once your data is ready, you will find a download link on this page.') }}</p>
+            <form method="post" class="community-form" data-data-export>
+                {% csrf_token %}{{ form.non_field_errors() }}
+                {{ field(form.comment_download) }}
+                {{ field(form.submission_download) }}
+                <div class="settings-fields" data-submission-options>
+                    {{ field(form.submission_problem_glob) }}
+                    {{ field(form.submission_results) }}
+                </div>
+                <div class="link-bar">
+                    <button type="submit" class="primary">{{ _('Prepare new download') if can_download_data else _('Prepare download') }}</button>
+                    {% if can_download_data %}<a class="button" href="{{ url('user_download_data') }}">{{ _('Download prepared data') }}</a>{% endif %}
+                </div>
+            </form>
+        {% else %}
+            <p>{{ _('Your data is ready!') }}</p>
+            <p>{{ _('You will need to wait %(countdown)s to prepare a new data download.', countdown=as_countdown(time_until_can_prepare)) }}</p>
+            <a class="button primary" href="{{ url('user_download_data') }}">{{ _('Download data') }}</a>
+        {% endif %}
+    </section>
+{% endblock %}
+{% block bodyend %}{% if can_prepare_data and not in_progress_url %}
+    <script>
+        (() => {
+            const form = document.querySelector('[data-data-export]');
+            const submission = form.elements.namedItem('submission_download');
+            const options = form.querySelector('[data-submission-options]');
+            const toggle = () => { options.hidden = !submission.checked; };
+            submission.addEventListener('change', toggle);
+            form.addEventListener('submit', event => {
+                if (!confirm({{ _('Are you sure you want to prepare a download?')|tojson }})) event.preventDefault();
+            });
+            toggle();
+        })();
+    </script>
+{% elif not in_progress_url %}
+    <script>
+        (() => {
+            const countdown = document.querySelector('.time-remaining');
+            const seconds = Number(countdown?.dataset.secs);
+            if (!Number.isFinite(seconds)) return;
+            const deadline = Date.now() + seconds * 1000;
+            const timer = setInterval(() => {
+                const left = Math.ceil((deadline - Date.now()) / 1000);
+                if (left <= 0) {
+                    clearInterval(timer);
+                    location.reload();
+                    return;
+                }
+                countdown.textContent = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60]
+                    .map(part => String(part).padStart(2, '0')).join(':');
+            }, 1000);
+        })();
+    </script>
+{% endif %}{% endblock %}

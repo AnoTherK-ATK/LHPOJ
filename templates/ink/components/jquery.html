@@ -1,0 +1,12 @@
+<script src="{{ static('admin/js/vendor/jquery/jquery.min.js') }}"></script>
+<script>{{ inlinei18n(LANGUAGE_CODE)|safe }}</script>
+<script>
+    $.ajaxSetup({
+        beforeSend: function (request, settings) {
+            if (!settings.crossDomain && !/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type)) {
+                const token = document.querySelector('input[name=csrfmiddlewaretoken]');
+                if (token) request.setRequestHeader('X-CSRFToken', token.value);
+            }
+        },
+    });
+</script>

@@ -1,0 +1,22 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/macros.html' import copy_button with context %}
+{% block header %}
+    {% include 'ink/shortener/nav.html' %}
+{% endblock %}
+{% block body %}
+    <section class="ink-panel community-reading">
+        <div class="link-bar"><code class="settings-url" id="short-url">{{ shortener.get_full_short_url() }}</code>{{ copy_button('short-url') }}</div>
+        <dl class="settings-details">
+            <dt>{{ _('Original URL') }}</dt><dd class="settings-url"><a href="{{ shortener.original_url }}" target="_blank" rel="noopener noreferrer">{{ shortener.original_url }}</a></dd>
+            <dt>{{ _('Short Code') }}</dt><dd><code>{{ shortener.short_code }}</code></dd>
+            <dt>{{ _('Status') }}</dt><dd>{{ _('Active') if shortener.is_active else _('Inactive') }}</dd>
+            <dt>{{ _('Access Count') }}</dt><dd>{{ shortener.access_count }}</dd>
+            <dt>{{ _('Created') }}</dt><dd>{{ shortener.created_time|date('d/m/Y H:i') }}</dd>
+            {% if shortener.last_access_time %}<dt>{{ _('Last Accessed') }}</dt><dd>{{ shortener.last_access_time|date('d/m/Y H:i') }}</dd>{% endif %}
+        </dl>
+        <div class="link-bar">
+            {% if perms.urlshortener.change_urlshortener %}<a class="button" href="{{ url('urlshortener_edit', shortener.short_code) }}">{{ _('Edit') }}</a>{% endif %}
+            {% if perms.urlshortener.delete_urlshortener %}<a class="button" href="{{ url('urlshortener_delete', shortener.short_code) }}">{{ _('Delete') }}</a>{% endif %}
+        </div>
+    </section>
+{% endblock %}

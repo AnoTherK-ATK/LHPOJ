@@ -1,0 +1,117 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/filters.html' import search_field %}
+
+{% block header %}
+    {% if organization %}
+        {% include 'ink/organization/nav.html' %}
+    {% else %}
+        <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Problems') }}">
+            <a href="{{ url('problem_list') }}" aria-current="page">{{ _('Problems') }}</a>
+            {% if perms.judge.add_problem %}<a href="{{ url('problem_create') }}">{{ _('New problem') }}</a>{% endif %}
+            {% if perms.judge.import_polygon_package %}
+                <a href="{{ url('problem_import_polygon') }}">{{ _('Import Polygon') }}</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+    <div id="problem-browser" hx-target="#problem-results" hx-select="#problem-results"
+         hx-swap="outerHTML" hx-sync="#problem-browser:replace" hx-push-url="true">
+        <form id="problem-filters" class="filter-panel problem-filter-panel" method="get" action="{{ ink_list_url }}"
+              data-ink-get hx-boost="true">
+            <input type="hidden" name="order" value="{{ ink_order }}"{% if not request.GET.get('order') %} disabled{% endif %}>
+            <div class="filters problem-filters-row">
+                {{ search_field(_('Search problems'), 'search', search_query or '', 'problem-search', _('Problem code, name, contest, or tag')) }}
+                <label>{{ _('Category') }}
+                    <select name="category">
+                        <option value="">{{ _('All') }}</option>
+                        {% for group in categories %}
+                            <option value="{{ group.id }}"{% if group.id == category %} selected{% endif %}>{{ group.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <div class="types-trigger-wrap">
+                    <span class="filter-label-spacer" aria-hidden="true">{{ _('Problem types') }}</span>
+                    <button type="button" class="types-trigger" data-open-types-modal aria-haspopup="dialog" aria-controls="problem-types-modal">
+                        <span>{{ _('Problem types') }}</span>
+                        <span class="filter-count" data-types-count{% if not selected_types %} hidden{% endif %}>{{ selected_types|length }}</span>
+                    </button>
+                </div>
+                <button class="primary" type="submit">{{ _('Search') }}</button>
+                <a class="button" hx-boost="false" href="{{ ink_list_url }}?search=">{{ _('Clear filters') }}</a>
+            </div>
+            <dialog id="problem-types-modal" class="types-modal" aria-labelledby="problem-types-modal-title" data-types-modal>
+                <div class="types-modal-header">
+                    <h2 id="problem-types-modal-title">{{ _('Problem types') }}</h2>
+                    <button type="button" class="types-modal-close" data-close-types-modal aria-label="{{ _('Close') }}">×</button>
+                </div>
+                <div class="types-modal-controls">
+                    <input type="search" placeholder="{{ _('Filter tags…') }}" aria-label="{{ _('Filter tags') }}" data-types-search>
+                    <fieldset class="types-mode-switch">
+                        <legend class="sr-only">{{ _('Tag match mode') }}</legend>
+                        <label class="mode-pill">
+                            <input type="radio" name="type_mode" value="or"{% if type_mode != 'and' %} checked{% endif %}>
+                            <span>{{ _('OR') }}</span>
+                        </label>
+                        <label class="mode-pill">
+                            <input type="radio" name="type_mode" value="and"{% if type_mode == 'and' %} checked{% endif %}>
+                            <span>{{ _('AND') }}</span>
+                        </label>
+                    </fieldset>
+                </div>
+                <div class="types-modal-selected" data-types-selected hidden></div>
+                <div class="types-modal-grid" data-types-list>
+                    {% for type in problem_types %}
+                        <label class="type-chip-option" data-type-label="{{ user_trans(type.full_name)|lower }} {{ type.name|lower }}" data-type-name="{{ user_trans(type.full_name) }}">
+                            <input type="checkbox" name="type" value="{{ type.id }}"{% if type.id in selected_types %} checked{% endif %}>
+                            <span>{{ user_trans(type.full_name) }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                <div class="types-modal-footer">
+                    <span class="types-modal-summary" data-types-summary></span>
+                    <div class="types-modal-footer-actions">
+                        <button type="button" class="ui-btn ui-btn--ghost" data-select-visible-types>{{ _('Select visible') }}</button>
+                        <button type="button" class="ui-btn ui-btn--secondary" data-clear-types>{{ _('Clear') }}</button>
+                        <button type="button" class="ui-btn ui-btn--primary primary" data-apply-types>{{ _('Apply') }}</button>
+                    </div>
+                </div>
+            </dialog>
+            {% set advanced_count = (ink_point_start is not none)|int + (ink_point_end is not none)|int + (hide_solved and request.user.is_authenticated)|int + (full_text and has_fts)|int + has_public_editorial|int + show_types|int %}
+            <details class="advanced-filters" data-advanced-filters{% if advanced_count %} open{% endif %}>
+                <summary>{{ _('Advanced filters') }} <span class="filter-count" data-advanced-count{% if not advanced_count %} hidden{% endif %}>{{ advanced_count }}</span></summary>
+                <div class="advanced-grid">
+                    {% set pmin = point_values.get('min', 0) if point_values else 0 %}
+                    {% set pmax = point_values.get('max', 100) if point_values else 100 %}
+                    {% set pstart = ink_point_start if ink_point_start is not none else pmin %}
+                    {% set pend = ink_point_end if ink_point_end is not none else pmax %}
+                    <div class="point-range point-slider-wrap" data-point-slider
+                         data-min="{{ pmin }}" data-max="{{ pmax }}">
+                        <div class="point-slider-header">
+                            <span>{{ _('Points range') }}</span>
+                            <span class="code-label" data-point-readout>{{ pstart|floatformat(-2) }} – {{ pend|floatformat(-2) }}</span>
+                        </div>
+                        <div class="dual-range">
+                            <div class="dual-range-track"><div class="dual-range-fill" data-range-fill></div></div>
+                            <input type="range" min="{{ pmin }}" max="{{ pmax }}" step="any" value="{{ pstart }}" data-range-min aria-label="{{ _('Minimum points') }}">
+                            <input type="range" min="{{ pmin }}" max="{{ pmax }}" step="any" value="{{ pend }}" data-range-max aria-label="{{ _('Maximum points') }}">
+                        </div>
+                        <input type="hidden" name="point_start" value="{{ ink_point_start if ink_point_start is not none else '' }}">
+                        <input type="hidden" name="point_end" value="{{ ink_point_end if ink_point_end is not none else '' }}">
+                    </div>
+                    <fieldset class="search-options-fieldset">
+                        <legend class="sr-only">{{ _('Options for this search') }}</legend>
+                        {% set scope = 'query' %}
+                        {% include 'ink/problem/options.html' %}
+                    </fieldset>
+                </div>
+            </details>
+        </form>
+        <p id="problem-announcement" class="sr-only" role="status"></p>
+        <p id="problem-error" class="notice" role="alert" hidden data-load-error="{{ _('Could not update the results. Try again or open the full page.') }}">
+            <span></span> <a href="{{ ink_list_url }}">{{ _('Open full page') }}</a>
+        </p>
+        {% include 'ink/problem/results.html' %}
+    </div>
+{% endblock %}

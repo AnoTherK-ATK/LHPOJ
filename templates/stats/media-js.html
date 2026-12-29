@@ -1,7 +1,8 @@
 <script type="text/javascript" src="{{ static('libs/chart.js/Chart.js') }}"></script>
 <script type="text/javascript">
     function chartFontColor() {
-        return document.body.dataset.theme === 'dark' ? '#eee' : '#666';
+        return document.documentElement.classList.contains('dark') || document.body.dataset.theme === 'dark'
+            ? '#eee' : '#666';
     }
 
     function draw_pie_chart(data, $chart, opts) {

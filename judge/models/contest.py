@@ -256,7 +256,7 @@ class Contest(models.Model):
     def clean(self):
         # Django will complain if you didn't fill in start_time or end_time, so we don't have to.
         if self.start_time and self.end_time and self.start_time >= self.end_time:
-            raise ValidationError('What is this? A contest that ended before it starts?')
+            raise ValidationError({'end_time': _('End time must be later than start time.')})
 
         if self.registration_start and self.registration_end and self.registration_start >= self.registration_end:
             raise ValidationError('Registration window must start before it ends.')
@@ -309,6 +309,9 @@ class Contest(models.Model):
         if self.scoreboard_visibility == self.SCOREBOARD_AFTER_PARTICIPATION and self.has_completed_contest(user):
             return True
         return False
+
+    def can_see_official_ranking(self, user):
+        return self.is_editable_by(user) or (self.ended and not self.is_frozen and self.can_see_full_scoreboard(user))
 
     def can_see_full_submission_list(self, user):
         """Logic:

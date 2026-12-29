@@ -1,0 +1,38 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import field with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar"><a href="{{ url('admin:judge_miscconfig_changelist') }}">{{ _('Configure in admin panel for more options') }}</a></nav>
+{% endblock %}
+{% block body %}
+    <form method="post" enctype="multipart/form-data" class="community-form community-reading">
+        {% csrf_token %}{{ form.non_field_errors() }}
+        <section class="ink-panel">
+            <h2>{{ _('Branding') }}</h2>
+            <div class="settings-fields">
+                {% for name, current in [('logo', current_logo), ('favicon', current_favicon)] %}
+                    <div>
+                        {% if current %}
+                            <p>{{ _('Current:') }} <a class="settings-url" href="{{ current }}" target="_blank" rel="noopener noreferrer">{{ current }}</a></p>
+                            {% if name == 'logo' %}<img class="current-site-logo" src="{{ current }}" alt="{{ _('Site logo') }}">{% endif %}
+                        {% endif %}
+                        {{ field(form[name]) }}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% for label, names in [
+            (_('SEO'), ('meta_keywords', 'meta_description')),
+            (_('Content'), ('home_page_top', 'announcement', 'footer')),
+            (_('Notifications'), ('top_notification',)),
+            (_('Analytics'), ('analytics',)),
+            (_('Community'), ('discord_invite_link', 'discord_invite_shieldio')),
+            (_('Problem editor'), ('description_example',)),
+        ] %}
+            <section class="ink-panel community-form">
+                <h2>{{ label }}</h2>
+                {% for name in names %}{{ field(form[name]) }}{% endfor %}
+            </section>
+        {% endfor %}
+        <button type="submit" class="primary">{{ _('Update') }}</button>
+    </form>
+{% endblock %}

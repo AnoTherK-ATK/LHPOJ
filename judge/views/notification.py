@@ -1,5 +1,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import ListView
@@ -7,7 +9,7 @@ from django.views.generic import ListView
 from judge.models import Notification
 from judge.utils.cache_helper import unread_notification_count_cache_factory
 from judge.utils.diggpaginator import DiggPaginator
-from judge.utils.views import TitleMixin, paginate_query_context
+from judge.utils.views import InkTemplateMixin, TitleMixin, paginate_query_context
 
 __all__ = ['NotificationList', 'NotificationAjax', 'NotificationMarkRead']
 
@@ -32,7 +34,8 @@ class NotificationMixin(LoginRequiredMixin):
         return queryset
 
 
-class NotificationList(NotificationMixin, TitleMixin, ListView):
+class NotificationList(NotificationMixin, InkTemplateMixin, TitleMixin, ListView):
+    ink_template_name = 'ink/community/notifications.html'
     model = Notification
     template_name = 'notification/list.html'
     context_object_name = 'notifications'
@@ -77,6 +80,7 @@ class NotificationMarkRead(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         profile = request.profile
         queryset = Notification.objects.filter(recipient=profile)
+        destination = None
         if request.POST.get('all') == '1':
             queryset.filter(read=False).update(read=True)
         else:
@@ -85,6 +89,17 @@ class NotificationMarkRead(LoginRequiredMixin, View):
             except (TypeError, ValueError):
                 return JsonResponse({'error': 'invalid id'}, status=400)
             read = request.POST.get('read', '1') == '1'
-            queryset.filter(id=notification_id).update(read=read)
+            selected = queryset.filter(id=notification_id)
+            if request.POST.get('open') == '1':
+                destination = selected.values_list('url', flat=True).first()
+            selected.update(read=read)
         unread_notification_count_cache_factory(profile.id).delete_cache()
+        if request.POST.get('ink_notification') == '1':
+            if destination and url_has_allowed_host_and_scheme(
+                destination, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+            ):
+                return HttpResponseRedirect(destination)
+            status = request.POST.get('status', 'all')
+            return HttpResponseRedirect(reverse('notification_list') + '?status=' +
+                                        (status if status in STATUS_CHOICES else 'all'))
         return JsonResponse({'unread_count': profile.unread_notification_count})

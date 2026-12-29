@@ -1,0 +1,34 @@
+{% extends 'ink/auth/base.html' %}
+{% block body %}
+    <form method="post" class="auth-form" data-ink-login>
+        {% csrf_token %}
+        {% if form.errors %}
+            <div class="form-errors" role="alert">
+                {{ form.non_field_errors() }}
+                {{ form.username.errors }}
+                {{ form.password.errors }}
+                {% if form.cheating_contests %}
+                    <p>{{ _('Disqualified contests:') }}</p>
+                    <ul>{% for participation in form.cheating_contests %}
+                        <li><a href="{{ url('contest_view', participation.contest.key) }}">{{ participation.contest.name }}</a></li>
+                    {% endfor %}</ul>
+                {% endif %}
+            </div>
+        {% endif %}
+        <label for="{{ form.username.id_for_label }}">{{ _('Username') }}</label>{{ form.username }}
+        <div class="auth-password-label-row">
+            <label for="{{ form.password.id_for_label }}">{{ _('Password') }}</label>
+            <a class="ui-btn--link auth-inline-link" href="{{ url('password_reset') }}">{{ _('Forgot your password?') }}</a>
+        </div>
+        {{ form.password }}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="ui-btn ui-btn--primary primary">{{ _('Log in') }}</button>
+    </form>
+    {% if REGISTRATION_OPEN %}
+        <p class="auth-footer-link">
+            <span>{{ _('New here?') }}</span>
+            <a class="ui-btn--link" href="{{ url('registration_register') }}">{{ _('Sign up') }}</a>
+        </p>
+    {% endif %}
+    {% include 'ink/auth/oauth.html' %}
+{% endblock %}

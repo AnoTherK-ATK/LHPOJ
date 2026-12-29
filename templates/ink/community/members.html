@@ -1,0 +1,110 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person, page_links with context %}
+{% from 'ink/components/filters.html' import search_field %}
+{% block header %}
+    {% set org_members = request.resolver_match.url_name == 'organization_users' %}
+    {% if org_members %}
+        {% include 'ink/organization/nav.html' %}
+    {% else %}
+        <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Members') }}">
+            <a href="{{ url('user_list') }}"{% if not ink_contributors %} aria-current="page"{% endif %}>{{ _('Leaderboard') }}</a>
+            <a href="{{ url('contributors_list') }}"{% if ink_contributors %} aria-current="page"{% endif %}>{{ _('Contributors') }}</a>
+            <a href="{{ url('organization_list') }}">{{ _('Organizations') }}</a>
+        </nav>
+    {% endif %}
+{% endblock %}
+{% block body %}
+    {% set org_members = request.resolver_match.url_name == 'organization_users' %}
+    {% set can_moderate = org_members and is_admin %}
+    {% set find_url = url('user_contributor_redirect') if ink_contributors else url('user_ranking_redirect') %}
+    {% set list_url = url('contributors_list') if ink_contributors else url('user_list') %}
+    {% if org_members %}
+        {% set find_url = url('org_user_ranking_redirect', organization.slug) %}
+        {% set list_url = url('organization_users', organization.slug) %}
+    {% endif %}
+    {% set active_search = ink_search_query|default(request.GET.get('not_found', '')) %}
+    <form action="{{ list_url }}" method="get" class="filter-panel community-filters">
+        {{ search_field(_('Find a username'), 'search', active_search, placeholder=_('Username or display name')) }}
+        <button type="submit" class="ui-btn ui-btn--primary primary">{{ _('Search') }}</button>
+        {% if active_search %}
+            <a class="button ui-btn ui-btn--secondary" href="{{ list_url }}">{{ _('Clear search') }}</a>
+        {% endif %}
+        {% if request.user.is_authenticated and not request.profile.is_unlisted and (not org_members or request.profile in organization) %}
+            <a class="button ui-btn ui-btn--secondary" href="{{ find_url }}?handle={{ request.user.username|urlencode }}">{{ _('Find my row') }}</a>
+        {% endif %}
+    </form>
+    {% if active_search and not users %}
+        <p class="notice" role="status">{{ _('No matching users for "%(query)s".', query=active_search) }}</p>
+    {% elif active_search %}
+        <p class="member-search-summary" role="status">{{ _('Showing %(count)s matching users for "%(query)s".', count=page_obj.paginator.count, query=active_search) }}</p>
+    {% endif %}
+    {% set metrics = [('contribution_points', _('Contribution'))] if ink_contributors else
+        [('rating', _('Rating')), ('problem_count', _('Problems count')), ('performance_points', 'PP')] %}
+    {% if org_members %}{% set metrics = metrics + [('points', _('Points'))] %}{% endif %}
+    <form class="mobile-member-sort link-bar" action="{{ list_url }}" method="get">
+        {% if active_search %}<input type="hidden" name="search" value="{{ active_search }}">{% endif %}
+        <label for="member-sort">{{ _('Sort by') }}</label>
+        <select id="member-sort" name="order">
+            {% for key, label in metrics %}
+                <option value="-{{ key }}"{% if ink_sort_field == key and ink_sort_descending %} selected{% endif %}>{{ label }} ↓</option>
+                <option value="{{ key }}"{% if ink_sort_field == key and not ink_sort_descending %} selected{% endif %}>{{ label }} ↑</option>
+            {% endfor %}
+        </select>
+        <button type="submit">{{ _('Apply') }}</button>
+    </form>
+    <table class="problem-table members-table" role="table" aria-label="{{ title }}">
+        <thead role="rowgroup"><tr role="row">
+            {% if not ink_hide_ranks %}<th scope="col" role="columnheader">{{ _('Rank') }}</th>{% endif %}
+            <th scope="col" role="columnheader">{{ _('Username') }}</th>
+            {% for key, label in metrics %}
+                <th class="number" scope="col" role="columnheader"
+                    {% if ink_sort_field == key %}aria-sort="{{ 'descending' if ink_sort_descending else 'ascending' }}"{% endif %}>
+                    <a class="member-column-sort" href="{{ sort_links[key] }}"{% if key == 'performance_points' %} title="{{ _('Performance points') }}"{% endif %}>{{ label }}{{ sort_order[key] }}</a>
+                    <span class="member-column-label">{{ label }}</span>
+                </th>
+            {% endfor %}
+            {% if can_moderate %}<th scope="col" role="columnheader"><span class="sr-only">{{ _('Actions') }}</span></th>{% endif %}
+        </tr></thead>
+        <tbody role="rowgroup">
+            {% for rank, profile in users %}
+                <tr id="!{{ profile.user.username }}" role="row"{% if request.user == profile.user %} class="own-row"{% endif %}>
+                    {% if not ink_hide_ranks %}<td class="number" role="cell" data-label="{{ _('Rank') }}">{{ rank }}</td>{% endif %}
+                    <td class="problem-name" role="cell">
+                        {{ person(profile) }}
+                        {% set affiliations = [] if org_members else profile.organizations.all() %}
+                        {% if affiliations %}
+                            <small class="ranking-organizations">
+                                {% for org in affiliations %}
+                                    <a href="{{ org.get_absolute_url() }}" title="{{ org.name }}">{{ org.short_name or org.name }}</a>
+                                {% endfor %}
+                            </small>
+                        {% endif %}
+                    </td>
+                    {% for key, label in metrics %}
+                        {% set value = profile|attr(key) %}
+                        <td class="number" role="cell" data-label="{{ label }}">
+                            {% if value is none %}—
+                            {% elif key == 'rating' %}<span class="rating-value {{ rating_class(value) }}">{{ value }}</span>
+                            {% else %}{{ value|floatformat(-2) }}{% endif %}
+                        </td>
+                    {% endfor %}
+                    {% if can_moderate %}
+                        <td role="cell" class="standings-moderation" data-label="{{ _('Actions') }}">
+                            {% if not organization.is_admin(profile) %}
+                                <details>
+                                    <summary class="button" title="{{ _('Kick') }}"><span aria-hidden="true">⋯</span><span class="sr-only">{{ _('Kick') }} · {{ profile.display_name }}</span></summary>
+                                    <form action="{{ kick_url }}" method="post">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user" value="{{ profile.id }}">
+                                        <button type="submit">{{ _('Kick') }} {{ profile.display_name }}</button>
+                                    </form>
+                                </details>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+                </tr>
+            {% else %}<tr><td colspan="{{ 2 - ink_hide_ranks|default(false)|int + metrics|length + can_moderate|int }}">{{ _('No members found.') }}</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {{ page_links(page_obj, page_prefix, first_page_href) }}
+{% endblock %}

@@ -14,12 +14,10 @@ PPBreakdown = namedtuple('PPBreakdown', 'points weight scaled_points problem_nam
 
 
 def get_pp_breakdown(user, start=0, end=settings.DMOJ_PP_ENTRIES):
-    join_type = 'STRAIGHT_JOIN' if connection.vendor == 'mysql' else 'INNER JOIN'
-
     with connection.cursor() as cursor:
-        cursor.execute(f"""
-            SELECT max_points_table.problem_code,
-                   max_points_table.problem_name,
+        cursor.execute("""
+            SELECT judge_problem.code,
+                   judge_problem.name,
                    max_points_table.max_points,
                    judge_submission.id,
                    judge_submission.date,
@@ -29,9 +27,7 @@ def get_pp_breakdown(user, start=0, end=settings.DMOJ_PP_ENTRIES):
                    judge_language.short_name,
                    judge_language.key
             FROM (
-                SELECT judge_problem.id problem_id,
-                       judge_problem.name problem_name,
-                       judge_problem.code problem_code,
+                SELECT judge_problem.id AS problem_id,
                        MAX(judge_submission.points) AS max_points
                 FROM judge_problem
                 INNER JOIN judge_submission ON (judge_problem.id = judge_submission.problem_id)
@@ -42,14 +38,18 @@ def get_pp_breakdown(user, start=0, end=settings.DMOJ_PP_ENTRIES):
                 GROUP BY judge_problem.id
                 HAVING MAX(judge_submission.points) > 0.0
             ) AS max_points_table
-            {join_type} judge_submission ON (
-                judge_submission.problem_id = max_points_table.problem_id AND
-                judge_submission.points = max_points_table.max_points AND
-                judge_submission.user_id = %s
+            INNER JOIN judge_problem ON (judge_problem.id = max_points_table.problem_id)
+            INNER JOIN judge_submission ON judge_submission.id = (
+                SELECT best.id
+                FROM judge_submission AS best
+                WHERE best.problem_id = max_points_table.problem_id AND
+                      best.points = max_points_table.max_points AND
+                      best.user_id = %s
+                ORDER BY best.date DESC, best.id DESC
+                LIMIT 1
             )
-            {join_type} judge_language ON (judge_submission.language_id = judge_language.id)
-            GROUP BY max_points_table.problem_id
-            ORDER BY max_points DESC, judge_submission.date DESC
+            INNER JOIN judge_language ON (judge_submission.language_id = judge_language.id)
+            ORDER BY max_points DESC, judge_submission.date DESC, judge_submission.id DESC
             LIMIT %s OFFSET %s
         """, (user.id, user.id, end - start + 1, start))
         data = cursor.fetchall()

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import HttpResponseBadRequest
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
 
@@ -11,6 +12,7 @@ class MarkdownPreviewView(TemplateResponseMixin, ContextMixin, View):
 
         return self.render_to_response(self.get_context_data(
             preview_data=data,
+            ink_preview=settings.LHPOJ_INK_ENABLED and request.POST.get('ink') == '1',
         ))
 
 

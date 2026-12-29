@@ -1,0 +1,7 @@
+{% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}"><a href="{{ url('problem_data', problem.code) }}">{{ _('Back to test data') }}</a></nav>
+{% endblock %}
+{% block body %}
+    <pre class="tool-code" tabindex="0" aria-label="{{ _('Generated configuration') }}"><code>{{ raw_source }}</code></pre>
+{% endblock %}

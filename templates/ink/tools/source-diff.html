@@ -1,0 +1,21 @@
+{% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Submissions') }}">
+        <a href="{{ url('submission_source', first_sub.id) }}">#{{ first_sub.id }}</a>
+        <a href="{{ url('submission_source', second_sub.id) }}">#{{ second_sub.id }}</a>
+    </nav>
+{% endblock %}
+{% block body %}
+    <section class="tool-source-diff" data-source-diff>
+        <p data-identical hidden>{{ _('The submissions are identical.') }}</p>
+        <pre class="tool-code" tabindex="0" data-unified-diff aria-label="{{ _('Diff Result') }}" hidden></pre>
+        <details open>
+            <summary>{{ _('Submission') }} #{{ first_sub.id }}</summary>
+            <pre class="tool-code"><code data-first-source>{{ first_sub.source.source }}</code></pre>
+        </details>
+        <details open>
+            <summary>{{ _('Submission') }} #{{ second_sub.id }}</summary>
+            <pre class="tool-code"><code data-second-source>{{ second_sub.source.source }}</code></pre>
+        </details>
+    </section>
+{% endblock %}

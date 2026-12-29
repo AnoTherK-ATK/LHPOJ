@@ -14,6 +14,8 @@ class MartorWidget(forms.Textarea):
     UPLOADS_ENABLED = False
 
     def render(self, name, value, attrs=None, renderer=None, **kwargs):
+        attrs = (attrs or {}).copy()
+        editor_name = attrs.pop('data-martor-editor-name', name)
         # Make the settings the default attributes to pass
         attributes_to_pass = {
             'data-enable-configs': MARTOR_ENABLE_CONFIGS,
@@ -43,7 +45,7 @@ class MartorWidget(forms.Textarea):
 
         return template.render({
             'martor': widget,
-            'field_name': name,
+            'field_name': editor_name,
             'mentions_enabled': mentions_enabled,
             'uploads_enabled': self.UPLOADS_ENABLED,
         })

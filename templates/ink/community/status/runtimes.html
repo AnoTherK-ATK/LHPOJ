@@ -1,0 +1,16 @@
+{% extends 'base_ink.html' %}
+{% block header %}
+    {% include 'ink/community/status/nav.html' %}
+{% endblock %}
+{% block body %}
+    {% for language in languages %}
+        <article class="ink-panel">
+            <h2>{{ language.display_name }} · <span class="code-label">{{ language.short_display_name }}</span></h2>
+            {% set versions = language.runtime_versions() %}
+            {% if versions %}<p class="code-label">{{ runtime_versions(versions) }}</p>
+            {% else %}<p>{{ _('Runtime version unavailable.') }}</p>{% endif %}
+            {% if language.file_only %}<p>{{ _('File-only language') }} · .{{ language.extension }} · {{ language.file_size_limit }} MB</p>{% endif %}
+            {% if language.description %}<div class="prose-ink">{{ language.description|markdown('language') }}</div>{% endif %}
+        </article>
+    {% else %}<p class="notice">{{ _('No runtimes are available.') }}</p>{% endfor %}
+{% endblock %}

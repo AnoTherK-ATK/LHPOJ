@@ -8,10 +8,10 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
-from django.forms import BaseModelFormSet, CharField, ChoiceField, HiddenInput, ModelForm, NumberInput, Select, \
-    formset_factory
+from django.forms import BaseModelFormSet, BooleanField, CharField, ChoiceField, HiddenInput, IntegerField, ModelForm, \
+    NumberInput, Select, TextInput, formset_factory
 from django.http import Http404, HttpResponse, HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
@@ -21,10 +21,11 @@ from django.views.generic import DetailView
 from judge.highlight_code import highlight_code
 from judge.models import Problem, ProblemData, ProblemTestCase, Submission, problem_data_storage
 from judge.models.problem_data import CUSTOM_CHECKERS, IO_METHODS
+from judge.utils.ink_tools import InkToolFormMixin
 from judge.utils.organization import add_quota_context
 from judge.utils.problem_data import ProblemDataCompiler
 from judge.utils.unicode import utf8text
-from judge.utils.views import TitleMixin, add_file_response, generic_message
+from judge.utils.views import TitleMixin, add_file_response, generic_message, render_ink
 from judge.views.problem import ProblemMixin
 from judge.widgets import Select2Widget
 
@@ -61,7 +62,74 @@ class ProblemDataForm(ModelForm):
                             widget=Select2Widget(attrs={'style': 'width: 200px'}))
     io_input_file = CharField(max_length=100, label=gettext_lazy('Input from file'), required=False)
     io_output_file = CharField(max_length=100, label=gettext_lazy('Output to file'), required=False)
-    checker_type = ChoiceField(choices=CUSTOM_CHECKERS, widget=Select2Widget(attrs={'style': 'width: 200px'}))
+    checker_type = ChoiceField(choices=CUSTOM_CHECKERS, label=gettext_lazy('Checker type'),
+                               widget=Select2Widget(attrs={'style': 'width: 200px'}))
+
+    def __init__(self, *args, ink=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.ink = ink
+        if not ink:
+            return
+        self.fields['zipfile'].widget.attrs['accept'] = '.zip'
+        self.fields['checker_args'].widget = TextInput()
+        self.fields['precision'] = IntegerField(label=gettext_lazy('Precision'), min_value=0, required=False)
+        self.fields['treat_checker_points_as_percentage'] = BooleanField(
+            label=gettext_lazy('Treat checker points as percentage'), required=False,
+        )
+        self.initial.update({key: value for key, value in self._arguments(self.instance.grader_args).items()
+                             if key in ('io_method', 'io_input_file', 'io_output_file')})
+        checker_args = self._arguments(self.instance.checker_args)
+        self.initial.update(checker_type=checker_args.get('type', 'default'),
+                            precision=checker_args.get('precision', 6),
+                            treat_checker_points_as_percentage=checker_args.get('treat_checker_points_as_percentage',
+                                                                                False))
+
+    @staticmethod
+    def _arguments(value):
+        try:
+            args = json.loads(value or '{}')
+        except ValueError:
+            return {}
+        return args if isinstance(args, dict) else {}
+
+    def clean(self):
+        cleaned = super().clean()
+        if not self.ink:
+            return cleaned
+        if 'grader_args' in cleaned:
+            args = self._arguments(cleaned['grader_args'])
+            for key in ('io_method', 'io_input_file', 'io_output_file'):
+                args.pop(key, None)
+            if cleaned.get('grader') == 'standard' and cleaned.get('io_method') == 'file':
+                args['io_method'] = 'file'
+                for key in ('io_input_file', 'io_output_file'):
+                    args[key] = cleaned.get(key, '').strip()
+                    if not args[key] and key not in self.errors:
+                        self.add_error(key, _('This field is required.'))
+            cleaned['grader_args'] = json.dumps(args) if args else ''
+
+        if 'checker_args' in cleaned:
+            args = self._arguments(cleaned['checker_args'])
+            checker = cleaned.get('checker', '')
+            if checker.startswith('floats'):
+                args.update(precision=cleaned.get('precision') if cleaned.get('precision') is not None else 6)
+            elif checker == 'bridged':
+                file = cleaned.get('custom_checker')
+                if not file:
+                    if 'custom_checker' not in self.errors:
+                        self.add_error('custom_checker', _('This field is required.'))
+                elif cleaned.get('checker_type'):
+                    name = os.path.basename(file.name)
+                    language = {'cpp': 'CPP20', 'java': 'JAVA8', 'pas': 'PAS'}.get(name.rsplit('.', 1)[-1].lower())
+                    if language:
+                        args.update(files=name, lang=language, type=cleaned['checker_type'])
+                        args.pop('treat_checker_points_as_percentage', None)
+                        if args['type'] == 'testlib' and cleaned.get('treat_checker_points_as_percentage'):
+                            args['treat_checker_points_as_percentage'] = True
+            else:
+                args = {}
+            cleaned['checker_args'] = json.dumps(args) if args else ''
+        return cleaned
 
     def clean_zipfile(self):
         if hasattr(self, 'zip_valid') and not self.zip_valid:
@@ -92,6 +160,12 @@ class ProblemDataForm(ModelForm):
 
 class ProblemCaseForm(ModelForm):
     clean_checker_args = checker_args_cleaner
+
+    def __init__(self, *args, ink=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if ink:
+            self.fields['checker_args'].widget = TextInput()
+            self.fields['generator_args'].widget = TextInput()
 
     class Meta:
         model = ProblemTestCase
@@ -132,7 +206,8 @@ class ProblemManagerMixin(LoginRequiredMixin, ProblemMixin, DetailView):
         raise Http404()
 
 
-class ProblemSubmissionDiff(TitleMixin, ProblemMixin, DetailView):
+class ProblemSubmissionDiff(InkToolFormMixin, TitleMixin, ProblemMixin, DetailView):
+    ink_template_name = 'ink/tools/submission-diff.html'
     template_name = 'problem/submission-diff.html'
 
     def get_title(self):
@@ -157,14 +232,17 @@ class ProblemSubmissionDiff(TitleMixin, ProblemMixin, DetailView):
             usernames = self.request.GET.getlist('username')
             subs = Submission.objects.filter(problem=self.object, user__user__username__in=usernames)
         elif 'id' in self.request.GET:
-            ids = self.request.GET.getlist('id')
+            ids = [int(value) for value in self.request.GET.getlist('id')
+                   if value.isascii() and value.isdigit() and len(value) <= 10]
             subs = Submission.objects.filter(problem=self.object, id__in=ids)
 
-        if not subs:
+        if subs is None:
             raise Submission.DoesNotExist()
 
-        subs = subs.order_by('id')
-        context['submissions'] = subs.filter(language__file_only=False)
+        subs = subs.filter(language__file_only=False).order_by('id')
+        if not subs:
+            raise Submission.DoesNotExist()
+        context['submissions'] = subs
 
         # If we have associated data we can do better than just guess
         data = ProblemTestCase.objects.filter(dataset=self.object, type='C')
@@ -179,10 +257,11 @@ class ProblemSubmissionDiff(TitleMixin, ProblemMixin, DetailView):
         try:
             return super(ProblemSubmissionDiff, self).get(request, *args, **kwargs)
         except Submission.DoesNotExist:
-            return generic_message(self.request, _('No such submissions'), _('Could not find any submissions.'))
+            return generic_message(request, _('No such submissions'), _('Could not find any submissions.'), status=404)
 
 
-class ProblemDataView(TitleMixin, ProblemManagerMixin):
+class ProblemDataView(InkToolFormMixin, TitleMixin, ProblemManagerMixin):
+    ink_template_name = 'ink/tools/problem-data.html'
     template_name = 'problem/data.html'
 
     def get_title(self):
@@ -196,33 +275,48 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
     def get_data_form(self, post=False):
         return ProblemDataForm(data=self.request.POST if post else None, prefix='problem-data',
                                files=self.request.FILES if post else None,
+                               ink=self.uses_ink(),
                                instance=ProblemData.objects.get_or_create(problem=self.object)[0])
 
     def get_case_formset(self, files, post=False):
-        return ProblemCaseFormSet(data=self.request.POST if post else None, prefix='cases', valid_files=files,
-                                  queryset=ProblemTestCase.objects.filter(dataset_id=self.object.pk).order_by('order'))
+        formset = ProblemCaseFormSet(data=self.request.POST if post else None, prefix='cases', valid_files=files,
+                                     form_kwargs={'ink': self.uses_ink()},
+                                     queryset=self.object.cases.order_by('order'))
+        if self.uses_ink():
+            limit = (formset.absolute_max if self.request.user.has_perm('judge.create_mass_testcases') else
+                     settings.VNOJ_TESTCASE_HARD_LIMIT)
+            formset.max_num = min(limit, formset.absolute_max)
+        return formset
 
     def get_valid_files(self, data, post=False):
         try:
             if post and 'problem-data-zipfile-clear' in self.request.POST:
                 return []
             elif post and 'problem-data-zipfile' in self.request.FILES:
-                return ZipFile(self.request.FILES['problem-data-zipfile']).namelist()
+                with ZipFile(self.request.FILES['problem-data-zipfile']) as archive:
+                    return archive.namelist()
             elif data.zipfile:
-                return ZipFile(data.zipfile.path).namelist()
+                with ZipFile(data.zipfile.path) as archive:
+                    return archive.namelist()
         except (BadZipfile, FileNotFoundError):
-            return []
+            return False
         return []
 
     def get_context_data(self, **kwargs):
+        if self.uses_ink():
+            data_form = kwargs.get('data_form') or self.get_data_form()
+            valid_files = kwargs['valid_files'] if 'valid_files' in kwargs else self.get_valid_files(data_form.instance)
+            data_form.zip_valid = valid_files is not False
+            kwargs.update(form=data_form, data_form=data_form, valid_files=valid_files or [],
+                          cases_formset=kwargs.get('cases_formset') or self.get_case_formset(valid_files or []))
         context = super(ProblemDataView, self).get_context_data(**kwargs)
         if 'data_form' not in context:
             context['data_form'] = self.get_data_form()
             valid_files = context['valid_files'] = self.get_valid_files(context['data_form'].instance)
             context['data_form'].zip_valid = valid_files is not False
             context['cases_formset'] = self.get_case_formset(valid_files)
-        context['valid_files_json'] = mark_safe(json.dumps(context['valid_files']))
-        context['valid_files'] = set(context['valid_files'])
+        context['valid_files_json'] = mark_safe(json.dumps(context['valid_files'] or []).replace('<', '\\u003c'))
+        context['valid_files'] = set(context['valid_files'] or [])
         context['all_case_forms'] = chain(context['cases_formset'], [context['cases_formset'].empty_form])
 
         if self.request.user.has_perm('judge.create_mass_testcases'):
@@ -273,7 +367,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
         data_form = self.get_data_form(post=True)
         valid_files = self.get_valid_files(data_form.instance, post=True)
         data_form.zip_valid = valid_files is not False
-        cases_formset = self.get_case_formset(valid_files, post=True)
+        cases_formset = self.get_case_formset(valid_files or [], post=True)
         if self.check_valid(data_form, cases_formset):
             data = data_form.save()
             for case in cases_formset.save(commit=False):
@@ -281,7 +375,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
                 case.save()
             for case in cases_formset.deleted_objects:
                 case.delete()
-            ProblemDataCompiler.generate(problem, data, problem.cases.order_by('order'), valid_files)
+            ProblemDataCompiler.generate(problem, data, problem.cases.order_by('order'), valid_files or [])
             return HttpResponseRedirect(request.get_full_path())
         return self.render_to_response(self.get_context_data(data_form=data_form, cases_formset=cases_formset,
                                                              valid_files=valid_files))
@@ -327,8 +421,8 @@ def problem_init_view(request, problem):
     except IOError:
         raise Http404()
 
-    return render(request, 'problem/yaml.html', {
-        'raw_source': data, 'highlighted_source': highlight_code(data, 'yaml'),
+    return render_ink(request, 'problem/yaml.html', 'ink/tools/generated-config.html', {
+        'problem': problem, 'raw_source': data, 'highlighted_source': highlight_code(data, 'yaml'),
         'title': _('Generated init.yml for %s') % problem.name,
         'content_title': mark_safe(escape(_('Generated init.yml for %s')) % (
             format_html('<a href="{1}">{0}</a>', problem.name,

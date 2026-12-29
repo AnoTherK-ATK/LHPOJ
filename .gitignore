@@ -94,3 +94,12 @@ resources/blog-modern.css
 resources/blog-post.css
 resources/theme-toggle.css
 .review/
+
+/frontend/node_modules/
+/static_vite/
+
+# Local Codex attachments and preview artifacts
+.codex-attachments/
+
+# Local QA reports and screenshots
+/qa-reports/

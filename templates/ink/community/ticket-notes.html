@@ -1,0 +1,16 @@
+{% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}"><a href="{{ url('ticket', ticket.id) }}">{{ ticket.title }}</a></nav>
+{% endblock %}
+{% block body %}
+    <div class="community-reading">
+        <p class="notice">{{ _('These notes are visible to the assignees and staff who can manage tickets.') }}</p>
+        <form method="post" class="community-form">
+            {% csrf_token %}<input name="ink_ticket" value="1" type="hidden">
+            {{ form.non_field_errors() }}
+            <label for="{{ form.notes.id_for_label }}">{{ _('Assignee notes') }}</label>
+            {{ form.notes }}{{ form.notes.errors }}
+            <button type="submit" class="primary">{{ _('Save') }}</button>
+        </form>
+    </div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/macros.html' import copy_button, pagination with context %}
+{% block header %}
+    {% include 'ink/shortener/nav.html' %}
+{% endblock %}
+{% block body %}
+    {% if shorteners %}
+        <table class="problem-table" role="table" aria-label="{{ title }}">
+            <thead role="rowgroup"><tr role="row">
+                {% for label in [_('Short URL'), _('Original URL'), _('Accesses'), _('Status'), _('Created'), _('Actions')] %}
+                    <th scope="col" role="columnheader">{{ label }}</th>
+                {% endfor %}
+            </tr></thead>
+            <tbody role="rowgroup">
+                {% for shortener in shorteners %}
+                    {% set element_id = 'short-url-' ~ shortener.pk %}
+                    <tr role="row">
+                        <th scope="row" class="problem-name" role="rowheader">
+                            <a href="{{ url('urlshortener_detail', shortener.short_code) }}">{{ shortener.short_code }}</a>
+                            <span class="sr-only" id="{{ element_id }}">{{ shortener.get_full_short_url() }}</span>
+                            {{ copy_button(element_id) }}
+                        </th>
+                        <td class="settings-url" role="cell" data-label="{{ _('Original URL') }}"><a href="{{ shortener.original_url }}" target="_blank" rel="noopener noreferrer">{{ shortener.original_url }}</a></td>
+                        <td class="number" role="cell" data-label="{{ _('Accesses') }}">{{ shortener.access_count }}</td>
+                        <td role="cell" data-label="{{ _('Status') }}"><span class="community-label">{{ _('Active') if shortener.is_active else _('Inactive') }}</span></td>
+                        <td role="cell" data-label="{{ _('Created') }}"><time datetime="{{ shortener.created_time.isoformat() }}">{{ shortener.created_time|date('d/m/Y H:i') }}</time></td>
+                        <td role="cell" data-label="{{ _('Actions') }}">
+                            {% if perms.urlshortener.change_urlshortener %}<a href="{{ url('urlshortener_edit', shortener.short_code) }}">{{ _('Edit') }}</a>{% endif %}
+                            {% if perms.urlshortener.delete_urlshortener %}<a href="{{ url('urlshortener_delete', shortener.short_code) }}">{{ _('Delete') }}</a>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {{ pagination(page_obj, page_prefix, first_page_href) }}
+    {% else %}<p class="notice">{{ _('You have not created any URL shorteners yet.') }}</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base_ink.html' %}
+{% block header %}
+    {% include 'ink/community/status/nav.html' %}
+{% endblock %}
+{% block body %}
+    <div class="link-bar">
+        {% if license.link %}<a href="{{ license.link }}">{{ _('Visit source') }}</a>{% endif %}
+        {% if perms.judge.change_license %}<a href="{{ url('admin:judge_license_change', license.id) }}">{{ _('Edit') }}</a>{% endif %}
+    </div>
+    <article class="prose-ink community-reading" data-ink-math>{{ license.text|markdown('license') }}</article>
+{% endblock %}

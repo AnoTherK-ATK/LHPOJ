@@ -1,0 +1,123 @@
+{% extends 'ink/community/comment-host.html' %}
+{% from 'ink/contest/badges.html' import contest_badges with context %}
+{% block header %}
+    {% include 'ink/contest/nav.html' %}
+{% endblock %}
+{% block body %}
+    <section class="ink-panel contest-summary contest-room-hero">
+        {% if is_in_contest %}
+            {% set end = request.participation.end_time %}
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-live" aria-hidden="true"></span>{{ _('Virtual participation') if request.participation.virtual > 0 else
+                (_('Spectating') if request.participation.spectate else _('Participating')) }}</h2>
+        {% elif contest.start_time > now %}
+            {% set end = contest.start_time %}
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-upcoming" aria-hidden="true"></span>{{ _('Upcoming contest') }}</h2>
+        {% elif contest.ended %}
+            {% set end = none %}
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-ended" aria-hidden="true"></span>{{ _('Contest has ended') }}</h2>
+        {% else %}
+            {% set end = contest.end_time %}
+            <h2 class="contest-state-heading"><span class="contest-status-dot is-live" aria-hidden="true"></span>{{ _('Your contest window has ended') if live_participation and live_participation.ended else _('Contest in progress') }}</h2>
+        {% endif %}
+        {{ contest_badges(contest) }}
+        <p class="contest-dates"><time datetime="{{ contest.start_time.isoformat() }}">{{ contest.start_time|date('d/m/Y H:i T') }}</time>
+            <span aria-hidden="true">–</span>
+            <time datetime="{{ contest.end_time.isoformat() }}">{{ contest.end_time|date('d/m/Y H:i T') }}</time>
+        </p>
+        {% if end %}
+            <p><span>{{ _('Remaining') }}</span>
+                <span class="code-label" data-contest-deadline="{{ end.isoformat() }}">{{ end|date('H:i:s T') }}</span></p>
+        {% endif %}
+        <p>{{ contest.format.name }}
+            {% if contest.time_limit %} · {{ contest.time_limit|timedelta('localized-no-seconds') }}{% endif %}
+            {% if contest.organization %} · <a href="{{ contest.organization.get_absolute_url() }}">{{ contest.organization.name }}</a>{% endif %}
+        </p>
+        {% if contest.require_registration and has_joined and not is_in_contest %}<p>{{ _('Registered') }}</p>{% endif %}
+        {% if contest.access_code and not is_in_contest and not contest.ended %}<p>{{ _('An access code is required.') }}</p>{% endif %}
+        <div class="link-bar">
+            {% if request.user.is_authenticated %}
+                {% if is_in_contest %}
+                    <details>
+                        <summary>{{ _('Stop spectating') if request.participation.spectate else _('Leave contest') }}</summary>
+                        <form method="post" action="{{ url('contest_leave', contest.key) }}">
+                            {% csrf_token %}
+                            <button type="submit">{{ _('Confirm leaving') }}</button>
+                        </form>
+                    </details>
+                {% elif contest.ended %}
+                    {% if not contest.disallow_virtual %}<a class="button primary" href="{{ url('contest_join', contest.key) }}">{{ _('Virtual join') }}</a>{% endif %}
+                {% elif contest.can_join and (is_editor or is_tester or has_joined or not contest.require_registration or contest.can_register) %}
+                    <a class="button primary" href="{{ url('contest_join', contest.key) }}">
+                        {{ _('Spectate contest') if is_editor or is_tester or (live_participation and live_participation.ended) else _('Join contest') }}
+                    </a>
+                {% elif contest.can_register and not has_joined and not is_editor and not is_tester %}
+                    <a class="button primary" href="{{ url('contest_register', contest.key) }}">{{ _('Register') }}</a>
+                {% endif %}
+            {% elif contest.can_join or contest.can_register %}
+                <a class="button primary" href="{{ url('auth_login') }}?next={{ request.path|urlencode }}">{{ _('Log in to participate') }}</a>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if is_in_contest or contest.ended or request.user.is_superuser or is_editor or is_tester %}
+        <section class="ink-panel" aria-labelledby="contest-problems">
+            <h2 id="contest-problems">{{ _('Problems') }}</h2>
+            <table class="problem-table ui-table contest-problems-table" role="table" aria-labelledby="contest-problems">
+                <thead role="rowgroup"><tr role="row">
+                    <th role="columnheader" scope="col" class="col-index">#</th>
+                    <th role="columnheader" scope="col" class="col-name">{{ _('Problem') }}</th>
+                    <th role="columnheader" scope="col" class="col-points">{{ _('Contest points') }}</th>
+                    {% if request.user.is_authenticated %}<th role="columnheader" scope="col" class="col-status">{{ _('My status') }}</th>{% endif %}
+                </tr></thead>
+                <tbody role="rowgroup">
+                    {% for problem in contest_problems %}
+                        <tr role="row">
+                            <td role="cell" class="col-index" data-label="#">{{ contest.get_label_for_problem(loop.index0) }}</td>
+                            <td role="cell" class="col-name problem-name">
+                                {% if can_view_all_problems or problem.is_public %}
+                                    <a href="{{ url('problem_detail', problem.code) }}">{{ problem.i18n_name or problem.name }}</a>
+                                    {% if contest.ended and problem.is_public and problem.has_public_editorial %} ·
+                                        <a href="{{ url('problem_editorial', problem.code) }}">{{ _('Editorial') }}</a>
+                                    {% endif %}
+                                {% else %}{{ _('Unavailable problem') }}{% endif %}
+                            </td>
+                            <td role="cell" class="col-points number" data-label="{{ _('Contest points') }}">{{ problem.points|floatformat(-3) }}</td>
+                            {% if request.user.is_authenticated %}<td role="cell" class="col-status" data-label="{{ _('My status') }}">
+                                {% if (can_view_all_problems or problem.is_public) and problem.id in completed_problem_ids %}<span class="contest-status-icon is-solved" title="{{ _('Solved') }}" aria-label="{{ _('Solved') }}">✓</span>
+                                {% elif (can_view_all_problems or problem.is_public) and problem.id in attempted_problem_ids %}<span class="contest-status-icon is-attempted" title="{{ _('Attempted') }}" aria-label="{{ _('Attempted') }}">!</span>
+                                {% else %}—{% endif %}
+                            </td>{% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if can_view_all_problems %}
+                <a href="{{ url('contest_all_problems', contest.key) }}">{{ _('All problems') }}</a>
+            {% endif %}
+        </section>
+        {% if has_announcements or can_announce %}
+            <section class="ink-panel" data-ink-math><h2>{{ _('Announcements') }}</h2>
+                {% for announcement in announcements %}
+                    <article>
+                        <h3>{{ announcement.title }}</h3>
+                        <time datetime="{{ announcement.date.isoformat() }}">{{ announcement.date|date('d/m/Y H:i T') }}</time>
+                        {{ announcement.description|markdown('announcement', MATH_ENGINE)|reference(ink=true) }}
+                    </article>
+                {% endfor %}
+                {% if can_announce %}<a href="{{ url('contest_announce', contest.key) }}">{{ _('Add an announcement') }}</a>{% endif %}
+            </section>
+        {% endif %}
+        {% if has_clarifications %}
+            <section class="ink-panel" data-ink-math><h2>{{ _('Clarifications') }}</h2>
+                {% for clarification in clarifications if can_view_all_problems or clarification.problem.is_public %}
+                    <article>
+                        <h3><a href="{{ url('problem_detail', clarification.problem.code) }}">{{ clarification.problem.name }}</a></h3>
+                        {{ clarification.description|markdown('problem', MATH_ENGINE)|reference(ink=true) }}
+                    </article>
+                {% endfor %}
+            </section>
+        {% endif %}
+    {% endif %}
+    <article class="prose-ink" data-ink-math>{{ contest.description|markdown('contest', MATH_ENGINE)|reference(ink=true) }}</article>
+    {% include 'ink/community/thread.html' %}
+{% endblock %}

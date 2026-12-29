@@ -1,0 +1,78 @@
+{% extends 'base_ink.html' %}
+{% block title_row %}
+    {% include 'ink/community/profile-header.html' %}
+{% endblock %}
+{% block body %}
+    <div class="profile-content{% if profile_badges and (object.about or rating_history or authored) %} profile-content-split{% endif %}">
+        {% if object.about or rating_history or authored %}
+        <div class="profile-activity">
+            {% if object.about %}
+                <article class="ink-panel prose-ink" data-ink-math>{{ object.about|markdown('profile', MATH_ENGINE)|reference(ink=true) }}</article>
+            {% endif %}
+            {% if rating_history %}
+                <section class="ink-panel" data-rating-history>
+                    <h2>{{ _('Rating history') }}</h2>
+                    {% if rating_history|length > 1 %}
+                        <canvas data-rating-chart role="img" aria-label="{{ _('Rating history shown in the table below') }}" hidden></canvas>
+                    {% endif %}
+                    <table class="problem-table profile-history" role="table" aria-label="{{ _('Rating history') }}">
+                        <thead role="rowgroup"><tr role="row">
+                            <th scope="col" role="columnheader">{{ _('Contest') }}</th>
+                            <th scope="col" role="columnheader">{{ _('Rank') }}</th>
+                            <th scope="col" role="columnheader">{{ _('Rating') }}</th>
+                            <th scope="col" role="columnheader">{{ _('Date') }}</th>
+                        </tr></thead>
+                        <tbody role="rowgroup">
+                            {% for rating in rating_history %}
+                                <tr role="row" data-rating="{{ rating.rating }}" data-rating-date="{{ rating.contest.end_time.isoformat() }}">
+                                    <td class="problem-name" role="cell"><a href="{{ url('contest_view', rating.contest.key) }}">{{ rating.contest.name }}</a></td>
+                                    <td class="number" role="cell" data-label="{{ _('Rank') }}">{{ rating.rank }}</td>
+                                    <td class="number" role="cell" data-label="{{ _('Rating') }}">
+                                        <span class="rating-value {{ rating_class(rating.rating) }}">{{ rating.rating }}</span>
+                                    </td>
+                                    <td role="cell" data-label="{{ _('Date') }}"><time datetime="{{ rating.contest.end_time.isoformat() }}">{{ rating.contest.end_time|date('d/m/Y') }}</time></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+            {% endif %}
+            {% if authored %}
+                <section class="ink-panel">
+                    <h2>{{ _('Authored problems') }}</h2>
+                    <ul class="ink-link-list">{% for problem in authored %}
+                        <li><a href="{{ url('problem_detail', problem.code) }}">{{ problem.name }}</a></li>
+                    {% endfor %}</ul>
+                </section>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% if profile_badges %}
+        <aside class="profile-sidebar">
+            <section class="ink-panel profile-awards" aria-labelledby="profile-awards-heading">
+                <h2 id="profile-awards-heading">{{ _('Badges & Awards') }}</h2>
+                <ul class="profile-award-list">
+                    {% for badge in profile_badges %}
+                        {% set selected = badge.id == object.display_badge_id %}
+                        {% set emblem = badge.full_size or badge.mini %}
+                        <li class="profile-award{% if selected %} profile-award-selected{% endif %}">
+                            <span class="profile-award-emblem" aria-hidden="true">
+                                {% if emblem %}
+                                    <img data-ink-image data-ink-image-initial src="{{ emblem }}" alt="" width="56" height="56"
+                                         {% if badge.mini and badge.mini != emblem %}data-ink-image-alternate="{{ badge.mini }}"{% endif %}
+                                         loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                                {% endif %}
+                                <span class="profile-award-initial"{% if emblem %} hidden{% endif %}>{{ badge.name|first|upper }}</span>
+                            </span>
+                            <div>
+                                <strong>{{ badge.name }}</strong>
+                                {% if selected %}<small>{{ _('Displayed on profile') }}</small>{% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </aside>
+        {% endif %}
+    </div>
+{% endblock %}

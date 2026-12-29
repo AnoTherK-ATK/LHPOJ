@@ -4,14 +4,14 @@ from uuid import UUID
 
 from celery.result import AsyncResult
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect, JsonResponse
-from django.shortcuts import render
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, HttpResponseRedirect, JsonResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 
 from judge.tasks import failure, progress, success
 from judge.utils.celery import redirect_to_task_status
-from judge.utils.views import short_circuit_middleware
+from judge.utils.views import ink_enabled, render_ink, short_circuit_middleware
 
 
 def get_task_status(task_id):
@@ -33,17 +33,24 @@ def task_status(request, task_id):
     except ValueError:
         raise Http404()
 
+    allowed_hosts = {request.get_host()}
     redirect = request.GET.get('redirect')
-    if not url_has_allowed_host_and_scheme(redirect, allowed_hosts={request.get_host()}):
+    if not url_has_allowed_host_and_scheme(redirect, allowed_hosts, require_https=request.is_secure()):
         redirect = None
+    back = request.GET.get('back')
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts, require_https=request.is_secure()):
+        back = None
 
     status = get_task_status(task_id)
     if status['code'] == 'SUCCESS' and redirect:
+        if request.headers.get('HX-Request') == 'true' and ink_enabled(request):
+            return HttpResponse(headers={'HX-Redirect': redirect, 'Cache-Control': 'private, no-store'})
         return HttpResponseRedirect(redirect)
 
-    return render(request, 'task_status.html', {
+    return render_ink(request, 'task_status.html', 'ink/tools/task-status.html', {
+        'title': _('Task status'), 'status': status,
         'task_id': task_id, 'task_status': json.dumps(status),
-        'message': request.GET.get('message', ''), 'redirect': redirect or '',
+        'message': request.GET.get('message', ''), 'redirect': redirect or '', 'back': back,
     })
 
 

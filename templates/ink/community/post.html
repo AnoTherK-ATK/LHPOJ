@@ -1,0 +1,25 @@
+{% extends 'ink/community/comment-host.html' %}
+{% from 'ink/community/components.html' import person, vote_controls with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Post actions') }}">
+        <a href="{{ url('blog_modern_list') }}">{{ _('Blogs') }}</a>
+        <a href="{{ url('home') }}?show_all_blogs=true">{{ _('Posts') }}</a>
+        {% if post.is_editable_by(request.user) %}<a href="{{ url('blog_post_edit', post.id, post.slug) }}">{{ _('Edit') }}</a>{% endif %}
+        {% if post.organization %}<a href="{{ post.organization.get_absolute_url() }}">{{ post.organization.name }}</a>{% endif %}
+    </nav>
+{% endblock %}
+{% block body %}
+    <div class="community-reading">
+        <div class="community-meta">
+            <time datetime="{{ post.publish_on.isoformat() }}">{{ post.publish_on|date('d/m/Y H:i T') }}</time>
+            {% for author in post.authors.all() %}{{ person(author) }}{% endfor %}
+            {% for tag in post.tags.all() %}<a class="community-label" href="{{ url('blog_modern_list') }}?tag={{ tag.slug|urlencode }}">{{ tag.name }}</a>{% endfor %}
+        </div>
+        {% if not post.visible or post.publish_on > ink_now %}<p class="notice">{{ _('Unpublished post') }}</p>{% endif %}
+        <article class="prose-ink" data-ink-math>{{ post.content|markdown('blog', MATH_ENGINE)|reference(ink=true) }}</article>
+        {% set can_vote = request.user.is_authenticated and not request.profile.mute and not request.profile.is_new_user and request.profile not in post.authors.all() %}
+        {% set login_next = url('auth_login') ~ '?next=' ~ (request.get_full_path()|urlencode) %}
+        {{ vote_controls(post.score, url('blog_upvote'), url('blog_downvote'), post.id, post.vote_score|default(0), can_vote, none if request.user.is_authenticated else login_next) }}
+        {% include 'ink/community/thread.html' %}
+    </div>
+{% endblock %}

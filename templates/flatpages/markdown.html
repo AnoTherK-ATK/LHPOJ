@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends 'base_ink.html' if ink_flatpage() else 'base.html' %}
 {% block title %}{{ flatpage.title }} - {{ SITE_LONG_NAME }}{% endblock %}
 
 {% block og_title %}
@@ -10,5 +10,5 @@
 {% block header %}{% include "flatpages/admin_link.html" %}{% endblock %}
 
 {% block body %}
-    <div class="content-description">{{ flatpage.content|markdown('flatpage')|reference|str|safe }}</div>
+    <div class="{{ 'prose-ink community-reading' if ink_flatpage() else 'content-description' }}" data-ink-math>{{ flatpage.content|markdown('flatpage')|reference|str|safe }}</div>
 {% endblock %}

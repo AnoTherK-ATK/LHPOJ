@@ -3,6 +3,7 @@ import itertools
 import json
 import os
 from operator import attrgetter, itemgetter
+from urllib.parse import quote as urlquote
 
 import pytz
 from django.conf import settings
@@ -10,7 +11,9 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Permission, User
-from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetView, redirect_to_login
+from django.contrib.auth.views import (LoginView, PasswordChangeDoneView, PasswordChangeView, PasswordResetCompleteView,
+                                       PasswordResetConfirmView, PasswordResetDoneView, PasswordResetView,
+                                       redirect_to_login)
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
@@ -20,7 +23,7 @@ from django.db.models.fields import DateField
 from django.db.models.functions import Cast, Coalesce
 from django.forms import Form
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -34,7 +37,7 @@ from reversion import revisions
 
 from judge.forms import CustomAuthenticationForm, ProfileForm, UserBanForm, UserDownloadDataForm, UserForm, \
     newsletter_id
-from judge.models import BlogPost, Organization, Profile, Submission
+from judge.models import BlogPost, Contest, Organization, Profile, Submission
 from judge.models import Comment
 from judge.performance_points import get_pp_breakdown
 from judge.ratings import rating_class, rating_progress
@@ -46,8 +49,8 @@ from judge.utils.pwned import PwnedPasswordsValidator
 from judge.utils.ranker import ranker
 from judge.utils.subscription import Subscription
 from judge.utils.unicode import utf8text
-from judge.utils.views import DiggPaginatorMixin, QueryStringSortMixin, SingleObjectFormView, TitleMixin, \
-    add_file_response, generic_message
+from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, QueryStringSortMixin, SingleObjectFormView, \
+    TitleMixin, add_file_response, generic_message, ink_enabled, render_ink
 from judge.views.blog import PostListBase
 from .contests import ContestRanking
 
@@ -86,7 +89,7 @@ class CustomUserMixin(object):
         return super(CustomUserMixin, self).dispatch(request, *args, **kwargs)
 
 
-class UserPage(TitleMixin, UserMixin, DetailView):
+class UserPage(InkTemplateMixin, TitleMixin, UserMixin, DetailView):
     template_name = 'user/user-base.html'
 
     def get_object(self, queryset=None):
@@ -138,7 +141,7 @@ class UserPage(TitleMixin, UserMixin, DetailView):
             is_unlisted=False, performance_points__gt=self.object.performance_points,
         ).exclude(id=self.object.id).count() + 1
 
-        if rating:
+        if self.object.rating is not None:
             context['rating_rank'] = Profile.objects.filter(
                 is_unlisted=False, rating__gt=self.object.rating,
             ).count() + 1
@@ -151,8 +154,9 @@ class UserPage(TitleMixin, UserMixin, DetailView):
         return super(UserPage, self).get(request, *args, **kwargs)
 
 
-class CustomLoginView(LoginView):
+class CustomLoginView(InkTemplateMixin, LoginView):
     template_name = 'registration/login.html'
+    ink_template_name = 'ink/auth/login.html'
     extra_context = {'title': gettext_lazy('Login')}
     authentication_form = CustomAuthenticationForm
     redirect_authenticated_user = True
@@ -174,12 +178,17 @@ class CustomLoginView(LoginView):
         return super().form_valid(form)
 
 
-class CustomPasswordChangeView(PasswordChangeView):
+class CustomPasswordChangeView(InkTemplateMixin, PasswordChangeView):
     template_name = 'registration/password_change_form.html'
+    ink_template_name = 'ink/auth/password-form.html'
 
     def form_valid(self, form):
         self.request.session['password_pwned'] = False
         return super().form_valid(form)
+
+
+class CustomPasswordChangeDoneView(InkTemplateMixin, PasswordChangeDoneView):
+    ink_template_name = 'ink/auth/password-result.html'
 
 
 EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
@@ -187,12 +196,23 @@ EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
 class UserAboutPage(UserPage):
     template_name = 'user/user-about.html'
+    ink_template_name = 'ink/community/profile.html'
 
     def get_context_data(self, **kwargs):
         context = super(UserAboutPage, self).get_context_data(**kwargs)
-        ratings = context['ratings'] = self.object.ratings.order_by('-contest__end_time').select_related('contest') \
+        ratings = self.object.ratings.order_by('-contest__end_time').select_related('contest') \
             .defer('contest__description')
+        if self.uses_ink():
+            visible_contests = Contest.get_visible_contests(self.request.user).values('pk')
+            ratings = ratings.filter(contest__in=visible_contests)
+            context['rating_history'] = ratings[:50]
+            context['profile_orgs'] = self.object.organizations.filter(is_unlisted=False)
+            context['profile_badges'] = self.object.badges.only('name', 'mini', 'full_size').order_by('name', 'id')
+            context['profile_is_own'] = self.request.user == self.object.user
+            context['data_download_available'] = bool(settings.DMOJ_USER_DATA_DOWNLOAD)
+            return context
 
+        context['ratings'] = ratings
         context['rating_data'] = mark_safe(json.dumps([{
             'label': rating.contest.name,
             'rating': rating.rating,
@@ -225,8 +245,9 @@ class UserAboutPage(UserPage):
         return context
 
 
-class UserBan(UserMixin, TitleMixin, SingleObjectFormView):
+class UserBan(InkTemplateMixin, UserMixin, TitleMixin, SingleObjectFormView):
     template_name = 'user/ban.html'
+    ink_template_name = 'ink/account/moderation.html'
     form_class = UserBanForm
 
     def get_title(self):
@@ -264,8 +285,9 @@ class UserUnban(UserBan):
         return HttpResponseRedirect(reverse('user_page', args=(user.user.username,)))
 
 
-class UserBlogPage(CustomUserMixin, PostListBase):
+class UserBlogPage(InkTemplateMixin, CustomUserMixin, PostListBase):
     template_name = 'user/blog.html'
+    ink_template_name = 'ink/community/blog-list.html'
 
     def get_queryset(self):
         queryset = BlogPost.objects.filter(authors=self.user, organization=None)
@@ -282,8 +304,9 @@ class UserBlogPage(CustomUserMixin, PostListBase):
         return queryset.order_by('-sticky', '-publish_on').prefetch_related('authors__user')
 
 
-class UserCommentPage(CustomUserMixin, DiggPaginatorMixin, ListView):
+class UserCommentPage(InkTemplateMixin, CustomUserMixin, DiggPaginatorMixin, ListView):
     template_name = 'user/comment.html'
+    ink_template_name = 'ink/community/user-comments.html'
     model = Comment
     paginate_by = 10
     context_object_name = 'comments'
@@ -330,6 +353,7 @@ class UserCommentPage(CustomUserMixin, DiggPaginatorMixin, ListView):
 
 class UserProblemsPage(UserPage):
     template_name = 'user/user-problems.html'
+    ink_template_name = 'ink/community/solved.html'
 
     def get_context_data(self, **kwargs):
         context = super(UserProblemsPage, self).get_context_data(**kwargs)
@@ -396,8 +420,9 @@ class UserDataMixin:
         return super().dispatch(request, *args, **kwargs)
 
 
-class UserPrepareData(LoginRequiredMixin, UserDataMixin, TitleMixin, FormView):
+class UserPrepareData(LoginRequiredMixin, UserDataMixin, InkTemplateMixin, TitleMixin, FormView):
     template_name = 'user/prepare-data.html'
+    ink_template_name = 'ink/account/export.html'
     form_class = UserDownloadDataForm
 
     @cached_property
@@ -482,13 +507,23 @@ class UserDownloadData(LoginRequiredMixin, UserDataMixin, View):
 def edit_profile(request):
     if request.profile.mute:
         return generic_message(request, _("Can't edit profile"), _('Your part is silent, little toad.'), status=403)
+    use_ink = ink_enabled(request)
+    form = ProfileForm(request.POST if request.method == 'POST' else None, instance=request.profile, user=request.user)
+    if use_ink:
+        form.fields.pop('ace_theme')
     if request.method == 'POST':
-        form = ProfileForm(request.POST, instance=request.profile, user=request.user)
+        if use_ink:
+            form.fields['user_script'].disabled = True
         form_user = UserForm(request.POST, instance=request.user)
         if form.is_valid() and form_user.is_valid():
             with revisions.create_revision(atomic=True):
-                form_user.save()
-                form.save()
+                if form_user.has_changed():
+                    form_user.save(commit=False).save(update_fields=form_user.changed_data)
+                profile = form.save(commit=False)
+                profile_fields = set(form.changed_data).intersection(form.Meta.fields) - {'organizations'}
+                if profile_fields:
+                    profile.save(update_fields=profile_fields)
+                form.save_m2m()
                 revisions.set_user(request.user)
                 revisions.set_comment(_('Updated on site'))
 
@@ -510,7 +545,6 @@ def edit_profile(request):
 
             return HttpResponseRedirect(request.path)
     else:
-        form = ProfileForm(instance=request.profile, user=request.user)
         form_user = UserForm(instance=request.user)
         if newsletter_id is not None:
             try:
@@ -521,7 +555,7 @@ def edit_profile(request):
                 form.fields['newsletter'].initial = subscription.subscribed
         form.fields['test_site'].initial = request.user.has_perm('judge.test_site')
 
-    return render(request, 'user/edit-profile.html', {
+    return render_ink(request, 'user/edit-profile.html', 'ink/account/profile-edit.html', {
         'require_staff_2fa': settings.DMOJ_REQUIRE_STAFF_2FA, 'form_user': form_user,
         'form': form, 'title': _('Edit profile'), 'profile': request.profile,
         'can_download_data': bool(settings.DMOJ_USER_DATA_DOWNLOAD),
@@ -577,7 +611,64 @@ def generate_scratch_codes(request):
     return JsonResponse({'data': {'codes': profile.generate_scratch_codes()}})
 
 
-class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin, ListView):
+class InkUserRankingMixin(InkTemplateMixin):
+    ink_template_name = 'ink/community/members.html'
+
+    def rank_ink_users(self, context):
+        users = context['users']
+        field = self.order.lstrip('-')
+        descending = self.order.startswith('-')
+        first_number = (context['page_obj'].number - 1) * self.paginate_by + 1
+        rank = first_number
+        if users and first_number > 1:
+            queryset = self.get_queryset()
+            first = getattr(users[0], field)
+            if first is None:
+                rank = queryset.filter(**{field + '__isnull': False}).count() + 1 if descending else 1
+            else:
+                comparison = field + ('__gt' if descending else '__lt')
+                above = Q(**{comparison: first})
+                if not descending:
+                    above |= Q(**{field + '__isnull': True})
+                rank = queryset.filter(above).count() + 1
+
+        ranked = []
+        for index, user in enumerate(users):
+            if index and getattr(user, field) != getattr(users[index - 1], field):
+                rank = first_number + index
+            ranked.append((rank, user))
+        context['users'] = ranked
+        context['ink_sort_field'] = field
+        context['ink_sort_descending'] = descending
+
+
+def _apply_user_search(queryset, query):
+    query = query.strip()
+    if not query:
+        return queryset, ''
+    filtered = queryset.filter(
+        Q(user__username__icontains=query) |
+        Q(user__first_name__icontains=query) |
+        Q(username_display_override__icontains=query),
+    )
+    return filtered, query
+
+
+def _order_user_search(queryset, query, default_order):
+    from django.db.models import Case, IntegerField, When
+    return queryset.annotate(
+        _search_rank=Case(
+            When(user__username__iexact=query, then=Value(0)),
+            When(user__username__istartswith=query, then=Value(1)),
+            When(username_display_override__istartswith=query, then=Value(2)),
+            default=Value(3),
+            output_field=IntegerField(),
+        ),
+    ).order_by('_search_rank', default_order, 'id')
+
+
+class UserList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin,
+               ListView):
     model = Profile
     title = gettext_lazy('Leaderboard')
     context_object_name = 'users'
@@ -587,22 +678,50 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
     default_desc = all_sorts
     default_sort = '-rating'
 
+    def get(self, request, *args, **kwargs):
+        if self.uses_ink():
+            self.all_sorts = self.all_sorts - {'points'}
+        self.search_query = (request.GET.get('search') or request.GET.get('handle') or '').strip()
+        return super().get(request, *args, **kwargs)
+
+    def get_default_sort_order(self, request):
+        order = request.GET.get('order')
+        if self.uses_ink() and order in ('points', '-points'):
+            return order.replace('points', 'performance_points')
+        return super().get_default_sort_order(request)
+
     def get_queryset(self):
-        return (Profile.objects.filter(is_unlisted=False).order_by(self.order, 'id')
-                .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
-                .prefetch_related(Prefetch('organizations',
-                                  queryset=Organization.objects.filter(is_unlisted=False).only('name', 'id', 'slug')))
-                .select_related('display_badge')
-                .only('display_rank', 'display_badge', 'user', 'points', 'rating', 'performance_points',
-                      'problem_count', 'organizations', 'username_display_override'))
+        queryset = (Profile.objects
+                    .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
+                    .prefetch_related(Prefetch('organizations',
+                                      queryset=Organization.objects.filter(is_unlisted=False).only(
+                                          'name', 'short_name', 'id', 'slug',
+                                      )))
+                    .select_related('display_badge')
+                    .only('display_rank', 'display_badge', 'user', 'points', 'rating', 'performance_points',
+                          'problem_count', 'organizations', 'username_display_override'))
+        if self.uses_ink() and self.search_query:
+            queryset, query = _apply_user_search(queryset.filter(user__is_active=True), self.search_query)
+            return _order_user_search(queryset, query, self.order)
+        return queryset.filter(is_unlisted=False).order_by(self.order, 'id')
 
     def get_context_data(self, **kwargs):
         context = super(UserList, self).get_context_data(**kwargs)
-        context['users'] = ranker(
-            context['users'],
-            key=attrgetter('performance_points', 'problem_count'),
-            rank=self.paginate_by * (context['page_obj'].number - 1),
-        )
+        if self.uses_ink():
+            if self.search_query:
+                context['users'] = [(None, profile) for profile in context['users']]
+                context['ink_hide_ranks'] = True
+                context['ink_sort_field'] = self.order.lstrip('-')
+                context['ink_sort_descending'] = self.order.startswith('-')
+            else:
+                self.rank_ink_users(context)
+            context['ink_search_query'] = self.search_query
+        else:
+            context['users'] = ranker(
+                context['users'],
+                key=attrgetter('performance_points', 'problem_count'),
+                rank=self.paginate_by * (context['page_obj'].number - 1),
+            )
         context['first_page_href'] = '.'
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
@@ -612,7 +731,8 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
 user_list_view = UserList.as_view()
 
 
-class ContribList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin, ListView):
+class ContribList(InkUserRankingMixin, QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin, TitleMixin,
+                  ListView):
     model = Profile
     title = gettext_lazy('Contributors')
     context_object_name = 'users'
@@ -622,22 +742,37 @@ class ContribList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMi
     default_desc = all_sorts
     default_sort = '-contribution_points'
 
+    def get(self, request, *args, **kwargs):
+        self.search_query = (request.GET.get('search') or request.GET.get('handle') or '').strip()
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
-        return (Profile.objects.filter(is_unlisted=False).order_by(self.order, 'id')
-                .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
-                .prefetch_related(Prefetch('organizations',
-                                  queryset=Organization.objects.filter(is_unlisted=False).only('name', 'id', 'slug')))
-                .select_related('display_badge')
-                .only('display_rank', 'display_badge', 'user', 'organizations', 'rating', 'contribution_points',
-                      'username_display_override'))
+        queryset = (Profile.objects.filter(is_unlisted=False)
+                    .prefetch_related(Prefetch('user', queryset=User.objects.only('username', 'first_name')))
+                    .prefetch_related(Prefetch('organizations',
+                                      queryset=Organization.objects.filter(is_unlisted=False).only(
+                                          'name', 'short_name', 'id', 'slug',
+                                      )))
+                    .select_related('display_badge')
+                    .only('display_rank', 'display_badge', 'user', 'organizations', 'rating', 'contribution_points',
+                          'username_display_override'))
+        if self.uses_ink() and getattr(self, 'search_query', ''):
+            queryset, query = _apply_user_search(queryset, self.search_query)
+            return _order_user_search(queryset, query, self.order)
+        return queryset.order_by(self.order, 'id')
 
     def get_context_data(self, **kwargs):
         context = super(ContribList, self).get_context_data(**kwargs)
-        context['users'] = ranker(
-            context['users'],
-            key=attrgetter('contribution_points'),
-            rank=self.paginate_by * (context['page_obj'].number - 1),
-        )
+        if self.uses_ink():
+            self.rank_ink_users(context)
+            context['ink_contributors'] = True
+            context['ink_search_query'] = getattr(self, 'search_query', '')
+        else:
+            context['users'] = ranker(
+                context['users'],
+                key=attrgetter('contribution_points'),
+                rank=self.paginate_by * (context['page_obj'].number - 1),
+            )
         context['first_page_href'] = '.'
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
@@ -658,12 +793,20 @@ def users(request):
     return user_list_view(request)
 
 
+def _find_profile_by_handle(queryset, username):
+    username = username.strip()
+    if not username:
+        return None
+    return queryset.filter(user__username__iexact=username).first()
+
+
 def user_ranking_redirect(request):
-    try:
-        username = request.GET['handle']
-    except KeyError:
-        raise Http404()
-    user = get_object_or_404(Profile, user__username=username)
+    username = request.GET.get('handle', '').strip()
+    if not username:
+        return HttpResponseRedirect(reverse('user_list'))
+    user = _find_profile_by_handle(Profile.objects.filter(is_unlisted=False), username)
+    if user is None:
+        return HttpResponseRedirect(reverse('user_list') + '?search=' + urlquote(username))
     # Assume using MySQL. NULL is considered smaller than any non-NULL value.
     if user.rating is None:
         rank = Profile.objects.filter(is_unlisted=False, rating__isnull=False).count()
@@ -673,37 +816,46 @@ def user_ranking_redirect(request):
         is_unlisted=False, rating__exact=user.rating, id__lt=user.id,
     ).count()
     page = rank // UserList.paginate_by
-    return HttpResponseRedirect('%s%s#!%s' % (reverse('user_list'), '?page=%d' % (page + 1) if page else '', username))
+    return HttpResponseRedirect('%s%s#!%s' % (reverse('user_list'), '?page=%d' % (page + 1) if page else '',
+                                              user.user.username))
 
 
 def user_contributor_redirect(request):
-    try:
-        username = request.GET['handle']
-    except KeyError:
-        raise Http404()
-    user = get_object_or_404(Profile, user__username=username)
+    username = request.GET.get('handle', '').strip()
+    if not username:
+        return HttpResponseRedirect(reverse('contributors_list'))
+    user = _find_profile_by_handle(Profile.objects.filter(is_unlisted=False), username)
+    if user is None:
+        return HttpResponseRedirect(reverse('contributors_list') + '?search=' + urlquote(username))
     rank = Profile.objects.filter(is_unlisted=False, contribution_points__gt=user.contribution_points).count()
     rank += Profile.objects.filter(
         is_unlisted=False, contribution_points__exact=user.contribution_points, id__lt=user.id,
     ).count()
     page = rank // ContribList.paginate_by
     return HttpResponseRedirect('%s%s#!%s' % (reverse('contributors_list'), '?page=%d' % (page + 1) if page else '',
-                                              username))
+                                              user.user.username))
 
 
-class UserLogoutView(TitleMixin, TemplateView):
+class UserLogoutView(InkTemplateMixin, TitleMixin, TemplateView):
     template_name = 'registration/logout.html'
+    ink_template_name = 'ink/auth/account-result.html'
     title = gettext_lazy('You have been successfully logged out.')
+
+    def get(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return HttpResponseRedirect(reverse('home'))
+        return super().get(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
         auth_logout(request)
-        return HttpResponseRedirect(request.get_full_path())
+        return HttpResponseRedirect(reverse('auth_logout'))
 
 
-class CustomPasswordResetView(PasswordResetView):
+class CustomPasswordResetView(InkTemplateMixin, PasswordResetView):
     title = gettext_lazy('Password reset')
     from_email = settings.SERVER_EMAIL
     template_name = 'registration/password_reset.html'
+    ink_template_name = 'ink/auth/password-form.html'
     html_email_template_name = 'registration/password_reset_email.html'
     email_template_name = 'registration/password_reset_email.txt'
 
@@ -719,3 +871,15 @@ class CustomPasswordResetView(PasswordResetView):
         }
 
         return super().post(request, *args, **kwargs)
+
+
+class CustomPasswordResetConfirmView(InkTemplateMixin, PasswordResetConfirmView):
+    ink_template_name = 'ink/auth/password-form.html'
+
+
+class CustomPasswordResetCompleteView(InkTemplateMixin, PasswordResetCompleteView):
+    ink_template_name = 'ink/auth/password-result.html'
+
+
+class CustomPasswordResetDoneView(InkTemplateMixin, PasswordResetDoneView):
+    ink_template_name = 'ink/auth/password-result.html'

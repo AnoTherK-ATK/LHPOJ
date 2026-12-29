@@ -1,0 +1,13 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import fields with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar"><a href="{{ url('tagproblem_list') }}">{{ _('Community tags') }}</a></nav>
+{% endblock %}
+{% block body %}
+    <form method="post" class="community-form ink-panel community-reading">
+        {% csrf_token %}
+        {{ fields(form) }}
+        <p class="form-note">{{ _('Due to API requests and cache optimization, creating problem can take longer than usual.') }}</p>
+        <button class="primary" type="submit">{{ _('Create') }}</button>
+    </form>
+{% endblock %}

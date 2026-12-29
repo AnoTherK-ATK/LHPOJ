@@ -1,0 +1,19 @@
+{% extends 'base_ink.html' %}
+{% block title_row %}{% include 'ink/community/profile-header.html' %}{% endblock %}
+{% block body %}
+    <form method="get" class="link-bar">
+        <label class="check"><input type="checkbox" name="hide_solved" value="1"{% if hide_solved %} checked{% endif %}>{{ _('Hide solved problems') }}</label>
+        <button type="submit">{{ _('Apply') }}</button>
+    </form>
+    {% for group in best_submissions %}
+        <section class="ink-panel" aria-labelledby="solved-{{ loop.index }}">
+            <h2 id="solved-{{ loop.index }}">{{ group.name }}</h2>
+            <ul class="community-scores">
+                {% for problem in group.problems %}
+                    <li><a href="{{ url('problem_detail', problem.code) }}">{{ problem.name }}</a>
+                        <span class="number">{{ problem.points|floatformat(-3) }} / {{ problem.total|floatformat(-3) }}</span></li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% else %}<p class="notice">{{ _('No public scored submissions.') }}</p>{% endfor %}
+{% endblock %}

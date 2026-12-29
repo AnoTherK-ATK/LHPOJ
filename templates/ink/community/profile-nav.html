@@ -1,0 +1,28 @@
+{% from 'ink/community/components.html' import person with context %}
+{% set subject = user if user is defined and user.user is defined else profile %}
+{% set route = request.resolver_match.url_name %}
+<nav class="tab-bar ui-subnav-bar profile-tabs" aria-label="{{ _('Profile') }}">
+    {% if show_profile_identity|default(true) %}{{ person(subject, avatar_size=32) }}{% endif %}
+    <a href="{{ url('user_page', subject.user.username) }}"{% if route == 'user_page' %} aria-current="page"{% endif %}>{{ _('Profile') }}</a>
+    <a href="{{ url('user_problems', subject.user.username) }}"{% if route == 'user_problems' %} aria-current="page"{% endif %}>{{ _('Solved problems') }}</a>
+    <a href="{{ url('all_user_submissions', subject.user.username) }}"{% if route in ('all_user_submissions', 'all_user_submissions_old') %} aria-current="page"{% endif %}>{{ _('Submissions') }}</a>
+    <a href="{{ url('user_blog', subject.user.username) }}"{% if route == 'user_blog' %} aria-current="page"{% endif %}>{{ _('Blog posts') }}</a>
+    {% if perms.judge.view_all_user_comment %}<a href="{{ url('user_comment', subject.user.username) }}"{% if route == 'user_comment' %} aria-current="page"{% endif %}>{{ _('Comments') }}</a>{% endif %}
+    {% if request.user.is_superuser and subject.user != request.user and not subject.user.is_superuser %}
+        <a href="{{ url('impersonate-start', subject.user.id) }}">{{ _('Impersonate') }}</a>
+    {% endif %}
+    {% if subject.can_be_banned_by(request.user) %}
+        {% if subject.is_banned %}
+            <a href="{{ url('user_unban', subject.user.username) }}">{{ _('Unban this user') }}</a>
+        {% else %}
+            <a href="{{ url('user_ban', subject.user.username) }}">{{ _('Ban this user') }}</a>
+        {% endif %}
+    {% endif %}
+    {% if request.user.is_staff and perms.auth.change_user %}
+        <a href="{{ url('admin:auth_user_change', subject.user.id) }}">{{ _('Admin User') }}</a>
+    {% endif %}
+    {% if request.user.is_staff and perms.judge.change_profile %}
+        <a href="{{ url('admin:judge_profile_change', subject.id) }}">{{ _('Admin Profile') }}</a>
+    {% endif %}
+    {% if request.user == subject.user %}<a href="{{ url('user_edit_profile') }}"{% if route == 'user_edit_profile' %} aria-current="page"{% endif %}>{{ _('Edit profile') }}</a>{% endif %}
+</nav>

@@ -1,5 +1,11 @@
 jQuery(function ($) {
     $(document).on('martor:preview', function (e, $content) {
+        const preview = $content[0];
+        if (preview.closest('[data-ink-math-preview]')) {
+            preview.dispatchEvent(new CustomEvent('ink:markdown-preview', { bubbles: true }));
+            return;
+        }
+
         function update_math() {
             MathJax.typesetPromise([$content[0]]).then(() => {
                 $content.find('.tex-image').hide();

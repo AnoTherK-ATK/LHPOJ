@@ -248,7 +248,7 @@
                 text: "{{_('Instruction')}}",
                 style: "margin-left:3em;",
                 target: "_blank",
-                href: "/custom_checkers"
+                href: "{{ url('custom_checker_guide') }}"
             }).appendTo($checker.parent());
 
             var $file_test = $('#id_problem-data-zipfile');

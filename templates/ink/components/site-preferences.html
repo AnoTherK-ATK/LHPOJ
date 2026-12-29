@@ -1,0 +1,32 @@
+<details class="site-preferences ui-dropdown" data-ui-dropdown>
+    <summary aria-label="{{ _('Site settings') }}" title="{{ _('Site settings') }}">
+        <span aria-hidden="true">⚙︎</span>
+    </summary>
+    <div class="site-preferences-panel ui-dropdown-panel">
+        <form method="post" action="{{ url('set_theme') }}" class="site-preference-row" data-theme-form>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path() }}">
+            <span id="site-theme-label">{{ _('Theme') }}</span>
+            <div class="site-preference-options" role="group" aria-labelledby="site-theme-label">
+                {% for value, label, symbol in [('auto', _('System'), '◐'), ('light', _('Light'), '☀︎'), ('dark', _('Dark'), '☾')] %}
+                    <button type="submit" name="theme" value="{{ value }}" title="{{ label }}"
+                            aria-label="{{ label }}" aria-pressed="{{ 'true' if SITE_THEME_NAME == value else 'false' }}">
+                        <span aria-hidden="true">{{ symbol }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+            <p class="site-preference-status" role="status" data-theme-status hidden>{{ _('Could not save your theme.') }}</p>
+        </form>
+        <form method="post" action="{{ url('set_language') }}" class="site-preference-row" data-language-form>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path() }}">
+            <span id="site-language-label">{{ _('Language') }}</span>
+            <div class="site-preference-options" role="group" aria-labelledby="site-language-label">
+                {% for code, label in LANGUAGES|reverse %}
+                    <button type="submit" name="language" value="{{ code }}" title="{{ label }}"
+                            aria-label="{{ label }}" aria-pressed="{{ 'true' if LANGUAGE_CODE == code else 'false' }}">{{ code|upper }}</button>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+</details>

@@ -1,0 +1,27 @@
+{% from 'ink/components/macros.html' import avatar, handle with context %}
+{% set profile_subject = profile_subject if profile_subject is defined and profile_subject else (object if object is defined and object.user is defined else (user if user is defined and user.user is defined else profile)) %}
+{% set org_list = profile_orgs if profile_orgs is defined else profile_subject.organizations.filter(is_unlisted=false) %}
+<header class="profile-header">
+    <div class="profile-title">
+        {{ avatar(profile_subject, 74, eager=true) }}
+        <div>
+            <h1>{{ handle(profile_subject.display_name, profile_subject.rating, profile_subject.display_rank) }}</h1>
+            {% if profile_subject.display_name != profile_subject.user.username %}<span class="code-label">@{{ profile_subject.user.username }}</span>{% endif %}
+            {% if org_list %}
+                <div class="profile-affiliations">
+                    {% for org in org_list %}<a class="community-label" href="{{ org.get_absolute_url() }}">{{ org.name }}</a>{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <dl class="profile-stats">
+        <div><dt>{{ _('Rating') }}</dt><dd>
+            {% if profile_subject.rating is not none %}<span class="rating-value {{ rating_class(profile_subject.rating) }}">{{ profile_subject.rating }}</span>
+            {% else %}{{ _('Unrated') }}{% endif %}
+        </dd></div>
+        <div><dt>{{ _('Problems count') }}</dt><dd>{{ profile_subject.problem_count }}</dd></div>
+        <div><dt title="{{ _('Performance points') }}">PP</dt><dd>{{ profile_subject.performance_points|floatformat(-2) }}</dd></div>
+        <div><dt>{{ _('Contribution') }}</dt><dd>{{ profile_subject.contribution_points }}</dd></div>
+    </dl>
+    {% with user=profile_subject, show_profile_identity=false %}{% include 'ink/community/profile-nav.html' %}{% endwith %}
+</header>

@@ -101,6 +101,7 @@ def site_theme(request):
         'LIGHT_STYLE_CSS': settings.DMOJ_THEME_CSS['light'],
         'PREFERRED_STYLE_CSS': preferred_css,
         'SITE_THEME_NAME': site_theme,
+        'LHPOJ_INK_RATING_EFFECTS': settings.LHPOJ_INK_RATING_EFFECTS,
     }
 
 

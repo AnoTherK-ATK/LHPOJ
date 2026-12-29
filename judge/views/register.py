@@ -7,7 +7,6 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import get_default_password_validators
 from django.db import transaction
 from django.forms import ChoiceField, ModelChoiceField
-from django.shortcuts import render
 from django.utils.translation import gettext, gettext_lazy as _, ngettext
 from registration.backends.default.views import (ActivationView as OldActivationView,
                                                  RegistrationView as OldRegistrationView)
@@ -18,6 +17,8 @@ from judge.forms import SocialAuthMixin
 from judge.models import Language, Organization, Profile, TIMEZONE
 from judge.utils.recaptcha import ReCaptchaField, ReCaptchaWidget
 from judge.utils.subscription import Subscription, newsletter_id
+from judge.utils.views import InkTemplateMixin, render_ink
+from judge.views import TitledTemplateView
 from judge.widgets import Select2MultipleWidget, Select2Widget
 
 bad_mail_regex = list(map(re.compile, settings.BAD_MAIL_PROVIDER_REGEX))
@@ -64,11 +65,24 @@ class CustomRegistrationForm(RegistrationForm):
         return self.cleaned_data['organizations']
 
 
-class RegistrationView(OldRegistrationView):
+class RegistrationView(InkTemplateMixin, OldRegistrationView):
     title = _('Register')
     form_class = CustomRegistrationForm
     social_auth = SocialAuthMixin()
     template_name = 'registration/registration_form.html'
+    ink_template_name = 'ink/auth/register.html'
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.uses_ink():
+            password = form['password1']
+            password.field.widget.attrs['aria-describedby'] = f'{password.auto_id}_helptext'
+            for name, widget_type in (('timezone', forms.Select), ('language', forms.Select),
+                                      ('organizations', forms.SelectMultiple)):
+                field = form.fields[name]
+                attrs = {k: v for k, v in field.widget.attrs.items() if k != 'style'}
+                field.widget = widget_type(attrs=attrs, choices=field.choices)
+        return form
 
     def get_context_data(self, **kwargs):
         if 'title' not in kwargs:
@@ -102,20 +116,28 @@ class RegistrationView(OldRegistrationView):
         user.save()
         profile.save()
 
-        if newsletter_id is not None and cleaned_data['newsletter']:
+        if newsletter_id is not None and cleaned_data.get('newsletter'):
             Subscription(user=user, newsletter_id=newsletter_id, subscribed=True).save()
         return user
 
     def get_initial(self, *args, **kwargs):
         initial = super(RegistrationView, self).get_initial(*args, **kwargs)
         initial['timezone'] = settings.DEFAULT_USER_TIME_ZONE
-        initial['language'] = Language.objects.get(key=settings.DEFAULT_USER_LANGUAGE)
+        default_lang = (Language.objects.filter(key=settings.DEFAULT_USER_LANGUAGE).first() or
+                        Language.objects.first())
+        if default_lang is not None:
+            initial['language'] = default_lang
         return initial
 
 
-class ActivationView(OldActivationView):
+class AccountResultView(InkTemplateMixin, TitledTemplateView):
+    ink_template_name = 'ink/auth/account-result.html'
+
+
+class ActivationView(InkTemplateMixin, OldActivationView):
     title = _('Activation Key Invalid')
     template_name = 'registration/activate.html'
+    ink_template_name = 'ink/auth/account-result.html'
 
     def get_context_data(self, **kwargs):
         if 'title' not in kwargs:
@@ -124,7 +146,7 @@ class ActivationView(OldActivationView):
 
 
 def social_auth_error(request):
-    return render(request, 'generic-message.html', {
+    return render_ink(request, 'generic-message.html', 'ink/auth/account-result.html', {
         'title': gettext('Authentication failure'),
         'message': request.GET.get('message'),
     })

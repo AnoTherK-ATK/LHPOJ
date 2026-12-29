@@ -1,0 +1,173 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/macros.html' import avatar, handle, verdict with context %}
+{% from 'ink/components/filters.html' import filter_dropdown %}
+{% block title_row %}
+    {% if profile_subject is defined and profile_subject %}
+        {% include 'ink/community/profile-header.html' %}
+    {% else %}
+        <h1>{% block content_title %}{{ content_title|default(title) }}{% endblock %}</h1>
+    {% endif %}
+{% endblock %}
+{% block header %}
+    {% if request.resolver_match.url_name == 'submission_list_organization' %}{% include 'ink/organization/nav.html' %}{% endif %}
+    {% if contest is defined and contest %}{% include 'ink/contest/nav.html' %}{% endif %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Submission views') }}">
+        {% if all_submissions_link %}
+            <a href="{{ all_submissions_link }}"{% if tab == 'all_submissions_list' %} aria-current="page"{% endif %}>{{ _('All submissions') }}</a>
+        {% endif %}
+        {% if best_submissions_link %}
+            <a href="{{ best_submissions_link }}"{% if tab == 'best_submissions_list' %} aria-current="page"{% endif %}>{{ _('Best submissions') }}</a>
+        {% endif %}
+        {% if my_submissions_link %}
+            <a href="{{ my_submissions_link }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
+        {% elif request.user.is_authenticated %}
+            <a href="{{ url('all_user_submissions', request.user.username) }}"{% if tab == 'my_submissions_tab' %} aria-current="page"{% endif %}>{{ _('My submissions') }}</a>
+        {% endif %}
+        <a class="subnav-end" href="{{ request.get_full_path() }}" aria-label="{{ _('Refresh') }}" title="{{ _('Refresh') }}">↻ {{ _('Refresh') }}</a>
+    </nav>
+{% endblock %}
+{% block body %}
+    <form class="filter-panel submissions-filters" method="get" action="{{ ink_list_url }}">
+        {% if is_in_low_power_mode %}
+            {% for name, label, options, selected in [
+                ('status', _('Status'), all_statuses, selected_statuses),
+                ('language', _('Language'), all_languages, selected_languages)] %}
+                <label class="filter-field">{{ label }}
+                    <select name="{{ name }}">
+                        <option value="">{{ _('All') }}</option>
+                        {% for value, text in options %}
+                            <option value="{{ value }}"{% if value in selected %} selected{% endif %}>{{ text }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            {% endfor %}
+        {% else %}
+            {{ filter_dropdown(_('Status'), 'status', all_statuses, selected_statuses) }}
+            {{ filter_dropdown(_('Language'), 'language', all_languages, selected_languages) }}
+            <label class="filter-field">
+                <select name="organization" aria-label="{{ _('Organization') }}">
+                    <option value="">{{ _('Organization') }}: {{ _('All') }}</option>
+                    {% for id, label in all_organizations %}
+                        <option value="{{ id }}"{% if id == selected_organization %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endif %}
+        <div class="filter-actions">
+            <button class="primary ui-btn ui-btn--primary" type="submit">{{ _('Filter') }}</button>
+            <a class="button ui-btn ui-btn--secondary" href="{{ ink_list_url }}">{{ _('Clear filters') }}</a>
+        </div>
+    </form>
+    {% set ranked = tab == 'best_submissions_list' %}
+    <div id="ink-submission-list"{% if not ranked %} data-visible-submissions{% endif %}{% if not ranked and page_obj.number == 1 %}
+         data-new-results="{{ _('New submissions are available.') }}"{% endif %}>
+        <div class="notice link-bar" data-new-results-note hidden><span role="status"></span>
+            <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
+        </div>
+        <table class="problem-table ui-table submission-table" role="table" aria-label="{{ _('Submissions') }}">
+            <thead role="rowgroup"><tr role="row">
+                {% if ranked %}<th role="columnheader" scope="col">{{ _('Rank') }}</th>{% endif %}
+                <th role="columnheader" scope="col" class="sub-col-user">{{ _('User') }}</th>
+                <th role="columnheader" scope="col" class="sub-col-status">{{ _('Status') }}</th>
+                {% if show_problem %}<th role="columnheader" scope="col" class="sub-col-problem">{{ _('Problem') }}</th>{% endif %}
+                {% if ranked %}<th role="columnheader" scope="col">{{ _('Points') }}</th>{% endif %}
+                <th role="columnheader" scope="col" class="sub-col-metrics">{{ _('Details') }}</th>
+                <th role="columnheader" scope="col" class="sub-col-actions">{{ _('Actions') }}</th>
+            </tr></thead>
+            <tbody role="rowgroup">
+                {% for submission in submissions %}
+                    {% set profile_id = request.profile.id if request.user.is_authenticated else none %}
+                    {% set can_view, can_edit = submission_layout(submission, profile_id, request.user,
+                                          completed_problem_ids, editable_problem_ids, tester_problem_ids) %}
+                    {% set can_view_tests = request.user.is_superuser or submission.problem.testcase_result_visibility_mode == 'A' %}
+                    {% set graded = submission.is_graded and submission.status not in ('CE', 'IE', 'AB') %}
+                    {% set has_score = graded and submission.case_total and submission.case_total > 0 %}
+                    {% set score_cls = 'score-full' if has_score and submission.case_points >= submission.case_total else ('score-partial' if graded and submission.case_points > 0 else ('score-zero' if graded else 'score-pending')) %}
+                    <tr role="row" class="submission-row-luogu" data-submitted-at="{{ submission.date.isoformat() }}">
+                        {% if ranked %}<td role="cell" class="number" data-label="{{ _('Rank') }}">{{ page_obj.start_index() + loop.index0 }}</td>{% endif %}
+                        <td role="cell" class="sub-col-user" data-label="{{ _('User') }}">
+                            <div class="sub-user-cell">
+                                {{ avatar(submission.user, 32) }}
+                                <div class="sub-user-meta">
+                                    <a href="{{ url('user_page', submission.user.user.username) }}">{{ handle(submission.user.display_name, submission.user.rating, submission.user.display_rank) }}</a>
+                                    <time class="sub-time" datetime="{{ submission.date.isoformat() }}">{{ submission.date|date('d/m/Y H:i') }}</time>
+                                </div>
+                            </div>
+                        </td>
+                        <td role="cell" class="problem-name sub-col-status" data-label="{{ _('Status') }}">
+                            <div class="sub-status-cell">
+                                {% if can_view %}
+                                    <a class="sub-verdict-link" href="{{ url('submission_status', submission.id) }}">
+                                        {{ verdict(submission.short_status, submission.long_status) }}
+                                        <span class="sub-id">#{{ submission.id }}</span>
+                                    </a>
+                                {% else %}
+                                    <span class="sub-verdict-link">{{ verdict(submission.short_status, submission.long_status) }}</span>
+                                {% endif %}
+                                {% if graded %}
+                                    <span class="sub-score {{ score_cls }}">
+                                        {% if has_score %}
+                                            {{ submission.case_points|floatformat(-2) }} / {{ submission.case_total|floatformat(-2) }}
+                                        {% else %}
+                                            {{ submission.case_points|floatformat(-2) }}
+                                        {% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="sub-score score-pending">—</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        {% if show_problem %}<td role="cell" class="sub-col-problem" data-label="{{ _('Problem') }}">
+                            <a class="sub-problem-link" href="{{ url('problem_detail', submission.problem.code) }}">
+                                <span class="code-label sub-problem-code">{{ submission.problem.code }}</span>
+                                <span class="sub-problem-name">{{ submission.problem._trans[0].name if submission.problem._trans else submission.problem.name }}</span>
+                            </a>
+                        </td>{% endif %}
+                        {% if ranked %}<td role="cell" class="number" data-label="{{ _('Points') }}">{{ submission.ranking_points|floatformat(-3) }}</td>{% endif %}
+                        <td role="cell" class="sub-col-metrics" data-label="{{ _('Details') }}">
+                            <div class="sub-metrics-cell">
+                                <span class="sub-metric-row">
+                                    <span class="sub-metric-num">{% if graded and can_view_tests and submission.result != 'TLE' and submission.time is not none %}{{ submission.time|floatformat(3) }} s{% else %}—{% endif %}</span>
+                                    <span class="sub-metric-sep" aria-hidden="true">/</span>
+                                    <span class="sub-metric-num">{% if graded and can_view_tests and submission.memory is not none %}{{ submission.memory|kbdetailformat }}{% else %}—{% endif %}</span>
+                                </span>
+                                <span class="sub-metric-lang">
+                                    {{ submission.language.short_display_name }}
+                                    {% if can_view and ink_code_lengths is defined and submission.id in ink_code_lengths %}
+                                        · {{ _('%(count)s characters', count=ink_code_lengths[submission.id]) }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        <td role="cell" class="table-actions sub-col-actions" data-label="{{ _('Actions') }}">
+                            {% if can_view %}
+                                <a href="{{ url('submission_status', submission.id) }}">{{ _('View') }}</a>
+                                {% if not submission.language.file_only %}
+                                    · <a href="{{ url('submission_source', submission.id) }}">{{ _('Source') }}</a>
+                                {% else %}
+                                    · <a href="{{ url('submission_source_download', submission.id) }}">{{ _('Download') }}</a>
+                                {% endif %}
+                                {% if can_edit and not submission.language.file_only %}
+                                    · <a href="{{ url('problem_submission_diff', submission.problem.code) }}?username={{ submission.user.user.username|urlencode }}&amp;highlight={{ submission.id }}">{{ _('Diff') }}</a>
+                                {% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="{{ 4 + (1 if show_problem else 0) + (2 if ranked else 0) }}">{{ _('No submissions yet.') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages() %}
+        <nav class="pagination" aria-label="{{ _('Pagination') }}">
+            {% if page_obj.has_previous() %}<a rel="prev" href="{{ ink_list_url }}{{ page_obj.previous_page_number() if page_obj.previous_page_number() > 1 else '' }}{{ page_suffix }}">{{ _('Previous') }}</a>{% endif %}
+            {% for page in page_obj.page_range %}
+                {% if not page %}<span aria-hidden="true">…</span>
+                {% elif page == page_obj.number %}<span aria-current="page">{{ page }}</span>
+                {% else %}<a href="{{ ink_list_url }}{{ page if page > 1 else '' }}{{ page_suffix }}">{{ page }}</a>{% endif %}
+            {% endfor %}
+            {% if page_obj.has_next() %}<a rel="next" href="{{ ink_list_url }}{{ page_obj.next_page_number() }}{{ page_suffix }}">{{ _('Next') }}</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

@@ -1,5 +1,6 @@
 from django import forms
 from django.utils.html import format_html
+from django.utils.translation import gettext as _
 
 from urlshortener.models import URLShortener
 
@@ -15,10 +16,11 @@ class ShortCodeWidget(forms.TextInput):
         input_html = super().render(name, value, final_attrs, renderer)
         return format_html(
             '<div class="short-code-widget-container">{}'
-            '<button type="button" class="button short-code-widget-button" onclick="generateShortCode(\'{}\')">'
-            '<i class="fa fa-random"></i></button></div>',
+            '<button type="button" class="button short-code-widget-button" data-target="{}" '
+            'onclick="generateShortCode(this.dataset.target)">{}</button></div>',
             input_html,
             field_id,
+            _('Generate code'),
         )
 
     class Media:

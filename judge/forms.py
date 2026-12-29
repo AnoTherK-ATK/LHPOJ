@@ -268,7 +268,8 @@ class ProblemEditTypeGroupForm(ModelForm):
 
 
 class ProblemImportPolygonForm(Form):
-    code = CharField(max_length=32, validators=[RegexValidator('^[a-z0-9_]+$', _('Problem code must be ^[a-z0-9_]+$'))])
+    code = CharField(label=_('Problem code'), max_length=32,
+                     validators=[RegexValidator('^[a-z0-9_]+$', _('Problem code must be ^[a-z0-9_]+$'))])
     package = forms.FileField(
         label=_('Package'),
         widget=forms.FileInput(attrs={'accept': 'application/zip'}),
@@ -277,7 +278,7 @@ class ProblemImportPolygonForm(Form):
     ignore_zero_point_cases = forms.BooleanField(required=False, label=_('Ignore zero-point cases'))
     append_main_solution_to_tutorial = forms.BooleanField(required=False, initial=True,
                                                           label=_('Append main solution to tutorial'))
-    main_tutorial_language = forms.CharField(required=False)
+    main_tutorial_language = forms.CharField(label=_('Main tutorial language'), required=False)
     do_update = forms.BooleanField(required=False, initial=False, disabled=True, widget=forms.HiddenInput())
 
     def __init__(self, code=None, *args, **kwargs):
@@ -289,8 +290,8 @@ class ProblemImportPolygonForm(Form):
 
 
 class ProblemImportPolygonStatementForm(Form):
-    polygon_language = forms.CharField()
-    site_language = forms.CharField()
+    polygon_language = forms.CharField(max_length=64, label=_('Statement language'))
+    site_language = forms.ChoiceField(choices=settings.LANGUAGES, label=_('Corresponding site language'))
 
 
 class ProblemImportPolygonStatementFormSet(formset_factory(ProblemImportPolygonStatementForm)):
@@ -349,7 +350,6 @@ class ContestDownloadDataForm(Form):
 
     def clean(self):
         can_download = ('submission_download',)
-        print(can_download)
         if not any(self.cleaned_data[v] for v in can_download):
             raise ValidationError(_('Please select at least one thing to download.'))
         return self.cleaned_data
@@ -380,13 +380,18 @@ class ProblemSubmitForm(ModelForm):
 
     def check_submission(self):
         source = self.cleaned_data.get('source', '')
-        content = self.files.get('submission_file')
+        content = self.cleaned_data.get('submission_file')
         lang_obj = self.cleaned_data.get('language')
 
         if lang_obj is not None:
-            if (source != '' and content is not None) or (source == '' and content is None) or \
-                    (source != '' and lang_obj.file_only) or (content == '' and not lang_obj.file_only):
-                raise forms.ValidationError(_('Source code/file is missing or redundant. Please try again'))
+            if self.has_error('source') or self.has_error('submission_file'):
+                return
+            if source and content:
+                raise forms.ValidationError(_('Submit either source code or a file.'))
+            if lang_obj.file_only and not content:
+                raise forms.ValidationError(_('Upload a source file for this language.'))
+            if not lang_obj.file_only and not source and not content:
+                raise forms.ValidationError(_('Enter your source code.'))
 
             if content:
                 max_file_size = lang_obj.file_size_limit * 1024 * 1024
@@ -473,6 +478,7 @@ class OrganizationForm(ModelForm):
             'name', 'slug', 'paid_credit', 'monthly_free_credit_limit', 'is_open',
             'about', 'logo_override_image', 'admins',
         ]
+        labels = {'paid_credit': _('Paid credit')}
         widgets = {'about': MartorWidget(attrs={'data-markdownfy-url': reverse_lazy('organization_preview')})}
         if HeavySelect2MultipleWidget is not None:
             widgets.update({
@@ -581,7 +587,7 @@ class CustomAuthenticationForm(AuthenticationForm, SocialAuthMixin):
 
 
 class UserBanForm(Form):
-    ban_reason = CharField()
+    ban_reason = CharField(label=_('Ban reason'))
 
 
 class NoAutoCompleteCharField(forms.CharField):
@@ -683,7 +689,8 @@ class TwoFactorLoginForm(TOTPForm):
 
 
 class ProblemCloneForm(Form):
-    code = CharField(max_length=32, validators=[RegexValidator('^[a-z0-9_]+$', _('Problem code must be ^[a-z0-9_]+$'))])
+    code = CharField(label=_('Problem code'), max_length=32,
+                     validators=[RegexValidator('^[a-z0-9_]+$', _('Problem code must be ^[a-z0-9_]+$'))])
 
     def clean_code(self):
         code = self.cleaned_data['code']
@@ -697,12 +704,16 @@ class ContestAnnouncementForm(forms.ModelForm):
         model = ContestAnnouncement
         fields = ['title', 'description']
         widgets = {
-            'description': MartorWidget(attrs={'style': 'width: 100%'}),
+            'description': MartorWidget(attrs={
+                'style': 'width: 100%',
+                'data-markdownfy-url': reverse_lazy('contest_preview'),
+            }),
         }
 
 
 class ContestCloneForm(Form):
-    key = CharField(max_length=32, validators=[RegexValidator('^[a-z0-9_]+$', _('Contest id must be ^[a-z0-9_]+$'))])
+    key = CharField(label=_('Contest ID'), max_length=32,
+                    validators=[RegexValidator('^[a-z0-9_]+$', _('Contest id must be ^[a-z0-9_]+$'))])
 
     def clean_key(self):
         key = self.cleaned_data['key']
@@ -775,6 +786,9 @@ class BlogPostForm(ModelForm):
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
         super(BlogPostForm, self).__init__(*args, **kwargs)
+        self.fields['publish_on'].help_text = _('Times use the %(zone)s time zone.') % {
+            'zone': timezone.get_current_timezone_name(),
+        }
 
         if not self.user.has_perm('judge.mark_global_post'):
             self.fields.pop('global_post')
@@ -801,6 +815,7 @@ class BlogPostForm(ModelForm):
             'tags': Select2MultipleWidget,
             'authors': HeavySelect2MultipleWidget(data_view='profile_select2', attrs={'style': 'width: 100%'}),
         }
+        labels = {'summary': _('Post summary')}
         help_texts = {
             'authors': _('Select one or more authors for this post. If left empty, you will be set as the author.'),
             'summary': _('A short summary of the post to show in the list, preferably not more than 50 words.'),

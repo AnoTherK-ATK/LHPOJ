@@ -1,0 +1,22 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/tools/form-fields.html' import fields with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Actions') }}"><a href="{{ contest.get_absolute_url() }}">{{ _('Back to contest') }}</a></nav>
+{% endblock %}
+{% block body %}
+    <section class="community-reading">
+        {% if in_progress_url %}
+            <p>{{ _('We are currently preparing the contest data.') }}</p>
+            <a href="{{ in_progress_url }}">{{ _('Track progress') }}</a>
+        {% elif can_prepare_data %}
+            <form method="post" class="community-form">
+                {% csrf_token %}
+                {{ fields(form) }}
+                <button class="primary" type="submit">{{ _('Prepare download') }}</button>
+            </form>
+        {% else %}
+            <p>{{ _('You will need to wait %(countdown)s to prepare a new data download.', countdown=as_countdown(time_until_can_prepare)) }}</p>
+        {% endif %}
+        {% if can_download_data %}<p><a href="{{ url('contest_download_data', contest.key) }}">{{ _('Download prepared data') }}</a></p>{% endif %}
+    </section>
+{% endblock %}

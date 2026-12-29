@@ -1,0 +1,42 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/community/components.html' import person, page_links with context %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Tickets') }}">
+        <a href="{{ url('ticket_list') }}"{% if request.resolver_match.url_name == 'ticket_list' %} aria-current="page"{% endif %}>{{ _('All tickets') }}</a>
+        <a href="{{ url('new_issue_ticket') }}">{{ _('Open new issue') }}</a>
+        {% if problem is defined %}<a href="{{ url('new_problem_ticket', problem.code) }}">{{ _('Report an issue') }}</a>{% endif %}
+    </nav>
+{% endblock %}
+{% block body %}
+    <p class="form-note">{{ _('Tickets are visible to their author and the people handling them.') }}</p>
+    <form class="filter-panel community-filters ticket-filters" method="post" action="{{ request.path }}">
+        {% csrf_token %}<input type="hidden" name="ink_filters" value="1">
+        <label class="check"><input name="open" type="checkbox" value="1"{% if filter_status.open %} checked{% endif %}>{{ _('Open tickets only') }}</label>
+        <label class="check"><input name="own" type="checkbox" value="1"{% if filter_status.own %} checked{% endif %}>{{ _('My tickets') }}</label>
+        <input type="hidden" name="filter" value="1">
+        <label>{{ _('Author') }}
+            {% for value in filter_status.user or [''] %}<input name="user" value="{{ value }}">{% endfor %}
+        </label>
+        <label>{{ _('Assignee') }}
+            {% for value in filter_status.assignee or [''] %}<input name="assignee" value="{{ value }}">{% endfor %}
+        </label>
+        <div class="ticket-filter-actions">
+            <button class="primary" type="submit">{{ _('Filter') }}</button>
+            <button type="submit" name="ink_preferences" value="1">{{ _('Save defaults') }}</button>
+        </div>
+    </form>
+    <ul class="community-posts">
+        {% for ticket in tickets %}
+            <li>
+                <span class="community-label">{{ _('Open') if ticket.is_open else _('Closed') }}</span>
+                <h3><a href="{{ url('ticket', ticket.id) }}">{{ ticket.title }}</a> <small>#{{ ticket.id }}</small></h3>
+                <div class="community-meta">
+                    {{ person(ticket.user) }}
+                    <time datetime="{{ ticket.time.isoformat() }}">{{ ticket.time|date('d/m/Y H:i T') }}</time>
+                    {% for assignee in ticket.assignees.all() %}{{ person(assignee) }}{% endfor %}
+                </div>
+            </li>
+        {% else %}<li>{{ _('No matching tickets.') }}</li>{% endfor %}
+    </ul>
+    {{ page_links(page_obj, page_prefix, first_page_href) }}
+{% endblock %}

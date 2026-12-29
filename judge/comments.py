@@ -11,6 +11,7 @@ from django.http import HttpResponseBadRequest, HttpResponseForbidden, HttpRespo
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 from django.views.generic import View
 from django.views.generic.base import TemplateResponseMixin
@@ -38,6 +39,14 @@ class CommentForm(ModelForm):
         self.request = request
         super(CommentForm, self).__init__(*args, **kwargs)
         self.fields['body'].widget.attrs.update({'placeholder': _('Comment body')})
+
+    def render_reply(self, comment_id, bound=False):
+        widget = self.fields['body'].widget
+        editor_name = f'reply-{comment_id}'
+        return mark_safe(widget.render('body', self['body'].value() if bound else None, attrs={
+            'id': 'id_' + editor_name,
+            'data-martor-editor-name': editor_name,
+        }))
 
     def clean_body(self):
         body = self.cleaned_data['body']
@@ -84,6 +93,12 @@ class CommentForm(ModelForm):
 
 
 class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
+    ink_comment_list = False
+    hide_locked_ink_comments = False
+
+    def uses_ink_comments(self):
+        return self.ink_comment_list and self.uses_ink()
+
     comment_page = None
     comments_per_page = 20
     # True by default: most CommentedDetailView subclasses are host pages whose
@@ -103,7 +118,7 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                 not self.request.user.has_perm('judge.override_comment_lock'))
 
     def get_comment_form(self, request):
-        return CommentForm(request, initial={'page': self.get_comment_page(), 'parent': None})
+        return CommentForm(request, initial={'page': self.get_comment_page()})
 
     @method_decorator(login_required)
     def post(self, request, *args, **kwargs):
@@ -138,6 +153,8 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                 revisions.set_user(request.user)
                 revisions.set_comment(_('Posted comment'))
                 comment.save()
+            if self.uses_ink_comments():
+                return HttpResponseRedirect(comment.get_ink_url(self.get_ink_thread_urls()[0]))
             return HttpResponseRedirect(request.path + '#comments')
 
         context = self.get_context_data(object=self.object, comment_form=form)
@@ -153,6 +170,10 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
     def get_context_data(self, **kwargs):
         context = super(CommentedDetailView, self).get_context_data(**kwargs)
         context['comment_lock'] = self.is_comment_locked()
+        if self.uses_ink_comments():
+            context['ink_comment_url'], context['ink_thread_url'] = self.get_ink_thread_urls()
+            if context['comment_lock'] and self.hide_locked_ink_comments:
+                return context
 
         # A comment_form with errors must always be redisplayed with the full
         # comment list around it (see the comment-error fallback in templates),
@@ -169,16 +190,28 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                     context['reply_parent_id'] = int(raw_parent)
                 except (TypeError, ValueError):
                     pass
-        elif self.skip_comment_list:
+                else:
+                    if self.uses_ink_comments():
+                        context['new_comment_form'] = self.get_comment_form(self.request)
+        elif self.skip_comment_list and not self.uses_ink_comments():
             return context
 
         queryset = Comment.objects.filter(hidden=False, page=self.get_comment_page())
         context['has_comments'] = queryset.exists()
 
         if self.comments_per_page:
-            root_tree_ids = queryset.filter(parent=None).values_list('tree_id', flat=True)
-            paginator = DiggPaginator(root_tree_ids, self.comments_per_page, body=6, padding=2, orphans=5)
-            page = paginator.get_page(self.request.GET.get('page'))
+            roots = queryset.filter(parent=None).order_by('tree_id')
+            paginator = DiggPaginator(roots.values_list('tree_id', flat=True), self.comments_per_page,
+                                      body=6, padding=2, orphans=5)
+            page_number = self.request.GET.get('page')
+            comment_id = self.request.GET.get('comment', '')
+            if self.uses_ink_comments() and not page_number and comment_id.isascii() and comment_id.isdigit() \
+                    and len(comment_id) <= 10:
+                tree_id = queryset.filter(pk=int(comment_id)).values_list('tree_id', flat=True).first()
+                if tree_id is not None:
+                    page_number = min(1 + roots.filter(tree_id__lt=tree_id).count() // self.comments_per_page,
+                                      paginator.num_pages)
+            page = paginator.get_page(page_number)
             queryset = queryset.filter(tree_id__in=list(page.object_list))
             context['comments_page_obj'] = page
             context['page_prefix'] = '?page='

@@ -164,7 +164,9 @@ class Comment(MPTTModel):
             if self.page.startswith('p:'):
                 return Problem.objects.get(code=self.page[2:]).is_accessible_by(user)
             elif self.page.startswith('s:'):
-                return Solution.objects.get(problem__code=self.page[2:]).is_accessible_by(user)
+                solution = Solution.objects.select_related('problem').get(problem__code=self.page[2:])
+                return (not (user.is_authenticated and user.profile.current_contest_id) and
+                        solution.problem.is_accessible_by(user) and solution.is_accessible_by(user))
             elif self.page.startswith('c:'):
                 return Contest.objects.get(key=self.page[2:]).is_accessible_by(user)
             elif self.page.startswith('b:'):
@@ -176,6 +178,10 @@ class Comment(MPTTModel):
 
     def get_absolute_url(self):
         return '%s#comment-%d' % (self.link, self.id)
+
+    def get_ink_url(self, page_url=None):
+        page_url = page_url or self.link
+        return f'{page_url}?comment={self.pk}#comment-{self.pk}'
 
     def __str__(self):
         return _('%(page)s by %(user)s') % {'page': self.page, 'user': self.author.user.username}

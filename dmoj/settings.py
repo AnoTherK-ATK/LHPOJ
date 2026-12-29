@@ -32,8 +32,8 @@ ALLOWED_HOSTS = []
 CSRF_FAILURE_VIEW = 'judge.views.widgets.csrf_failure'
 
 SITE_ID = 1
-SITE_NAME = 'DMOJ'
-SITE_LONG_NAME = 'DMOJ: Modern Online Judge'
+SITE_NAME = 'LHPOJ'
+SITE_LONG_NAME = 'LHPOJ'
 SITE_ADMIN_EMAIL = ''
 
 DMOJ_REQUIRE_STAFF_2FA = True
@@ -785,7 +785,7 @@ EVENT_DAEMON_NOTIFICATION_KEY = 'm4l6v_%7j_%#abf&2#esiq@f_#2!cu54+gg%7y+g(fg--0=
 # Whatever you do, this better be one of the entries in `LANGUAGES`.
 LANGUAGE_CODE = 'en'
 TIME_ZONE = 'UTC'
-DEFAULT_USER_TIME_ZONE = 'America/Toronto'
+DEFAULT_USER_TIME_ZONE = 'Asia/Ho_Chi_Minh'
 USE_I18N = True
 USE_TZ = True
 
@@ -804,6 +804,55 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'resources'),
 ]
 STATIC_URL = '/static/'
+
+LHPOJ_INK_ENABLED = os.environ.get('LHPOJ_INK_ENABLED') == '1'
+# Override in dmoj/local_settings.py to use solid rating and role colors.
+LHPOJ_INK_RATING_EFFECTS = True
+LHPOJ_INK_VIEWS = (
+    'home', 'problem_list', 'problem_detail', 'problem_comments', 'problem_submit', 'auth_login',
+    'registration_register',
+    'password_change', 'password_change_done', 'password_reset', 'password_reset_confirm', 'password_reset_complete',
+    'password_reset_done',
+    'user_edit_profile', 'login_2fa', 'enable_2fa', 'refresh_2fa', 'disable_2fa', 'auth_logout',
+    'registration_complete', 'registration_disallowed', 'registration_activate', 'registration_activation_complete',
+    'social_auth_error', 'user_ban', 'user_unban', 'user_prepare_data', 'misc_config', 'status_oj',
+    'organization_create', 'edit_organization', 'organization_monthly_usage',
+    'urlshortener_list', 'urlshortener_create', 'urlshortener_detail', 'urlshortener_edit', 'urlshortener_delete',
+    'all_submissions', 'all_user_submissions', 'all_user_submissions_old', 'chronological_submissions',
+    'user_submissions', 'submission_status', 'submission_source', 'ranked_submissions', 'contest_ranked_submissions',
+    'contest_list', 'contest_calendar', 'contest_view', 'contest_comments', 'contest_all_problems',
+    'contest_register', 'contest_join',
+    'contest_ranking', 'contest_public_ranking', 'contest_official_ranking', 'contest_list_organization',
+    'contest_all_submissions', 'contest_all_user_submissions', 'contest_user_submissions', 'contest_stats',
+    'contest_tag',
+    'organization_list', 'organization_home', 'organization_users', 'problem_list_organization',
+    'submission_list_organization', 'request_organization', 'request_organization_detail',
+    'organization_requests_pending', 'organization_requests_log', 'organization_requests_approved',
+    'organization_requests_rejected',
+    'blog_post_list', 'blog_modern_list', 'blog_post', 'blog_post_modern', 'blog_post_comments',
+    'problem_editorial', 'problem_editorial_comments', 'user_list', 'contributors_list',
+    'user_page', 'user_blog', 'user_comment', 'user_problems', 'comment_edit', 'comment_revision_ajax',
+    'ticket_list', 'problem_ticket_list', 'ticket', 'new_issue_ticket', 'new_problem_ticket', 'ticket_notes',
+    'notification_list', 'status_all', 'version_matrix', 'runtime_list', 'license',
+    'flatpage', 'tagproblem_list', 'tagproblem_detail', 'tagproblem_comments', 'tagproblem_create', 'tagproblem_assign',
+    'problem_create', 'problem_edit', 'problem_edit_type_group', 'problem_clone', 'problem_delete',
+    'blog_post_new', 'blog_post_edit', 'contest_new', 'contest_edit', 'contest_clone', 'contest_announce',
+    'problem_manage_submissions', 'problem_submissions_rejudge_preview', 'problem_data', 'problem_submission_diff',
+    'contest_moss', 'contest_prepare_data', 'problem_import_polygon', 'problem_update_polygon', 'task_status',
+    'problem_create_organization', 'contest_create_organization', 'blog_post_create_organization',
+    'problem_data_init', 'diff_submissions',
+)
+if os.path.isdir(os.path.join(BASE_DIR, 'static_vite')):
+    STATICFILES_DIRS.append(os.path.join(BASE_DIR, 'static_vite'))
+DJANGO_VITE = {
+    'ink': {
+        'dev_mode': os.environ.get('LHPOJ_INK_HMR') == '1',
+        'static_url_prefix': 'ink',
+        'dev_server_host': '127.0.0.1',
+        'manifest_path': os.path.join(BASE_DIR, 'static_vite', 'ink', 'manifest.json'),
+    },
+}
+
 
 # Define a cache
 CACHES = {}
@@ -874,3 +923,6 @@ try:
         exec(f.read(), globals())
 except IOError:
     pass
+
+if not DEBUG:
+    DJANGO_VITE['ink']['dev_mode'] = False

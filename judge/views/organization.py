@@ -23,7 +23,7 @@ from django.views.generic.detail import SingleObjectMixin, SingleObjectTemplateR
 from reversion import revisions
 
 from judge.forms import OrganizationForm, QuotaGrantForm
-from judge.models import BlogPost, Comment, Contest, Language, Organization, OrganizationRequest, \
+from judge.models import BlogPost, Contest, Language, Organization, OrganizationRequest, \
     Problem, Profile, Submission
 from judge.models.profile import OrganizationMonthlyUsage, OrganizationQuota
 from judge.tasks import on_new_problem
@@ -32,8 +32,8 @@ from judge.utils.infinite_paginator import InfinitePaginationMixin
 from judge.utils.organization import add_admin_to_group, add_quota_context
 from judge.utils.ranker import ranker
 from judge.utils.stats import get_lines_chart, get_pie_chart
-from judge.utils.views import DiggPaginatorMixin, QueryStringSortMixin, TitleMixin, generic_message, \
-    paginate_query_context
+from judge.utils.views import DiggPaginatorMixin, InkTemplateMixin, QueryStringSortMixin, TitleMixin, generic_message, \
+    paginate_query_context, render_ink
 from judge.views.blog import BlogPostCreate, PostListBase
 from judge.views.contests import ContestList, CreateContest
 from judge.views.problem import ProblemCreate, ProblemList
@@ -80,10 +80,10 @@ class OrganizationMixin(object):
             slug = kwargs.get('slug', None)
             if slug:
                 return generic_message(request, _('No such organization'),
-                                       _('Could not find an organization with the key "%s".') % slug)
+                                       _('Could not find an organization with the key "%s".') % slug, status=404)
             else:
                 return generic_message(request, _('No such organization'),
-                                       _('Could not find such organization.'))
+                                       _('Could not find such organization.'), status=404)
 
     def can_edit_organization(self, org=None):
         if org is None:
@@ -148,7 +148,8 @@ class BaseOrganizationListView(PublicOrganizationMixin, ListView):
         return super(BaseOrganizationListView, self).get_object(queryset)
 
 
-class OrganizationList(DiggPaginatorMixin, TitleMixin, ListView):
+class OrganizationList(InkTemplateMixin, DiggPaginatorMixin, TitleMixin, ListView):
+    ink_template_name = 'ink/contest/organizations.html'
     model = Organization
     context_object_name = 'organizations'
     template_name = 'organization/list.html'
@@ -206,17 +207,27 @@ class OrganizationList(DiggPaginatorMixin, TitleMixin, ListView):
         return HttpResponseRedirect(request.get_full_path())
 
 
-class OrganizationUsers(QueryStringSortMixin, DiggPaginatorMixin, BaseOrganizationListView):
+class OrganizationUsers(InkTemplateMixin, QueryStringSortMixin, DiggPaginatorMixin, BaseOrganizationListView):
     template_name = 'organization/users.html'
+    ink_template_name = 'ink/community/members.html'
     all_sorts = frozenset(('points', 'problem_count', 'rating', 'performance_points'))
     default_desc = all_sorts
     default_sort = '-performance_points'
     paginate_by = 100
     context_object_name = 'users'
 
+    def get(self, request, *args, **kwargs):
+        self.search_query = (request.GET.get('search') or request.GET.get('handle') or '').strip()
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
-        return self.object.members.filter(is_unlisted=False).order_by(self.order, 'id') \
-            .select_related('user', 'display_badge').defer('about', 'user_script', 'notes')
+        queryset = (self.object.members.filter(is_unlisted=False)
+                    .select_related('user', 'display_badge').defer('about', 'user_script', 'notes'))
+        if self.uses_ink() and getattr(self, 'search_query', ''):
+            from judge.views.user import _apply_user_search, _order_user_search
+            queryset, query = _apply_user_search(queryset, self.search_query)
+            return _order_user_search(queryset, query, self.order)
+        return queryset.order_by(self.order, 'id')
 
     def get_context_data(self, **kwargs):
         context = super(OrganizationUsers, self).get_context_data(**kwargs)
@@ -231,23 +242,28 @@ class OrganizationUsers(QueryStringSortMixin, DiggPaginatorMixin, BaseOrganizati
         context['first_page_href'] = '.'
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
+        context['ink_sort_field'] = self.order.lstrip('-')
+        context['ink_sort_descending'] = self.order.startswith('-')
+        context['ink_search_query'] = getattr(self, 'search_query', '')
         return context
 
 
 def org_user_ranking_redirect(request, slug):
-    try:
-        username = request.GET['handle']
-    except KeyError:
-        raise Http404()
-    user = get_object_or_404(Profile, user__username=username)
     org = get_object_or_404(Organization, slug=slug)
+    username = request.GET.get('handle', '').strip()
+    if not username:
+        return HttpResponseRedirect(reverse('organization_users', args=(org.slug,)))
+    user = org.members.filter(is_unlisted=False, user__username__iexact=username).first()
+    if user is None:
+        from urllib.parse import quote
+        return HttpResponseRedirect(reverse('organization_users', args=(org.slug,)) + '?search=' + quote(username))
     rank = org.members.filter(is_unlisted=False, performance_points__gt=user.performance_points).count()
     rank += org.members.filter(
         is_unlisted=False, performance_points__exact=user.performance_points, id__lt=user.id,
     ).count()
     page = rank // OrganizationUsers.paginate_by
     return HttpResponseRedirect('%s%s#!%s' % (reverse('organization_users', args=(org.slug,)),
-                                              '?page=%d' % (page + 1) if page else '', username))
+                                              '?page=%d' % (page + 1) if page else '', user.user.username))
 
 
 class OrganizationMembershipChange(LoginRequiredMixin, PublicOrganizationMixin, SingleObjectMixin, View):
@@ -296,9 +312,10 @@ class OrganizationRequestForm(Form):
     reason = forms.CharField(widget=forms.Textarea)
 
 
-class RequestJoinOrganization(LoginRequiredMixin, SingleObjectMixin, FormView):
+class RequestJoinOrganization(LoginRequiredMixin, InkTemplateMixin, SingleObjectMixin, FormView):
     model = Organization
     template_name = 'organization/requests/request.html'
+    ink_template_name = 'ink/organization/request.html'
     form_class = OrganizationRequestForm
 
     def dispatch(self, request, *args, **kwargs):
@@ -327,9 +344,10 @@ class RequestJoinOrganization(LoginRequiredMixin, SingleObjectMixin, FormView):
         )))
 
 
-class OrganizationRequestDetail(LoginRequiredMixin, TitleMixin, DetailView):
+class OrganizationRequestDetail(LoginRequiredMixin, InkTemplateMixin, TitleMixin, DetailView):
     model = OrganizationRequest
     template_name = 'organization/requests/detail.html'
+    ink_template_name = 'ink/organization/request-detail.html'
     title = gettext_lazy('Join request detail')
     pk_url_kwarg = 'rpk'
 
@@ -344,7 +362,8 @@ class OrganizationRequestDetail(LoginRequiredMixin, TitleMixin, DetailView):
 OrganizationRequestFormSet = modelformset_factory(OrganizationRequest, extra=0, fields=('state',), can_delete=True)
 
 
-class OrganizationRequestBaseView(LoginRequiredMixin, SingleObjectTemplateResponseMixin, SingleObjectMixin, View):
+class OrganizationRequestBaseView(LoginRequiredMixin, InkTemplateMixin, SingleObjectTemplateResponseMixin,
+                                  SingleObjectMixin, View):
     model = Organization
     tab = None
 
@@ -372,6 +391,7 @@ class OrganizationRequestBaseView(LoginRequiredMixin, SingleObjectTemplateRespon
 
 class OrganizationRequestView(OrganizationRequestBaseView):
     template_name = 'organization/requests/pending.html'
+    ink_template_name = 'ink/organization/manage-requests.html'
     tab = 'pending'
 
     def get_context_data(self, **kwargs):
@@ -424,6 +444,7 @@ class OrganizationRequestLog(OrganizationRequestBaseView):
     states = ('A', 'R')
     tab = 'log'
     template_name = 'organization/requests/log.html'
+    ink_template_name = 'ink/organization/manage-requests.html'
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -436,8 +457,9 @@ class OrganizationRequestLog(OrganizationRequestBaseView):
         return context
 
 
-class CreateOrganization(PermissionRequiredMixin, TitleMixin, CreateView):
+class CreateOrganization(PermissionRequiredMixin, InkTemplateMixin, TitleMixin, CreateView):
     template_name = 'organization/edit.html'
+    ink_template_name = 'ink/organization/settings.html'
     model = Organization
     form_class = OrganizationForm
     permission_required = 'judge.add_organization'
@@ -468,19 +490,22 @@ class CreateOrganization(PermissionRequiredMixin, TitleMixin, CreateView):
         if self.has_permission():
             if self.request.user.profile.admin_of.count() >= settings.VNOJ_ORGANIZATION_ADMIN_LIMIT and \
                not self.request.user.has_perm('spam_organization'):
-                return render(request, 'organization/create-limit-error.html', {
-                    'admin_of': self.request.user.profile.admin_of.all(),
-                    'admin_limit': settings.VNOJ_ORGANIZATION_ADMIN_LIMIT,
-                    'title': _("Can't create organization"),
-                }, status=403)
+                return render_ink(
+                    request, 'organization/create-limit-error.html', 'ink/organization/create-limit.html', {
+                        'admin_of': self.request.user.profile.admin_of.all(),
+                        'admin_limit': settings.VNOJ_ORGANIZATION_ADMIN_LIMIT,
+                        'title': _("Can't create organization"),
+                    }, status=403,
+                )
             return super(CreateOrganization, self).dispatch(request, *args, **kwargs)
         else:
             return generic_message(request, _("Can't create organization"),
                                    _('You are not allowed to create new organizations.'), status=403)
 
 
-class EditOrganization(LoginRequiredMixin, TitleMixin, AdminOrganizationMixin, UpdateView):
+class EditOrganization(LoginRequiredMixin, InkTemplateMixin, TitleMixin, AdminOrganizationMixin, UpdateView):
     template_name = 'organization/edit.html'
+    ink_template_name = 'ink/organization/settings.html'
     model = Organization
     form_class = OrganizationForm
 
@@ -568,8 +593,9 @@ class KickUserWidgetView(LoginRequiredMixin, AdminOrganizationMixin, SingleObjec
 # using PublicOrganizationMixin to allow user to view org's public information
 # like name, request join org, ...
 # However, they cannot see the organization private blog
-class OrganizationHome(TitleMixin, PublicOrganizationMixin, PostListBase):
+class OrganizationHome(InkTemplateMixin, TitleMixin, PublicOrganizationMixin, PostListBase):
     template_name = 'organization/home.html'
+    ink_template_name = 'ink/organization/home.html'
 
     def get_queryset(self):
         queryset = BlogPost.objects.filter(organization=self.organization)
@@ -604,17 +630,13 @@ class OrganizationHome(TitleMixin, PublicOrganizationMixin, PostListBase):
         context['can_edit'] = self.can_edit_organization()
         context['is_member'] = self.request.profile in self.object
 
-        context['post_comment_counts'] = {
-            int(page[2:]): count for page, count in
-            Comment.objects
-                   .filter(page__in=['b:%d' % post.id for post in context['posts']], hidden=False)
-                   .values_list('page').annotate(count=Count('page')).order_by()
-        }
-
         if not self.object.is_open:
-            context['num_requests'] = OrganizationRequest.objects.filter(
-                state='P',
-                organization=self.object).count()
+            pending = self.object.requests.filter(state='P')
+            if context['can_edit']:
+                context['num_requests'] = pending.count()
+            if self.uses_ink() and self.request.user.is_authenticated and not context['is_member']:
+                context['pending_request_id'] = pending.filter(user=self.request.profile).order_by('-pk') \
+                    .values_list('pk', flat=True).first()
 
         user = self.request.user
         if context['is_member'] or \
@@ -650,6 +672,9 @@ class ProblemListOrganization(PrivateOrganizationMixin, ProblemList):
 
     def get_hot_problems(self):
         return None
+
+    def get_list_url(self):
+        return reverse('problem_list_organization', args=[self.organization.slug])
 
     def get_context_data(self, **kwargs):
         context = super(ProblemListOrganization, self).get_context_data(**kwargs)
@@ -869,10 +894,11 @@ class ContestCreateOrganization(AdminOrganizationMixin, CreateContest):
         return context
 
 
-class OrganizationStorageDashboard(LoginRequiredMixin, TitleMixin, AdminOrganizationMixin,
+class OrganizationStorageDashboard(LoginRequiredMixin, InkTemplateMixin, TitleMixin, AdminOrganizationMixin,
                                    InfinitePaginationMixin, ListView):
     """Dashboard showing storage usage for organization admins."""
     template_name = 'organization/usage.html'
+    ink_template_name = template_name
     context_object_name = 'problems'
     paginate_by = MAX_BULK_DELETE_PROBLEMS
 
@@ -987,6 +1013,7 @@ class OrganizationStorageDashboard(LoginRequiredMixin, TitleMixin, AdminOrganiza
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        context['ink_dashboard'] = self.uses_ink()
         org = self.organization
         add_quota_context(org, context)
 

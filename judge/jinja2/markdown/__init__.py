@@ -13,8 +13,10 @@ from markupsafe import Markup
 
 from judge.highlight_code import highlight_code
 from judge.jinja2.markdown.lazy_load import lazy_load as lazy_load_processor
+from judge.jinja2.reference import rereference
 from judge.utils.camo import client as camo_client
 from judge.utils.texoid import TEXOID_ENABLED, TexoidRenderer
+from . import samples  # noqa: F401, register the sample fenced block
 from .bleach_whitelist import all_styles, mathml_attrs, mathml_tags
 from .. import registry
 
@@ -24,6 +26,40 @@ NOFOLLOW_WHITELIST = settings.NOFOLLOW_EXCLUDED
 
 
 cleaner_cache = {}
+
+
+class UserReferences(markdown2.Extra):
+    name = 'user-references'
+    order = ((markdown2.Stage.ESCAPE_SPECIAL,), ())
+
+    def run(self, text):
+        return rereference.sub(lambda match: match[0].replace('_', r'\_'), text)
+
+
+UserReferences.register()
+
+
+class DelimitedLatex(markdown2.Latex):
+    name = 'delimited-latex'
+    _single_dollar_re = re.compile(
+        r'(?<![\\$])\$(?![\s$])((?:\\[^\n]|[^\\$\n])+?)(?<!\s)\$(?![\d$])'
+        r'|(?<![\\~])~(?![\s~])((?:\\[^\n]|[^\\~\n])+?)(?<!\s)~(?!~)',
+    )
+    _double_dollar_re = re.compile(r'(?<![\\$])\$\$(?!\$)(.*?)(?<!\\)\$\$(?!\$)', re.DOTALL)
+
+    def _convert_single_match(self, match):
+        # Parse legacy ~math~ before Markdown treats TeX underscores as emphasis.
+        # Latex.run protects code spans and fenced blocks before this pass.
+        return self.converter.convert(match.group(1) or match.group(2))
+
+    def run(self, text):
+        self.code_blocks = {}
+        # The span parser resolves escaped dollars after the LaTeX pass, outside code spans.
+        self.md._escape_table.setdefault('$', markdown2._hash_text('$'))
+        return super().run(text)
+
+
+DelimitedLatex.register()
 
 
 def get_cleaner(name, params):
@@ -96,7 +132,8 @@ def markdown(text, style, math_engine=None, lazy_load=False, strip_paragraphs=Fa
     else:
         safe_mode = None
 
-    extras = ['latex', 'spoiler', 'fenced-code-blocks', 'cuddled-lists', 'tables', 'strike']
+    extras = ['delimited-latex', 'spoiler', 'sample-cases', 'fenced-code-blocks',
+              'cuddled-lists', 'tables', 'strike', 'user-references']
     if styles.get('nofollow', True):
         extras.append('nofollow')
 

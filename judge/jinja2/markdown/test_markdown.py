@@ -108,6 +108,27 @@ class TestMarkdown(SimpleTestCase):
     BLEACHED_STYLE = 'problem'
     UNBLEACHED_STYLE = 'problem-full'
 
+    def test_legacy_math_is_parsed_before_markdown_emphasis(self):
+        source = (r'**bỏ qua ~s_i \leq t_i~**; ~s_i~ trước ~t_i~. '
+                  r'~\cdots \rightarrow s_i \rightarrow t_i \rightarrow s_i~; '
+                  r'~2 \times (s_i - t_i)~; $n+1$; $$x^2$$')
+        for style in ('problem', 'solution'):
+            with self.subTest(style=style):
+                rendered = markdown(source, style)
+                tree = fragments_to_tree(rendered)
+                self.assertEqual(len(tree.xpath('.//math')), 7)
+                self.assertFalse(tree.xpath('.//em'))
+                self.assertEqual(len(tree.xpath('.//strong//math')), 1)
+                self.assertNotIn('~', tree.text_content())
+
+    def test_legacy_math_preserves_code_and_strikethrough(self):
+        source = '`~s_i~` and ~~removed~~ and ~ 10 and \\~literal\n\n```cpp\n~s_i~\n```'
+        rendered = markdown(source, 'solution')
+        tree = fragments_to_tree(rendered)
+        self.assertFalse(tree.xpath('.//math'))
+        self.assertIn('<code>~s_i~</code>', rendered)
+        self.assertIn('removed', tree.text_content())
+
     def test_bleach(self):
         self.assertHTMLEqual(markdown('<script>void(0)</script>', self.BLEACHED_STYLE),
                              '&lt;script&gt;void(0)&lt;/script&gt;')

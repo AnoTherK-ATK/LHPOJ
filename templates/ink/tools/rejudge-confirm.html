@@ -1,0 +1,13 @@
+{% extends 'base_ink.html' %}
+{% block body %}
+    <section class="community-reading">
+        <p>{{ problem.name }} · {{ _('Submissions') }} · <strong>{{ count }}</strong></p>
+        <form method="post" action="{{ url('problem_submissions_rejudge', problem.code) }}" class="link-bar">
+            {% csrf_token %}
+            <input type="hidden" name="ink_manage" value="1">
+            <input type="hidden" name="confirmation" value="{{ confirmation }}">
+            <a href="{{ url('problem_manage_submissions', problem.code) }}">{{ _('Cancel') }}</a>
+            {% if count %}<button type="submit" class="primary">{{ _('Rejudge Submissions') }}</button>{% endif %}
+        </form>
+    </section>
+{% endblock %}

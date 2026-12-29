@@ -20,7 +20,8 @@ from judge.models import Tag, TagData, TagGroup, TagProblem
 from judge.tasks import on_new_tag, on_new_tag_problem
 from judge.utils.diggpaginator import DiggPaginator
 from judge.utils.judge_api import APIError, OJAPI
-from judge.utils.views import SingleObjectFormView, TitleMixin, generic_message, paginate_query_context
+from judge.utils.views import InkTemplateMixin, SingleObjectFormView, TitleMixin, generic_message, \
+    ink_enabled, paginate_query_context
 
 
 class TagAllowingMixin(object):
@@ -52,13 +53,19 @@ class TagProblemMixin(object):
             return self.no_such_problem()
 
 
-class TagProblemList(TitleMixin, ListView):
+class TagProblemList(InkTemplateMixin, TitleMixin, ListView):
+    ink_template_name = 'ink/community/tags.html'
     model = TagProblem
     title = gettext_lazy('Tag problem list')
     context_object_name = 'tagproblems'
     template_name = 'tag/list.html'
     paginate_by = 50
     paginator_class = DiggPaginator
+
+    def get(self, request, *args, **kwargs):
+        if ink_enabled(request, 'tagproblem_list'):
+            return HttpResponseRedirect(reverse('problem_list'))
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         self.tag_id = None
@@ -112,6 +119,8 @@ class TagProblemList(TitleMixin, ListView):
 
 class TagRandomProblem(TagProblemList):
     def get(self, request, *args, **kwargs):
+        if ink_enabled(request, 'tagproblem_list'):
+            return HttpResponseRedirect(reverse('problem_list'))
         queryset = self.get_queryset()
         count = queryset.count()
         if not count:
@@ -122,6 +131,8 @@ class TagRandomProblem(TagProblemList):
 
 class TagFindProblem(View):
     def get(self, request, *args, **kwargs):
+        if ink_enabled(request, 'tagproblem_list'):
+            return HttpResponseRedirect(reverse('problem_list'))
         problem_url = self.request.GET.get('problem_url')
         if not problem_url:
             return HttpResponseRedirect(reverse('tagproblem_list'))
@@ -138,9 +149,10 @@ class TagFindProblem(View):
             return HttpResponseRedirect('%s?problem_url=%s' % (reverse('tagproblem_create'), problem_url))
 
 
-class TagProblemCreate(LoginRequiredMixin, TagAllowingMixin, TitleMixin, FormView):
+class TagProblemCreate(LoginRequiredMixin, TagAllowingMixin, InkTemplateMixin, TitleMixin, FormView):
     title = gettext_lazy('Create new tag problem')
     template_name = 'tag/create.html'
+    ink_template_name = 'ink/community/tag-create.html'
     form_class = TagProblemCreateForm
 
     def get_form_kwargs(self):
@@ -189,8 +201,10 @@ class TagProblemCreate(LoginRequiredMixin, TagAllowingMixin, TitleMixin, FormVie
             return self.form_invalid(form)
 
 
-class TagProblemAssign(LoginRequiredMixin, TagAllowingMixin, TagProblemMixin, TitleMixin, SingleObjectFormView):
+class TagProblemAssign(LoginRequiredMixin, TagAllowingMixin, InkTemplateMixin, TagProblemMixin, TitleMixin,
+                       SingleObjectFormView):
     template_name = 'tag/assign.html'
+    ink_template_name = 'ink/community/tag-assign.html'
     form_class = TagProblemAssignForm
 
     def get_content_title(self):
@@ -228,7 +242,15 @@ class TagProblemAssign(LoginRequiredMixin, TagAllowingMixin, TagProblemMixin, Ti
         return HttpResponseRedirect(self.object.get_absolute_url())
 
 
-class TagProblemDetail(TagProblemMixin, TitleMixin, CommentedDetailView):
+class TagThreadMixin:
+    ink_comment_list = True
+
+    def get_ink_thread_urls(self):
+        return self.object.get_absolute_url(), reverse('tagproblem_comments', args=[self.object.code])
+
+
+class TagProblemDetail(TagThreadMixin, InkTemplateMixin, TagProblemMixin, TitleMixin, CommentedDetailView):
+    ink_template_name = 'ink/community/tag-detail.html'
     context_object_name = 'problem'
     template_name = 'tag/problem.html'
 
@@ -250,7 +272,11 @@ class TagProblemDetail(TagProblemMixin, TitleMixin, CommentedDetailView):
             .prefetch_related(Prefetch('tagdata_set', queryset=queryset))
 
 
-class TagProblemComments(TagProblemMixin, CommentedDetailView):
+class TagProblemComments(TagThreadMixin, InkTemplateMixin, TagProblemMixin, CommentedDetailView):
+    ink_template_name = 'ink/community/thread.html'
+
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and super().uses_ink()
     context_object_name = 'problem'
     template_name = 'tag/comments-tab.html'
     skip_comment_list = False

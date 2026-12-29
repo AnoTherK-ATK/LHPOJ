@@ -7,6 +7,7 @@ from django.utils.translation import gettext as _
 from packaging import version
 
 from judge.models import Judge, Language, RuntimeVersion
+from judge.utils.views import ink_enabled, render_ink
 
 __all__ = ['status_all', 'status_table']
 
@@ -20,7 +21,7 @@ def get_judges(request):
 
 def status_all(request):
     see_all, judges = get_judges(request)
-    return render(request, 'status/judge-status.html', {
+    return render_ink(request, 'status/judge-status.html', 'ink/community/status/judges.html', {
         'title': _('Status'),
         'judges': judges,
         'runtime_version_data': Judge.runtime_versions(),
@@ -32,8 +33,9 @@ def status_oj(request):
     if not request.user.is_superuser:
         return HttpResponseBadRequest(_('You must be admin to view this content.'), content_type='text/plain')
 
-    return render(request, 'status/oj-status.html', {
+    return render_ink(request, 'status/oj-status.html', 'status/oj-status.html', {
         'title': _('OJ Status'),
+        'ink_dashboard': ink_enabled(request),
     })
 
 
@@ -114,7 +116,7 @@ def version_matrix(request):
             versions.is_latest = versions.versions == latest[language]
 
     languages = sorted(languages, key=lambda lang: lang.key)
-    return render(request, 'status/versions.html', {
+    return render_ink(request, 'status/versions.html', 'ink/community/status/versions.html', {
         'title': _('Version'),
         'judges': sorted(matrix.keys()),
         'languages': languages,

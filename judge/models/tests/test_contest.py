@@ -755,10 +755,10 @@ class ContestTestCase(CommonDataMixin, TestCase):
             problem_label_script='invalid',
             format_config={'invalid': 'invalid'},
         )
-        with self.assertRaisesRegex(ValidationError, 'ended before it starts'):
+        with self.assertRaisesRegex(ValidationError, 'End time must be later than start time'):
             contest.full_clean()
         contest.end_time = _now
-        with self.assertRaisesRegex(ValidationError, 'ended before it starts'):
+        with self.assertRaisesRegex(ValidationError, 'End time must be later than start time'):
             contest.full_clean()
         contest.end_time = _now + timezone.timedelta(days=1)
         with self.assertRaisesRegex(ValidationError, 'default contest expects'):

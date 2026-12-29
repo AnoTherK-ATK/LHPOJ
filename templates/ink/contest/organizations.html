@@ -1,0 +1,46 @@
+{% extends 'base_ink.html' %}
+{% from 'ink/components/filters.html' import search_field %}
+{% macro organizations_list(organizations) %}
+    <ul class="ink-link-list">
+        {% for org in organizations %}
+            <li>
+                <a href="{{ org.get_absolute_url() }}">{{ org.name }}</a> ·
+                <a href="{{ org.get_users_url() }}">{{ org.member_count }} {{ _('members') }}</a>
+                {% if request.user.is_authenticated and (request.profile in org or perms.judge.see_private_contest) %}
+                    · <a href="{{ url('contest_list_organization', org.slug) }}">{{ _('Contests') }}</a>
+                {% endif %}
+                {% if show_all_orgs %}<span class="code-label">{{ org.slug }}</span>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Members') }}">
+        <a href="{{ url('user_list') }}">{{ _('Leaderboard') }}</a>
+        <a href="{{ url('contributors_list') }}">{{ _('Contributors') }}</a>
+        <a href="{{ url('organization_list') }}" aria-current="page">{{ _('Organizations') }}</a>
+    </nav>
+{% endblock %}
+{% block body %}
+    {% if user_organizations %}
+        <section class="ink-panel"><h2>{{ _('Your organizations') }}</h2>{{ organizations_list(user_organizations) }}</section>
+    {% endif %}
+    <section class="ink-panel"><h2>{{ _('All organizations') }}</h2>
+        {% if perms.judge.edit_all_organization %}
+            <form method="get" action="{{ url('organization_list') }}" class="community-filters">
+                {{ search_field(_('Search organization'), 'search', search_query or '') }}
+                <label class="check"><input type="checkbox" name="show_all_orgs" value="1"{% if show_all_orgs %} checked{% endif %}>{{ _('Show all organizations') }}</label>
+                <button type="submit" class="primary">{{ _('Search') }}</button>
+                <a href="?show_all_orgs=0">{{ _('Clear filters') }}</a>
+            </form>
+        {% endif %}
+        {{ organizations_list(organizations) }}
+        {% if page_obj.has_other_pages() %}
+            <nav class="pagination" aria-label="{{ _('Pagination') }}">
+                {% if page_obj.has_previous() %}<a rel="prev" href="{{ page_prefix }}{{ page_obj.previous_page_number() }}">{{ _('Previous') }}</a>{% endif %}
+                <span aria-current="page">{{ page_obj.number }}</span>
+                {% if page_obj.has_next() %}<a rel="next" href="{{ page_prefix }}{{ page_obj.next_page_number() }}">{{ _('Next') }}</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

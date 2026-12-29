@@ -1,0 +1,12 @@
+{% extends 'base_ink.html' %}
+{% block header %}
+    <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Contests') }}">
+        <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>
+        {% if perms.judge.change_contesttag %}<a href="{{ url('admin:judge_contesttag_change', tag.id) }}">{{ _('Edit') }}</a>{% endif %}
+    </nav>
+{% endblock %}
+{% block body %}
+    {% if tag.description %}
+        <article class="prose-ink" data-ink-math>{{ tag.description|markdown('contest_tag', MATH_ENGINE)|reference(ink=true) }}</article>
+    {% endif %}
+{% endblock %}

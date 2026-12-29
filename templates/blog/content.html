@@ -60,7 +60,7 @@
                 {%- endif -%}
             {% endwith %}
             <span class="post-time">
-                {% trans trimmed time=post.publish_on|date(_("N j, Y, g:i a")) %}
+                {% trans trimmed time=post.publish_on|date('d/m/Y H:i') %}
                     posted on {{ time }}
                 {% endtrans %}
             </span>

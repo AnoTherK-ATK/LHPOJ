@@ -1,0 +1,98 @@
+{% from 'ink/community/components.html' import person, vote_controls with context %}
+<section id="comments" class="community-section comment-thread{% if problem_discussion|default(false) %} problem-discussion{% endif %}"
+         aria-labelledby="comments-title" hx-history="false">
+    <div class="community-heading">
+        <h2 id="comments-title" tabindex="-1">{{ _('Comments') }}</h2>
+        <div class="thread-links">
+            {% if problem_discussion|default(false) %}
+                <a href="#statement" data-open-statement>{{ _('Back to the statement') }}</a>
+                {% if request.user.is_authenticated and not request.profile.mute %}
+                    <a href="{{ url('new_problem_ticket', problem.code) }}">{{ _('Report an issue') }}</a>
+                {% endif %}
+            {% endif %}
+            <a href="/about/comment/">{{ _('Comment guidelines') }}</a>
+        </div>
+    </div>
+    {% if comment_lock %}<p class="notice">{{ _('Comments are disabled on this page.') }}</p>{% endif %}
+    {% if comment_list %}
+        {% set comment_login_next = url('auth_login') ~ '?next=' ~ ((ink_comment_url ~ (('?page=' ~ comments_page_obj.number) if comments_page_obj and comments_page_obj.number > 1 else '') ~ '#comments')|urlencode) %}
+        <ol class="community-comments">
+            {% for node in mptt_tree(comment_list) recursive %}
+                {% set children = node.get_children() %}
+                <li id="comment-{{ node.id }}">
+                    <article class="comment-card">
+                        <header class="community-meta">
+                            {{ person(node.author, avatar_size=32) }}
+                            <time datetime="{{ node.time.isoformat() }}">{{ node.time|date('d/m/Y H:i T') }}</time>
+                            <a href="{{ node.get_ink_url(ink_comment_url) }}" aria-label="{{ _('Link to comment') }}">#</a>
+                            {% if node.revisions > 1 %}
+                                <a href="{{ url('comment_revision_ajax', node.id) }}?ink=1">{{ _('History') }}</a>
+                            {% endif %}
+                            {% if request.user.is_authenticated and (perms.judge.change_comment or (node.author_id == request.profile.id and not request.profile.mute)) %}
+                                <a href="{{ url('comment_edit', node.id) }}">{{ _('Edit') }}</a>
+                            {% endif %}
+                        </header>
+                        {% if node.score <= vote_hide_threshold %}
+                            <details><summary>{{ _('This comment is hidden due to too much negative feedback.') }}</summary>
+                        {% endif %}
+                        <div class="prose-ink comment-body" data-ink-math>{{ node.body|markdown('comment', MATH_ENGINE)|reference(ink=true) }}</div>
+                        {% if node.score <= vote_hide_threshold %}</details>{% endif %}
+                        {% set can_vote = request.user.is_authenticated and not request.profile.mute and not is_new_user and request.profile.id != node.author_id %}
+                        {{ vote_controls(node.score, url('comment_upvote'), url('comment_downvote'), node.id, node.vote_score|default(0), can_vote, none if request.user.is_authenticated else comment_login_next) }}
+                        {% if request.user.is_authenticated and not comment_lock and not is_new_user and not request.profile.mute and (node.time > reply_cutoff or perms.judge.change_comment) %}
+                            {% set bound_reply = reply_parent_id is defined and reply_parent_id == node.id %}
+                            <details id="reply-{{ node.id }}" data-ink-reply-editor{% if bound_reply %} open{% endif %}>
+                                <summary>{{ _('Reply') }}</summary>
+                                <form class="community-form" data-ink-math-preview method="post" action="{{ ink_comment_url }}?page={{ comments_page_obj.number if comments_page_obj else 1 }}#comment-{{ node.id }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="parent" value="{{ node.id }}">
+                                    {% if bound_reply %}
+                                        <div class="form-errors" role="alert">{{ comment_form.errors }}</div>
+                                    {% endif %}
+                                    <label for="id_reply-{{ node.id }}">{{ _('Reply to %(user)s', user=node.author.display_name) }}</label>
+                                    {{ comment_form.render_reply(node.id, bound_reply) }}
+                                    <button type="submit" class="primary">{{ _('Post!') }}</button>
+                                </form>
+                            </details>
+                        {% endif %}
+                    </article>
+                    {% if children %}<ol class="comment-replies">{{ loop(children) }}</ol>{% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% elif not comment_lock %}<p>{{ _('There are no comments at the moment.') }}</p>{% endif %}
+    {% if comments_page_obj and comments_page_obj.has_other_pages() %}
+        <nav class="pagination" aria-label="{{ _('Comment pages') }}">
+            {% for number in comments_page_obj.page_range if number %}
+                {% if number == comments_page_obj.number %}<span aria-current="page">{{ number }}</span>
+                {% else %}
+                    <a href="{{ ink_comment_url }}?page={{ number }}#comments"
+                       {% if not request.user.is_authenticated %}
+                       hx-get="{{ ink_thread_url }}?ink=1&amp;page={{ number }}"
+                       hx-target="#comments" hx-swap="outerHTML" hx-select="#comments" hx-sync="#comments:replace"
+                       hx-push-url="{{ ink_comment_url }}?page={{ number }}#comments"{% endif %}>{{ number }}</a>
+                {% endif %}
+            {% endfor %}
+        </nav>
+    {% endif %}
+    {% if not request.user.is_authenticated and not comment_lock %}
+        <a class="button" href="{{ url('auth_login') }}?next={{ (ink_comment_url ~ (('?page=' ~ comments_page_obj.number) if comments_page_obj and comments_page_obj.number > 1 else '') ~ '#comments')|urlencode }}">{{ _('Log in to comment') }}</a>
+    {% endif %}
+    {% if request.user.is_authenticated and not comment_lock %}
+        {% if is_new_user %}<p class="notice">{{ interact_min_problem_count_msg }}</p>
+        {% elif request.profile.mute %}
+            {% if comment_form and comment_form.errors %}<div class="form-errors" role="alert">{{ comment_form.errors }}</div>
+            {% else %}<p class="notice">{{ _('Your part is silent, little toad.') }}</p>{% endif %}
+        {% else %}
+            <form method="post" action="{{ ink_comment_url }}?page={{ comments_page_obj.number if comments_page_obj else 1 }}#comments" class="community-form" data-ink-math-preview>
+                {% csrf_token %}
+                <h3>{{ _('New comment') }}</h3>
+                {% set editor_form = new_comment_form|default(comment_form) %}
+                {% if editor_form.errors %}<div class="form-errors" role="alert">{{ editor_form.errors }}</div>{% endif %}
+                {{ editor_form.body.label_tag() }}
+                {{ editor_form.body }}
+                <button type="submit" class="primary">{{ _('Post!') }}</button>
+            </form>
+        {% endif %}
+    {% endif %}
+</section>

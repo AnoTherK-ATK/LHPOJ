@@ -17,7 +17,7 @@ from reversion.models import Version
 
 from judge.dblock import LockModel
 from judge.models import Comment, CommentVote
-from judge.utils.views import TitleMixin
+from judge.utils.views import InkTemplateMixin, TitleMixin
 from judge.widgets import MartorWidget
 
 __all__ = ['upvote_comment', 'downvote_comment', 'CommentEditAjax', 'CommentContent',
@@ -51,7 +51,7 @@ def vote_comment(request, delta):
 
     comment = Comment.objects.filter(id=comment_id, hidden=False).first()
 
-    if not comment:
+    if not comment or not comment.is_accessible_by(request.user):
         return HttpResponseNotFound(_('Comment not found.'), content_type='text/plain')
 
     if comment.author == request.profile:
@@ -76,6 +76,8 @@ def vote_comment(request, delta):
         else:
             Comment.objects.get(id=comment_id).vote(delta)
         break
+    if request.POST.get('ink_vote') == '1' and comment.link and comment.link.startswith('/'):
+        return HttpResponseRedirect(comment.get_ink_url())
     return HttpResponse('success', content_type='text/plain')
 
 
@@ -94,13 +96,18 @@ class CommentMixin(object):
 
     def get_object(self, queryset=None):
         comment = super().get_object(queryset)
-        if not comment.is_accessible_by(self.request.user):
+        if not comment.is_accessible_by(self.request.user) or (
+                comment.hidden and not self.request.user.has_perm('judge.change_comment')):
             raise Http404()
         return comment
 
 
-class CommentRevisionAjax(CommentMixin, DetailView):
+class CommentRevisionAjax(InkTemplateMixin, CommentMixin, DetailView):
     template_name = 'comments/revision-ajax.html'
+    ink_template_name = 'ink/community/history.html'
+
+    def uses_ink(self):
+        return self.request.GET.get('ink') == '1' and super().uses_ink()
 
     def get_context_data(self, **kwargs):
         context = super(CommentRevisionAjax, self).get_context_data(**kwargs)
@@ -109,7 +116,12 @@ class CommentRevisionAjax(CommentMixin, DetailView):
             wanted = min(max(int(self.request.GET.get('revision', 0)), 0), len(revisions) - 1)
         except ValueError:
             raise Http404
+        if not revisions:
+            raise Http404()
+        context['title'] = _('Comment history')
         context['revision'] = revisions[wanted]
+        context['history_position'] = wanted
+        context['history_length'] = len(revisions)
         return context
 
     def get_object(self, queryset=None):
@@ -160,8 +172,20 @@ class CommentEditAjax(LoginRequiredMixin, CommentMixin, UpdateView):
         return comment
 
 
-class CommentEdit(TitleMixin, CommentEditAjax):
+class CommentEdit(InkTemplateMixin, TitleMixin, CommentEditAjax):
     template_name = 'comments/edit.html'
+    ink_template_name = 'ink/community/edit-comment.html'
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.uses_ink():
+            form.fields['body'].widget.attrs.pop('id', None)
+        return form
+
+    def get_success_url(self):
+        if self.uses_ink():
+            return self.object.get_ink_url()
+        return super().get_success_url()
 
     def get_title(self):
         return _('Editing comment')

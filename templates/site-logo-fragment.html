@@ -1,10 +1,7 @@
-{% if request.in_contest and request.participation.contest.logo_override_image %}
-    <img src="{{ request.participation.contest.logo_override_image|camo }}" alt="{{ SITE_NAME }}" height="40" style="border: none; padding-top: 4px;">
-{% elif logo_override_image is defined and logo_override_image %}
-    <img src="{{ logo_override_image|camo }}" alt="{{ SITE_NAME }}" height="40" style="border: none; padding-top: 4px">
-{% else %}
-    {% with logo_url=misc_config.site_logo|default(static('icons/logo.svg'), true) %}
-    	<img src="{{ logo_url }}" alt="{{ SITE_NAME }}" width="130" height="40"
-             onerror="this.src=&quot;{{ logo_url }}&quot;; this.onerror=null" style="border: none; padding-top: 4px">
-    {% endwith %}
-{% endif %}
+{% set site_logo = misc_config.site_logo|default(static('icons/logo.svg'), true) %}
+{% set logo_override = request.participation.contest.logo_override_image if request.in_contest else none %}
+{% set logo_override = logo_override or logo_override_image|default(none) %}
+<img src="{{ logo_override|camo if logo_override else site_logo }}" alt="{{ SITE_NAME }}"
+     {% if not logo_override %}width="130"{% endif %} height="40" style="border: none; padding-top: 4px"
+     data-site-logo="{{ site_logo }}" data-default-logo="{{ static('icons/logo.svg') }}"
+     onerror="if (this.getAttribute('src') === this.dataset.defaultLogo) { this.onerror = null; } else { this.src = this.getAttribute('src') === this.dataset.siteLogo ? this.dataset.defaultLogo : this.dataset.siteLogo; }">

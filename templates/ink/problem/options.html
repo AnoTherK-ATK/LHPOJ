@@ -1,0 +1,13 @@
+{% for enabled, name, checked, label in [
+    (has_fts, 'full_text', full_text, _('Full text search')),
+    (request.user.is_authenticated, 'hide_solved', hide_solved, _('Hide solved problems')),
+    (true, 'has_public_editorial', has_public_editorial, _('Has editorial')),
+    (true, 'show_types', show_types, _('Show problem types'))
+] %}
+    {% if enabled %}
+        <label class="check" for="{{ scope }}-{{ name }}">
+            <input id="{{ scope }}-{{ name }}" type="checkbox" name="{{ name }}" value="1"{% if checked %} checked{% endif %}>
+            {{ label }}
+        </label>
+    {% endif %}
+{% endfor %}

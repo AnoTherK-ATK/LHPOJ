@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView
 
 from judge.models import MiscConfig
-from judge.utils.views import TitleMixin
+from judge.utils.views import InkTemplateMixin, TitleMixin
 from judge.views.widgets import static_uploader
 
 _TEXT_KEYS = [
@@ -85,8 +85,9 @@ class MiscConfigForm(forms.Form):
     )
 
 
-class MiscConfigEdit(TitleMixin, FormView):
+class MiscConfigEdit(InkTemplateMixin, TitleMixin, FormView):
     template_name = 'misc_config/edit.html'
+    ink_template_name = 'ink/admin/site-settings.html'
     form_class = MiscConfigForm
     title = _('Site settings')
 
