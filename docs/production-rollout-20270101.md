@@ -150,4 +150,4 @@ python -B -m unittest discover -s scripts/production/tests -v
 
 The tooling has unit coverage for time boundaries, read-only inventory, nginx preservation and rollback on validation failure, log bounds, artifact checksum/path validation, non-execution defaults, and guarded environment deletion. No full production cutover has been executed during preparation.
 
-The previous artifact was built before the npm lockfile compatibility fix. Build a fresh artifact for the pinned revision and verify its checksum before staging.
+The pinned revision was rebuilt on the staging VM after the lockfile compatibility fix. The artifact SHA256 is `0566ea79156da913e9da22f531c6f752f6d64b470ff8e25ba1b1e43bf0bfdc3f`; its local copy matches the generated checksum. The build and nine contest replay tests passed.
