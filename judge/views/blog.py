@@ -218,7 +218,8 @@ class PostList(InkTemplateMixin, PostListBase):
     def paginate_queryset(self, queryset, page_size):
         # Home URL route sets kwargs={'page': 1}; honor ?page=N query param so
         # Home pagination stays on Home instead of jumping to /posts/.
-        if self.request.resolver_match and self.request.resolver_match.url_name == 'home' and 'page' in self.request.GET:
+        if (self.request.resolver_match and self.request.resolver_match.url_name == 'home' and
+                'page' in self.request.GET):
             self.kwargs = {**self.kwargs, 'page': self.request.GET.get('page')}
         return super().paginate_queryset(queryset, page_size)
 

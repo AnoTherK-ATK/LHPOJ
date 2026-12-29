@@ -82,7 +82,7 @@ class ProblemDataForm(ModelForm):
         self.initial.update(checker_type=checker_args.get('type', 'default'),
                             precision=checker_args.get('precision', 6),
                             treat_checker_points_as_percentage=checker_args.get('treat_checker_points_as_percentage',
-                                                                               False))
+                                                                                False))
 
     @staticmethod
     def _arguments(value):

@@ -505,8 +505,10 @@ class SubmissionsListBase(InkTemplateMixin, DiggPaginatorMixin, TitleMixin, List
             context['ink_list_url'] = reverse(self.request.resolver_match.url_name, kwargs=base_kwargs)
             if self.request.user.is_authenticated:
                 submission_ids = [row.id for row in context['submissions'] if not row.language.file_only]
-                context['ink_code_lengths'] = dict(SubmissionSourceModel.objects.filter(submission_id__in=submission_ids)
-                                                   .values_list('submission_id', Length('source')))
+                context['ink_code_lengths'] = dict(
+                    SubmissionSourceModel.objects.filter(submission_id__in=submission_ids)
+                    .values_list('submission_id', Length('source')),
+                )
             if self.is_contest_scoped and hasattr(self, 'contest'):
                 context['contest'] = self.contest
                 context['now'] = timezone.now()

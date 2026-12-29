@@ -11,8 +11,9 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Permission, User
-from django.contrib.auth.views import LoginView, PasswordChangeDoneView, PasswordChangeView, PasswordResetCompleteView, \
-    PasswordResetConfirmView, PasswordResetDoneView, PasswordResetView, redirect_to_login
+from django.contrib.auth.views import (LoginView, PasswordChangeDoneView, PasswordChangeView, PasswordResetCompleteView,
+                                       PasswordResetConfirmView, PasswordResetDoneView, PasswordResetView,
+                                       redirect_to_login)
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
@@ -22,7 +23,7 @@ from django.db.models.fields import DateField
 from django.db.models.functions import Cast, Coalesce
 from django.forms import Form
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator

@@ -100,3 +100,6 @@ resources/theme-toggle.css
 
 # Local Codex attachments and preview artifacts
 .codex-attachments/
+
+# Local QA reports and screenshots
+/qa-reports/

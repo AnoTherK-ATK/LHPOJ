@@ -809,7 +809,8 @@ LHPOJ_INK_ENABLED = os.environ.get('LHPOJ_INK_ENABLED') == '1'
 # Override in dmoj/local_settings.py to use solid rating and role colors.
 LHPOJ_INK_RATING_EFFECTS = True
 LHPOJ_INK_VIEWS = (
-    'home', 'problem_list', 'problem_detail', 'problem_comments', 'problem_submit', 'auth_login', 'registration_register',
+    'home', 'problem_list', 'problem_detail', 'problem_comments', 'problem_submit', 'auth_login',
+    'registration_register',
     'password_change', 'password_change_done', 'password_reset', 'password_reset_confirm', 'password_reset_complete',
     'password_reset_done',
     'user_edit_profile', 'login_2fa', 'enable_2fa', 'refresh_2fa', 'disable_2fa', 'auth_logout',
@@ -819,9 +820,11 @@ LHPOJ_INK_VIEWS = (
     'urlshortener_list', 'urlshortener_create', 'urlshortener_detail', 'urlshortener_edit', 'urlshortener_delete',
     'all_submissions', 'all_user_submissions', 'all_user_submissions_old', 'chronological_submissions',
     'user_submissions', 'submission_status', 'submission_source', 'ranked_submissions', 'contest_ranked_submissions',
-    'contest_list', 'contest_calendar', 'contest_view', 'contest_comments', 'contest_all_problems', 'contest_register', 'contest_join',
+    'contest_list', 'contest_calendar', 'contest_view', 'contest_comments', 'contest_all_problems',
+    'contest_register', 'contest_join',
     'contest_ranking', 'contest_public_ranking', 'contest_official_ranking', 'contest_list_organization',
-    'contest_all_submissions', 'contest_all_user_submissions', 'contest_user_submissions', 'contest_stats', 'contest_tag',
+    'contest_all_submissions', 'contest_all_user_submissions', 'contest_user_submissions', 'contest_stats',
+    'contest_tag',
     'organization_list', 'organization_home', 'organization_users', 'problem_list_organization',
     'submission_list_organization', 'request_organization', 'request_organization_detail',
     'organization_requests_pending', 'organization_requests_log', 'organization_requests_approved',

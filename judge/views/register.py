@@ -123,8 +123,8 @@ class RegistrationView(InkTemplateMixin, OldRegistrationView):
     def get_initial(self, *args, **kwargs):
         initial = super(RegistrationView, self).get_initial(*args, **kwargs)
         initial['timezone'] = settings.DEFAULT_USER_TIME_ZONE
-        default_lang = (Language.objects.filter(key=settings.DEFAULT_USER_LANGUAGE).first()
-                        or Language.objects.first())
+        default_lang = (Language.objects.filter(key=settings.DEFAULT_USER_LANGUAGE).first() or
+                        Language.objects.first())
         if default_lang is not None:
             initial['language'] = default_lang
         return initial
