@@ -41,7 +41,7 @@ with open('manifest.json','w') as handle:
     json.dump({'revision':sys.argv[1],'node_version':sys.argv[2]},handle,indent=2)
 PY
 tar --exclude=.git --exclude=site/frontend/node_modules --exclude='site/.codex-attachments' \
-    -czf "$OUTPUT/lhpoj-site-3ab554c5.tar.gz" site node manifest.json
+    -czf "$OUTPUT/lhpoj-site-2027-01-01.tar.gz" site node manifest.json
 cd -- "$OUTPUT"
-sha256sum lhpoj-site-3ab554c5.tar.gz > lhpoj-site-3ab554c5.tar.gz.sha256
+sha256sum lhpoj-site-2027-01-01.tar.gz > lhpoj-site-2027-01-01.tar.gz.sha256
 printf 'Artifact and checksum are ready in %s\n' "$OUTPUT"

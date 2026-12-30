@@ -26,7 +26,7 @@ except ImportError:  # Allow pure-function tests and plan-only mode on Windows.
 
 BASE = Path('/home/lhpoj')
 REVISION = '3ab554c501a7fa97f9490ff2e6b25531db39f06e'
-RELEASE = BASE / 'releases/site-3ab554c5'
+RELEASE = BASE / 'releases/site-2027-01-01'
 CURRENT = BASE / 'current'
 LEGACY = BASE / 'site'
 STATE = BASE / 'deploy-state/site-2027-01-01'
