@@ -103,3 +103,6 @@ resources/theme-toggle.css
 
 # Local QA reports and screenshots
 /qa-reports/
+
+# Local documentation
+/docs/
