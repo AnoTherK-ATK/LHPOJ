@@ -14,7 +14,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $productionHost = 'lhpoj.io.vn'
-$remoteTools = '/home/lhpoj/deploy-tools/rollout-20270101'
+$remoteTools = '/home/lhpoj/deploy-tools/site-2027-01-01'
 $sshArguments = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', "lhpoj@$productionHost")
 $privilegedPhases = @('Cutover', 'Resume', 'Verify', 'Accept', 'Cleanup', 'Classic', 'RestoreBaseline')
 

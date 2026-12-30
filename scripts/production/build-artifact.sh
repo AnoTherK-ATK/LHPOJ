@@ -2,7 +2,7 @@
 # Run on a disposable Linux x86_64 build checkout, not on production.
 set -Eeuo pipefail
 umask 022
-REVISION=a0930580d44b47c014af9dbabedc957f462670c4
+REVISION=3ab554c501a7fa97f9490ff2e6b25531db39f06e
 OUTPUT="${1:?Usage: build-artifact.sh OUTPUT_DIRECTORY}"
 mkdir -p -- "$OUTPUT"
 OUTPUT="$(cd -- "$OUTPUT" && pwd -P)"
@@ -41,7 +41,7 @@ with open('manifest.json','w') as handle:
     json.dump({'revision':sys.argv[1],'node_version':sys.argv[2]},handle,indent=2)
 PY
 tar --exclude=.git --exclude=site/frontend/node_modules --exclude='site/.codex-attachments' \
-    -czf "$OUTPUT/lhpoj-frontend-a0930580.tar.gz" site node manifest.json
+    -czf "$OUTPUT/lhpoj-site-3ab554c5.tar.gz" site node manifest.json
 cd -- "$OUTPUT"
-sha256sum lhpoj-frontend-a0930580.tar.gz > lhpoj-frontend-a0930580.tar.gz.sha256
+sha256sum lhpoj-site-3ab554c5.tar.gz > lhpoj-site-3ab554c5.tar.gz.sha256
 printf 'Artifact and checksum are ready in %s\n' "$OUTPUT"

@@ -25,11 +25,11 @@ except ImportError:  # Allow pure-function tests and plan-only mode on Windows.
 
 
 BASE = Path('/home/lhpoj')
-REVISION = 'a0930580d44b47c014af9dbabedc957f462670c4'
-RELEASE = BASE / 'releases/frontend-a0930580'
+REVISION = '3ab554c501a7fa97f9490ff2e6b25531db39f06e'
+RELEASE = BASE / 'releases/site-3ab554c5'
 CURRENT = BASE / 'current'
 LEGACY = BASE / 'site'
-STATE = BASE / 'deploy-state/20270101'
+STATE = BASE / 'deploy-state/site-2027-01-01'
 NODE = BASE / 'tools/node24'
 NGINX = Path('/etc/nginx/conf.d/nginx.conf')
 MAINTENANCE = Path('/var/lib/lhpoj/maintenance')
