@@ -9,7 +9,9 @@ param(
     [string]$CredentialTarget = 'lhpoj.io.vn',
     [switch]$FunctionalTestsPassed,
     [switch]$AllowActiveContests,
-    [switch]$AllowBeatBacklog
+    [switch]$AllowBeatBacklog,
+    [switch]$AllowBackupInProgress,
+    [switch]$AllowEarlyCutover
 )
 
 $ErrorActionPreference = 'Stop'
@@ -130,6 +132,8 @@ if ($Phase -eq 'Stage') { $remoteCommand += " --artifact $remoteTools/release.ta
 if ($FunctionalTestsPassed) { $remoteCommand += ' --functional-tests-passed' }
 if ($AllowActiveContests) { $remoteCommand += ' --allow-active-contests' }
 if ($AllowBeatBacklog) { $remoteCommand += ' --allow-beat-backlog' }
+if ($AllowBackupInProgress) { $remoteCommand += ' --allow-backup-in-progress' }
+if ($AllowEarlyCutover) { $remoteCommand += ' --allow-early-cutover' }
 
 if ($PSCmdlet.ShouldProcess($productionHost, "Run the $Phase deployment phase")) {
     $password = $null

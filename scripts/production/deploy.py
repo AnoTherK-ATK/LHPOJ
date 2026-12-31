@@ -38,6 +38,7 @@ OLD_PYTHON = BASE / 'venv/bin/python'
 PYTHON = RELEASE / 'venv/bin/python'
 VIETNAM = timezone(timedelta(hours=7))
 CUTOVER = datetime(2027, 1, 1, 0, 0, tzinfo=VIETNAM)
+EARLY_CUTOVER = False
 SERVICES = ('bridged', 'wsevent', 'celery', 'site')
 
 
@@ -76,17 +77,18 @@ def operator(args, **kwargs):
 
 def assert_time(now=None):
     now = now or datetime.now(timezone.utc)
-    require(now >= CUTOVER, 'Cutover is not permitted before 2027-01-01 00:00 +07:00.')
+    require(now >= CUTOVER or EARLY_CUTOVER, 'Cutover is not permitted before 2027-01-01 00:00 +07:00.')
 
 
 @contextmanager
-def operation_lock(phase):
+def operation_lock(phase, allow_backup_in_progress=False):
     STATE.mkdir(parents=True, exist_ok=True)
     # Offline staging and the streaming backup touch separate files. Switching
     # services requires exclusive ownership of both operations.
     with ExitStack() as stack:
         for name in ('operation.lock', 'stage.lock'):
-            if (phase == 'stage' and name == 'operation.lock') or (phase == 'backup' and name == 'stage.lock'):
+            skip_backup = phase == 'stage' or (phase != 'backup' and allow_backup_in_progress)
+            if (skip_backup and name == 'operation.lock') or (phase == 'backup' and name == 'stage.lock'):
                 continue
             lock = stack.enter_context((STATE / name).open('a'))
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -410,10 +412,19 @@ def cutover(args):
     require(shutil.disk_usage(BASE).free >= 1536 * 1024**2, 'Keep at least 1.5 GiB free at cutover.')
     require(not CURRENT.exists() and not CURRENT.is_symlink(), 'The active-release pointer needs manual review.')
     require(read_state('stage')['revision'] == REVISION, 'Stage revision mismatch.')
-    saved_backup = read_state('backup')
-    completed = datetime.fromisoformat(saved_backup['completed'])
-    require(saved_backup['verified'] and completed >= CUTOVER - timedelta(days=1),
-            'Complete and verified rollout backup is required.')
+    if args.allow_backup_in_progress:
+        log = (STATE / 'full-backup.log').read_text()
+        require('SUCCESS MySQL:' in log, 'The predeployment SQL backup must be verified.')
+        json_write(STATE / 'backup-override.json', {
+            'reason': 'Operator authorized proceeding while the full backup continues.',
+            'time': datetime.now(timezone.utc).isoformat(),
+            'full_problem_backup_verified': False,
+        })
+    else:
+        saved_backup = read_state('backup')
+        completed = datetime.fromisoformat(saved_backup['completed'])
+        require(saved_backup['verified'] and completed >= CUTOVER - timedelta(days=1),
+                'Complete and verified rollout backup is required.')
     require(not (STATE / 'cutover.json').exists(), 'Cutover already completed; use restart/verify.')
     inventory = counts()
     require(not inventory['open_contests'] or args.allow_active_contests, 'Review open contests before cutover.')
@@ -628,6 +639,7 @@ def restore_baseline():
 
 
 def main():
+    global EARLY_CUTOVER
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase', choices=[
         'audit', 'stage', 'backup', 'cutover', 'verify', 'accept',
@@ -638,8 +650,11 @@ def main():
     parser.add_argument('--sha256')
     parser.add_argument('--allow-active-contests', action='store_true')
     parser.add_argument('--allow-beat-backlog', action='store_true')
+    parser.add_argument('--allow-backup-in-progress', action='store_true')
+    parser.add_argument('--allow-early-cutover', action='store_true')
     parser.add_argument('--functional-tests-passed', action='store_true')
     args = parser.parse_args()
+    EARLY_CUTOVER = args.allow_early_cutover
     if args.phase == '_counts':
         print(json.dumps(database_counts()))
         return
@@ -655,7 +670,12 @@ def main():
         print('PLAN ONLY', args.phase, 'for revision', REVISION, '; no changes were made.')
         return
     os.umask(0o027)
-    with operation_lock(args.phase):
+    with operation_lock(args.phase, args.allow_backup_in_progress):
+        if EARLY_CUTOVER:
+            json_write(STATE / 'time-override.json', {
+                'reason': 'Operator explicitly authorized switching immediately before midnight.',
+                'time': datetime.now(timezone.utc).isoformat(),
+            })
         functions = {'stage': lambda: stage(args), 'backup': backup, 'cutover': lambda: cutover(args),
                      'resume': lambda: activate_release(args), 'verify': verify,
                      'accept': lambda: accept(args), 'cleanup': cleanup, 'classic': classic,
