@@ -35,6 +35,13 @@ server {
 
 
 class CutoverTimeTest(unittest.TestCase):
+    def test_early_switch_requires_explicit_override(self):
+        before = datetime(2026, 12, 31, 16, 0, tzinfo=timezone.utc)
+        with patch.object(deployment, 'EARLY_CUTOVER', True):
+            deployment.assert_time(before)
+        with self.assertRaises(RuntimeError):
+            deployment.assert_time(before)
+
     def test_blocks_before_vietnam_midnight(self):
         with self.assertRaisesRegex(RuntimeError, 'not permitted'):
             deployment.assert_time(datetime(2026, 12, 31, 16, 59, 59, tzinfo=timezone.utc))
@@ -248,6 +255,16 @@ class RecoveryGuardTest(unittest.TestCase):
                 for phase in ('backup', 'stage'):
                     with self.assertRaises(BlockingIOError), deployment.operation_lock(phase):
                         self.fail('Started ' + phase + ' during cutover')
+
+    @unittest.skipUnless(deployment.fcntl, 'Requires POSIX locks')
+    def test_authorized_switch_can_coexist_with_backup_but_not_stage(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(deployment, 'STATE', Path(directory)):
+            with deployment.operation_lock('backup'):
+                with deployment.operation_lock('cutover', allow_backup_in_progress=True):
+                    with self.assertRaises(BlockingIOError), deployment.operation_lock('stage'):
+                        self.fail('Staged over an active switch')
+                    with self.assertRaises(BlockingIOError), deployment.operation_lock('verify', True):
+                        self.fail('Started another operation during cutover')
 
     def test_cutover_time_failure_cannot_mutate_configuration(self):
         with patch.object(deployment, 'require_root'), \

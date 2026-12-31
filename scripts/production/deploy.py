@@ -220,9 +220,9 @@ def render_program(name, beat_autostart=False, ink=True):
     programs = {
         'site': (f'{binary}/uwsgi --ini {app}/uwsgi.ini', None, 60),
         'bridged': (f'{binary}/python manage.py runbridged', 'lhpojbridged', 60),
-        'celery': (f'{binary}/celery -A dmoj_celery worker', 'lhpojcelery', 600),
+        'celery': (f'{binary}/celery -A dmoj_celery worker --loglevel=INFO', 'lhpojcelery', 600),
         'beat': (f'{binary}/celery -A lhpoj_beat beat --schedule /home/lhpoj/state/beat/schedule '
-                 '--pidfile /home/lhpoj/state/beat/beat.pid', 'lhpojcelery', 60),
+                 '--pidfile /home/lhpoj/state/beat/beat.pid --loglevel=INFO', 'lhpojcelery', 60),
         'wsevent': (f'{NODE.as_posix()}/bin/node {app}/websocket/daemon.js', 'lhpojwsevent', 60),
     }
     command, user, wait = programs[name]
@@ -330,6 +330,9 @@ def stage(args):
         ini, number = re.subn(r'^' + key + r'\s*=.*$', key + ' = ' + str(value), ini, flags=re.M)
         require(number == 1, 'Unexpected uWSGI configuration for ' + key)
     ini += '\ndie-on-term = true\n'
+    for key, value in [('cheaper-rss-limit-soft', 805306368), ('cheaper-rss-limit-hard', 1073741824)]:
+        ini, number = re.subn(r'^' + key + r'\s*=.*$', key + ' = ' + str(value), ini, flags=re.M)
+        require(number == 1, 'Unexpected uWSGI RSS limit configuration.')
     (app / 'uwsgi.ini').write_text(ini)
     for command in [('check',), ('check_ink_assets',), ('compilemessages',), ('compilejsi18n',),
                     ('collectstatic', '--noinput')]:
