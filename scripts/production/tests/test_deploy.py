@@ -114,6 +114,10 @@ class SupervisorConfigurationTest(unittest.TestCase):
 
     def test_event_server_uses_new_node(self):
         self.assertTrue(self.config('wsevent')['command'].startswith('/home/lhpoj/tools/node24/bin/node '))
+        self.assertIn('NODE_PATH="/home/lhpoj/current/site/node_modules"', self.config('wsevent')['environment'])
+
+    def test_bridge_preserves_shutdown_signal(self):
+        self.assertEqual(self.config('bridged')['stopsignal'], 'INT')
 
     def test_classic_recovery_changes_only_interface_flag(self):
         original = self.config('site')
@@ -231,6 +235,20 @@ class CleanupTest(unittest.TestCase):
 
 
 class RecoveryGuardTest(unittest.TestCase):
+    @unittest.skipUnless(deployment.fcntl, 'Requires POSIX locks')
+    def test_switch_excludes_both_backup_and_stage(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(deployment, 'STATE', Path(directory)):
+            with deployment.operation_lock('stage'):
+                with deployment.operation_lock('backup'):
+                    with self.assertRaises(BlockingIOError), deployment.operation_lock('cutover'):
+                        self.fail('Switched during backup')
+                with self.assertRaises(BlockingIOError), deployment.operation_lock('cutover'):
+                    self.fail('Switched during staging')
+            with deployment.operation_lock('cutover'):
+                for phase in ('backup', 'stage'):
+                    with self.assertRaises(BlockingIOError), deployment.operation_lock(phase):
+                        self.fail('Started ' + phase + ' during cutover')
+
     def test_cutover_time_failure_cannot_mutate_configuration(self):
         with patch.object(deployment, 'require_root'), \
                 patch.object(deployment, 'assert_time', side_effect=RuntimeError('too early')), \

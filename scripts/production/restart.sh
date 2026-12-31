@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Candidate for /home/lhpoj/site/restart.sh after the production rollout is approved.
+# Production operator utility at /home/lhpoj/site/restart.sh.
 # The active release is selected by /home/lhpoj/current.
 set -Eeuo pipefail
 umask 027
@@ -17,7 +17,7 @@ usage() {
 Usage: restart.sh [check|restart|assets|migrate|backup|nginx|help]
 
 check    Check the active release and display managed service status (default).
-restart  Restart the five application services, keeping Beat stopped until
+restart  Start Redis and memcached if needed, then restart the five application services, keeping Beat stopped until
          the bridge, event server, worker and web service are RUNNING.
 assets   Explicitly install frontend dependencies, build and collect assets.
 migrate  Explicitly display and apply pending database migrations.
@@ -25,7 +25,7 @@ backup   Run the existing complete Google Drive backup and retain its log.
 nginx    Validate nginx configuration and reload it.
 
 This script does not pull code, select a release, delete environments, clear
-logs, start dependency services, or restart unrelated Supervisor programs.
+logs, or restart unrelated Supervisor programs.
 Run backup/migrate and any release switch during the approved deployment flow.
 EOF
 }
@@ -86,6 +86,7 @@ case "$ACTION" in
     check)
         runtime_check
         django_check
+        sudo -v
         running_services
         ;;
     backup)
@@ -126,8 +127,9 @@ case "$ACTION" in
     restart)
         lock_operation
         runtime_check
-        django_check
         sudo -v
+        sudo systemctl start redis-server memcached
+        django_check
         state="$(sudo supervisorctl status beat)" || {
             case "$state" in
                 *STOPPED*|*EXITED*|*FATAL*|*BACKOFF*) ;;

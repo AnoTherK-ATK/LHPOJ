@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tarfile
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -80,10 +80,16 @@ def assert_time(now=None):
 
 
 @contextmanager
-def operation_lock():
+def operation_lock(phase):
     STATE.mkdir(parents=True, exist_ok=True)
-    with (STATE / 'operation.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    # Offline staging and the streaming backup touch separate files. Switching
+    # services requires exclusive ownership of both operations.
+    with ExitStack() as stack:
+        for name in ('operation.lock', 'stage.lock'):
+            if (phase == 'stage' and name == 'operation.lock') or (phase == 'backup' and name == 'stage.lock'):
+                continue
+            lock = stack.enter_context((STATE / name).open('a'))
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield
 
 
@@ -114,7 +120,7 @@ def database_snapshot():
     for command in commands:
         process = subprocess.Popen(command, stdin=previous,
                                    stdout=subprocess.PIPE if command != commands[-1] else None,
-                                   env=environment)
+                                   env=environment if command == commands[0] else None)
         if previous is not None:
             previous.close()
         previous = process.stdout
@@ -213,17 +219,19 @@ def render_program(name, beat_autostart=False, ink=True):
         'site': (f'{binary}/uwsgi --ini {app}/uwsgi.ini', None, 60),
         'bridged': (f'{binary}/python manage.py runbridged', 'lhpojbridged', 60),
         'celery': (f'{binary}/celery -A dmoj_celery worker', 'lhpojcelery', 600),
-        'beat': (f'{binary}/celery -A dmoj_celery beat --schedule /home/lhpoj/state/beat/schedule '
+        'beat': (f'{binary}/celery -A lhpoj_beat beat --schedule /home/lhpoj/state/beat/schedule '
                  '--pidfile /home/lhpoj/state/beat/beat.pid', 'lhpojcelery', 60),
         'wsevent': (f'{NODE.as_posix()}/bin/node {app}/websocket/daemon.js', 'lhpojwsevent', 60),
     }
     command, user, wait = programs[name]
+    node_path = f',NODE_PATH="{app}/node_modules"' if name == 'wsevent' else ''
+    signal = 'INT' if name == 'bridged' else 'TERM'
     return ''.join([
         f'[program:{name}]\ncommand={command}\ndirectory={app}\n',
         f'user={user}\n' if user else '',
-        f'environment=LHPOJ_INK_ENABLED="{int(ink)}",LHPOJ_INK_HMR="0"\n',
+        f'environment=LHPOJ_INK_ENABLED="{int(ink)}",LHPOJ_INK_HMR="0"{node_path}\n',
         f'autostart={str(name != "beat" or beat_autostart).lower()}\nautorestart=true\n',
-        f'stopsignal=TERM\nstopwaitsecs={wait}\nstopasgroup=false\nkillasgroup=true\n',
+        f'stopsignal={signal}\nstopwaitsecs={wait}\nstopasgroup=false\nkillasgroup=true\n',
         f'redirect_stderr=true\nstdout_logfile=/var/log/lhpoj/{name}.log\n',
         'stdout_logfile_maxbytes=10MB\nstdout_logfile_backups=3\n',
     ])
@@ -249,6 +257,23 @@ def extract_artifact(artifact, expected):
     return manifest
 
 
+def prepare_runtime(app):
+    # django-recaptcha2 1.4.1 still imports the pre-Django 4 translation alias.
+    package = RELEASE / 'venv/lib/python3.12/site-packages/snowpenguin/django/recaptcha2'
+    for relative in ('fields.py', 'templatetags/recaptcha2.py'):
+        path = package / relative
+        source = path.read_text()
+        old = 'from django.utils.translation import ugettext_lazy as _'
+        if old in source:
+            path.write_text(source.replace(old, old.replace('ugettext_lazy', 'gettext_lazy')))
+    # Keep existing soft-deleted problems available for recovery. Only this
+    # scheduler entry point changes; workers keep the normal application.
+    (app / 'lhpoj_beat.py').write_text(
+        'from dmoj_celery import app\n'
+        "app.conf.beat_schedule.pop('problem-garbage-collector', None)\n",
+    )
+
+
 def stage(args):
     require(os.geteuid() != 0, 'Stage as lhpoj, not root.')
     require(sys.version_info >= (3, 12), 'Stage requires Python 3.12.')
@@ -264,17 +289,32 @@ def stage(args):
         NODE.parent.mkdir(parents=True, exist_ok=True)
         NODE.parent.chmod(0o755)
         shutil.move(str(RELEASE / 'node'), NODE)
+    run(['chmod', '-R', 'a+rX', NODE])
     run(['python3.12', '-m', 'venv', RELEASE / 'venv'])
     environment = os.environ.copy()
     environment['PATH'] = str(NODE / 'bin') + ':' + environment['PATH']
     environment['PIP_NO_CACHE_DIR'] = '1'
+    environment.update(LHPOJ_INK_ENABLED='1', LHPOJ_INK_HMR='0', UWSGI_BUILD_CORES='1')
     app = RELEASE / 'site'
     run([PYTHON, '-m', 'pip', 'install', '-r', 'requirements.txt', '-r', 'additional_requirements.txt'],
         cwd=app, env=environment)
+    prepare_runtime(app)
     settings = app / 'dmoj/local_settings.py'
-    shutil.copy2(LEGACY / 'dmoj/local_settings.py', settings)
+    for relative in ('dmoj/local_settings.py', 'websocket/config.js'):
+        destination = app / relative
+        require(not destination.is_symlink(), 'Unexpected configuration symlink.')
+        shutil.copyfile(LEGACY / relative, destination)
+        destination.chmod(0o600)
+    run([NODE / 'bin/node', '--check', 'websocket/config.js'], cwd=app)
     with settings.open('a') as handle:
         handle.write('\n# Approved production release overrides.\nDEBUG = False\n'
+                     'import os as _release_os\n'
+                     "LHPOJ_INK_ENABLED = _release_os.environ.get('LHPOJ_INK_ENABLED', '1') == '1'\n"
+                     '# Supervisor captures stderr and rotates the per-service log.\n'
+                     "_bridge = LOGGING['handlers']['bridge']\n"
+                     "LOGGING['handlers']['bridge'] = {'level': _bridge['level'], "
+                     "'formatter': _bridge['formatter'], 'class': 'logging.StreamHandler'}\n"
+                     "LOGGING['loggers']['judge.bridge']['propagate'] = False\n"
                      "ALLOWED_HOSTS = ['lhpoj.io.vn']\n"
                      'SESSION_COOKIE_SECURE = True\nCSRF_COOKIE_SECURE = True\n'
                      "COMPRESS_CSS_FILTERS = ['compressor.filters.css_default.CssAbsoluteFilter', "
@@ -292,7 +332,7 @@ def stage(args):
     for command in [('check',), ('check_ink_assets',), ('compilemessages',), ('compilejsi18n',),
                     ('collectstatic', '--noinput')]:
         run([PYTHON, 'manage.py', *command], cwd=app, env=environment)
-    run([PYTHON, '-c', 'import importlib; '
+    run([PYTHON, 'manage.py', 'shell', '-c', 'import importlib; '
          'importlib.import_module("compressor.filters.cssmin").rCSSMinFilter; '
          'importlib.import_module("compressor.filters.jsmin").rJSMinFilter'], cwd=app)
     validate_migration_plan(migration_plan())
@@ -303,6 +343,7 @@ def stage(args):
 
 def backup():
     require(pwd.getpwuid(os.geteuid()).pw_name == 'lhpoj', 'Run backup as lhpoj.')
+    (STATE / 'backup.json').unlink(missing_ok=True)
     destination = STATE / 'full-backup.log'
     with destination.open('w') as output:
         run(['/usr/local/bin/auto_backup_gdrive.sh'], stdout=output, stderr=subprocess.STDOUT)
@@ -351,7 +392,7 @@ def probe():
 
 
 def beat_counts():
-    code = ('import json; from judge.models import Problem,Contest; from dmoj.celery import app; '
+    code = ('import json; from judge.models import Problem,Contest; from lhpoj_beat import app; '
             'from django.utils import timezone; '
             "print(json.dumps({'expired_problems':Problem.expired_deletion.count(),"
             "'full_rejudge_contests':Contest.objects.filter(run_pretests_only=True,"
@@ -369,7 +410,10 @@ def cutover(args):
     require(shutil.disk_usage(BASE).free >= 1536 * 1024**2, 'Keep at least 1.5 GiB free at cutover.')
     require(not CURRENT.exists() and not CURRENT.is_symlink(), 'The active-release pointer needs manual review.')
     require(read_state('stage')['revision'] == REVISION, 'Stage revision mismatch.')
-    require(read_state('backup')['verified'], 'Complete and verified full backup is required.')
+    saved_backup = read_state('backup')
+    completed = datetime.fromisoformat(saved_backup['completed'])
+    require(saved_backup['verified'] and completed >= CUTOVER - timedelta(days=1),
+            'Complete and verified rollout backup is required.')
     require(not (STATE / 'cutover.json').exists(), 'Cutover already completed; use restart/verify.')
     inventory = counts()
     require(not inventory['open_contests'] or args.allow_active_contests, 'Review open contests before cutover.')
@@ -378,6 +422,9 @@ def cutover(args):
     validate_migration_plan(migration_plan())
     saved = STATE / 'original'
     require(not saved.exists(), 'Recovery files exist. Inspect recovery state before retrying cutover.')
+    for relative in ('dmoj/local_settings.py', 'websocket/config.js'):
+        require((LEGACY / relative).read_bytes() == (RELEASE / 'site' / relative).read_bytes().split(
+            b'\n# Approved production release overrides.\n', 1)[0], 'Production settings changed. Restage first.')
     saved.mkdir(mode=0o700)
     shutil.copy2(NGINX, saved / 'nginx.conf')
     for name in (*SERVICES, 'beat'):
@@ -385,9 +432,16 @@ def cutover(args):
         if old.exists():
             shutil.copy2(old, saved / old.name)
     shutil.copy2(LEGACY / 'restart.sh', saved / 'restart.sh')
+    shutil.copy2(LEGACY / 'websocket/config.js', saved / 'websocket-config.js')
     shutil.copy2(LEGACY / 'uwsgi.ini', saved / 'uwsgi.ini')
     shutil.copy2(LEGACY / 'dmoj/local_settings.py', saved / 'local_settings.py')
     (saved / 'local_settings.py').chmod(0o600)
+    # Keep Supervisor configuration writable only by root before any reload.
+    for item in (Path('/etc/supervisor'), Path('/etc/supervisor/conf.d'),
+                 Path('/etc/supervisor/supervisord.conf'),
+                 *(Path('/etc/supervisor/conf.d') / (name + '.conf') for name in SERVICES)):
+        require(item.stat().st_uid == 0 and not item.is_symlink(), 'Check Supervisor ownership.')
+        item.chmod(0o755 if item.is_dir() else 0o644)
     with (saved / 'requirements-old.txt').open('w') as output:
         run([OLD_PYTHON, '-m', 'pip', 'freeze'], stdout=output)
     run(['install', '-d', '-m', '755', '/var/lib/lhpoj'])
@@ -438,7 +492,9 @@ def finish_cutover(args):
     probe()
     backlog = beat_counts()
     json_write(STATE / 'beat-backlog.json', backlog)
-    pending = backlog['expired_problems'] or backlog['full_rejudge_contests']
+    require(all(job['task'] != 'judge.tasks.problem.problem_garbage_collect'
+                for job in backlog['schedules'].values()), 'Unexpected permanent deletion schedule.')
+    pending = backlog['full_rejudge_contests']
     require(not pending or args.allow_beat_backlog,
             'Beat backlog needs review. Core services are started; maintenance remains enabled.')
     (Path('/etc/supervisor/conf.d/beat.conf')).write_text(render_program('beat', beat_autostart=True))
@@ -558,6 +614,7 @@ def restore_baseline():
         require((saved / (name + '.conf')).is_file(), 'An original service configuration is missing.')
     for name in SERVICES:
         shutil.copy2(saved / (name + '.conf'), Path('/etc/supervisor/conf.d') / (name + '.conf'))
+        (Path('/etc/supervisor/conf.d') / (name + '.conf')).chmod(0o644)
     run(['supervisorctl', 'reread'])
     run(['supervisorctl', 'update', *SERVICES])
     for name in SERVICES:
@@ -598,7 +655,7 @@ def main():
         print('PLAN ONLY', args.phase, 'for revision', REVISION, '; no changes were made.')
         return
     os.umask(0o027)
-    with operation_lock():
+    with operation_lock(args.phase):
         functions = {'stage': lambda: stage(args), 'backup': backup, 'cutover': lambda: cutover(args),
                      'resume': lambda: activate_release(args), 'verify': verify,
                      'accept': lambda: accept(args), 'cleanup': cleanup, 'classic': classic,
