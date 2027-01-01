@@ -64,7 +64,7 @@
         <div class="notice link-bar" data-new-results-note hidden><span role="status"></span>
             <a href="{{ request.get_full_path() }}">{{ _('Refresh') }}</a>
         </div>
-        <table class="problem-table ui-table submission-table" role="table" aria-label="{{ _('Submissions') }}">
+        <table class="problem-table ui-table submission-table{% if ranked %} submission-table--ranked{% endif %}{% if not show_problem %} submission-table--no-problem{% endif %}" role="table" aria-label="{{ _('Submissions') }}">
             <thead role="rowgroup"><tr role="row">
                 {% if ranked %}<th role="columnheader" scope="col">{{ _('Rank') }}</th>{% endif %}
                 <th role="columnheader" scope="col" class="sub-col-user">{{ _('User') }}</th>
@@ -84,7 +84,7 @@
                     {% set has_score = graded and submission.case_total and submission.case_total > 0 %}
                     {% set score_cls = 'score-full' if has_score and submission.case_points >= submission.case_total else ('score-partial' if graded and submission.case_points > 0 else ('score-zero' if graded else 'score-pending')) %}
                     <tr role="row" class="submission-row-luogu" data-submitted-at="{{ submission.date.isoformat() }}">
-                        {% if ranked %}<td role="cell" class="number" data-label="{{ _('Rank') }}">{{ page_obj.start_index() + loop.index0 }}</td>{% endif %}
+                        {% if ranked %}<td role="cell" class="number sub-col-rank" data-label="{{ _('Rank') }}">{{ page_obj.start_index() + loop.index0 }}</td>{% endif %}
                         <td role="cell" class="sub-col-user" data-label="{{ _('User') }}">
                             <div class="sub-user-cell">
                                 {{ avatar(submission.user, 32) }}
@@ -94,7 +94,7 @@
                                 </div>
                             </div>
                         </td>
-                        <td role="cell" class="problem-name sub-col-status" data-label="{{ _('Status') }}">
+                        <td role="cell" class="sub-col-status" data-label="{{ _('Status') }}">
                             <div class="sub-status-cell">
                                 {% if can_view %}
                                     <a class="sub-verdict-link" href="{{ url('submission_status', submission.id) }}">
@@ -123,7 +123,7 @@
                                 <span class="sub-problem-name">{{ submission.problem._trans[0].name if submission.problem._trans else submission.problem.name }}</span>
                             </a>
                         </td>{% endif %}
-                        {% if ranked %}<td role="cell" class="number" data-label="{{ _('Points') }}">{{ submission.ranking_points|floatformat(-3) }}</td>{% endif %}
+                        {% if ranked %}<td role="cell" class="number sub-col-points" data-label="{{ _('Points') }}">{{ submission.ranking_points|floatformat(-3) }}</td>{% endif %}
                         <td role="cell" class="sub-col-metrics" data-label="{{ _('Details') }}">
                             <div class="sub-metrics-cell">
                                 <span class="sub-metric-row">
@@ -143,18 +143,18 @@
                             {% if can_view %}
                                 <a href="{{ url('submission_status', submission.id) }}">{{ _('View') }}</a>
                                 {% if not submission.language.file_only %}
-                                    · <a href="{{ url('submission_source', submission.id) }}">{{ _('Source') }}</a>
+                                    <span class="sub-action-separator" aria-hidden="true">·</span> <a href="{{ url('submission_source', submission.id) }}">{{ _('Source') }}</a>
                                 {% else %}
-                                    · <a href="{{ url('submission_source_download', submission.id) }}">{{ _('Download') }}</a>
+                                    <span class="sub-action-separator" aria-hidden="true">·</span> <a href="{{ url('submission_source_download', submission.id) }}">{{ _('Download') }}</a>
                                 {% endif %}
                                 {% if can_edit and not submission.language.file_only %}
-                                    · <a href="{{ url('problem_submission_diff', submission.problem.code) }}?username={{ submission.user.user.username|urlencode }}&amp;highlight={{ submission.id }}">{{ _('Diff') }}</a>
+                                    <span class="sub-action-separator" aria-hidden="true">·</span> <a href="{{ url('problem_submission_diff', submission.problem.code) }}?username={{ submission.user.user.username|urlencode }}&amp;highlight={{ submission.id }}">{{ _('Diff') }}</a>
                                 {% endif %}
                             {% else %}—{% endif %}
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="{{ 4 + (1 if show_problem else 0) + (2 if ranked else 0) }}">{{ _('No submissions yet.') }}</td></tr>
+                    <tr class="submission-empty-row"><td colspan="{{ 4 + (1 if show_problem else 0) + (2 if ranked else 0) }}">{{ _('No submissions yet.') }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

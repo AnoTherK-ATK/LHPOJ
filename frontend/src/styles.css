@@ -1834,12 +1834,64 @@ button, .button, select, input:not([type="checkbox"]):not([type="radio"]):not([t
 .sub-metric-sep { color: var(--muted); }
 .sub-metric-lang { color: var(--muted); font-weight: 600; }
 @media (max-width: 767px) {
-    .submission-table tbody tr { gap: 6px 10px; padding: 12px; }
-    .submission-table td { padding: 2px 0; }
-    .submission-table :is(.sub-col-user, .sub-col-problem, .sub-col-actions) { grid-column: 1 / -1; }
-    .submission-table .sub-status-cell { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .submission-table .sub-metrics-cell { align-items: flex-start; }
-    .submission-table .sub-col-actions { border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 4px; }
+    .submission-table tbody tr {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "problem status" "user user" "metrics metrics" "actions actions";
+        gap: 8px 12px;
+        padding: 14px 12px;
+        border-top: 0;
+        border-bottom: 1px solid var(--rule);
+    }
+    .submission-table tbody tr:last-child { border-bottom: 0; }
+    .submission-table--ranked tbody tr {
+        grid-template-areas: "rank points" "problem status" "user user" "metrics metrics" "actions actions";
+    }
+    .submission-table--no-problem tbody tr {
+        grid-template-areas: "user status" "metrics metrics" "actions actions";
+    }
+    .submission-table--ranked.submission-table--no-problem tbody tr {
+        grid-template-areas: "rank points" "user status" "metrics metrics" "actions actions";
+    }
+    .submission-table tbody td {
+        min-width: 0; width: auto; padding: 0; margin: 0; border: 0; text-align: left;
+    }
+    .submission-table tbody td[data-label]::before { display: none; }
+    .submission-table .submission-empty-row td { grid-column: 1 / -1; }
+    .submission-table tbody td.sub-col-problem { grid-area: problem; }
+    .submission-table tbody td.sub-col-status { grid-area: status; text-align: right; }
+    .submission-table tbody td.sub-col-user { grid-area: user; }
+    .submission-table tbody td.sub-col-metrics { grid-area: metrics; text-align: left; }
+    .submission-table tbody td.sub-col-rank { grid-area: rank; }
+    .submission-table tbody td.sub-col-points { grid-area: points; text-align: right; }
+    .submission-table tbody :is(.sub-col-rank, .sub-col-points) { color: var(--muted); font-size: 12px; }
+    .submission-table tbody :is(.sub-col-rank, .sub-col-points)::before {
+        display: inline; content: attr(data-label); margin-inline-end: 6px;
+    }
+    .submission-table .sub-problem-link { display: flex; flex-direction: column-reverse; gap: 3px; min-height: 44px; }
+    .submission-table .sub-problem-name { font-size: 15px; line-height: 1.4; }
+    .submission-table .sub-problem-code { font-size: 11px; overflow-wrap: anywhere; }
+    .submission-table .sub-status-cell { display: flex; align-items: flex-end; gap: 6px; }
+    .submission-table .sub-verdict-link { gap: 5px; min-height: 28px; }
+    .submission-table .sub-id { font-size: 11px; }
+    .submission-table .sub-score { font-size: 13px; }
+    .submission-table .sub-user-cell { gap: 8px; }
+    .submission-table .ink-avatar { width: 24px; height: 24px; flex: 0 0 24px; }
+    .submission-table .ink-avatar img { width: 24px; height: 24px; }
+    .submission-table .sub-user-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+    .submission-table .sub-user-meta > a { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+    .submission-table .sub-time { font-size: 11px; }
+    .submission-table .sub-metrics-cell { display: flex; flex-flow: row wrap; gap: 4px 12px; font-size: 12px; }
+    .submission-table .sub-metric-lang { font-weight: 400; }
+    .submission-table tbody td.sub-col-actions {
+        grid-area: actions; display: flex; flex-wrap: wrap; gap: 6px; text-align: left; white-space: normal;
+    }
+    .submission-table .sub-action-separator { display: none; }
+    .submission-table .sub-col-actions a {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-height: 44px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm);
+        font-size: 12px; text-decoration: none;
+    }
+    .submission-table .sub-col-actions a:is(:hover, :focus-visible) { background: var(--selected); }
 }
 
 /* CONT-01: Symmetric alignment for Contest problems table */
