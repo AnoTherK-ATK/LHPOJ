@@ -46,7 +46,7 @@ from judge.utils.problems import hot_problems, user_attempted_ids, \
 from judge.utils.strings import safe_float_or_none, safe_int_or_none
 from judge.utils.tickets import own_ticket_filter
 from judge.utils.views import InkTemplateMixin, QueryStringSortMixin, SingleObjectFormView, TitleMixin, \
-    add_file_response, generic_message
+    add_file_response, generic_message, ink_enabled
 from judge.views.widgets import pdf_statement_uploader, submission_uploader
 
 recjk = re.compile(r'[\u2E80-\u2E99\u2E9B-\u2EF3\u2F00-\u2FD5\u3005\u3007\u3021-\u3029\u3038-\u303A\u303B\u3400-\u4DB5'
@@ -110,7 +110,9 @@ class ProblemMixin(object):
         try:
             return super().dispatch(request, *args, **kwargs)
         except ProblemDeleted as e:
-            return render(request, 'problem/deleted.html', {'title': e.problem_name})
+            if ink_enabled(request):
+                return generic_message(request, e.problem_name, _('This problem has been deleted.'), status=404)
+            return render(request, 'problem/deleted.html', {'title': e.problem_name}, status=404)
 
 
 class SolvedProblemMixin(object):
@@ -364,11 +366,13 @@ class ProblemSubmitMixin(InkTemplateMixin):
     def get_submit_context(self, form=None):
         if form is None:
             form = self.get_submit_form()
+        contest_problem = self.contest_problem
         context = {
             'form': form,
             'no_judges': form is None or not form.fields['language'].queryset,
             'langs': Language.objects.all(),
-            'submission_limit': self.contest_problem and self.contest_problem.max_submissions,
+            'contest_problem': contest_problem,
+            'submission_limit': contest_problem and contest_problem.max_submissions,
             'submissions_left': self.remaining_submission_count,
             'ACE_URL': settings.ACE_URL,
             'ink_old_submission': getattr(self, 'old_submission', None) if self.uses_ink() else None,
@@ -379,11 +383,23 @@ class ProblemSubmitMixin(InkTemplateMixin):
                 self.object.allowed_languages.order_by('name', 'key') if context['no_judges']
                 else form.fields['language'].queryset
             )
+            username = self.request.user.username
+            code = self.object.code
+            context['submission_history_url'] = (
+                reverse('contest_user_submissions', args=(contest_problem.contest.key, username, code))
+                if contest_problem else reverse('user_submissions', args=(code, username))
+            )
         return context
 
     def handle_submission_post(self, request):
-        if request.POST.get('ink_practice') == '1' and (request.in_contest or request.official_contest_mode):
-            return generic_message(request, _('Practice submission'),
+        contest_session = request.POST.get('ink_contest_session')
+        stale_practice = (request.POST.get('ink_practice') == '1' and
+                          (request.in_contest or request.official_contest_mode))
+        stale_contest = contest_session is not None and (
+            not request.in_contest or contest_session != str(request.participation.pk)
+        )
+        if stale_practice or stale_contest:
+            return generic_message(request, _('Submission session changed'),
                                    _('Your contest session changed. Reopen the problem before submitting.'),
                                    status=409), None
 
@@ -406,12 +422,12 @@ class ProblemSubmitMixin(InkTemplateMixin):
         if not request.user.is_superuser and self.object.banned_users.filter(id=request.profile.id).exists():
             return generic_message(request, _('Banned from submitting'),
                                    _('You have been declared persona non grata for this problem. '
-                                     'You are permanently barred from submitting to this problem.')), None
+                                     'You are permanently barred from submitting to this problem.'), status=403), None
 
         # Must check for zero and not None. None means infinite submissions remaining.
         if self.remaining_submission_count == 0:
             return generic_message(request, _('Too many submissions'),
-                                   _('You have exceeded the submission limit for this problem.')), None
+                                   _('You have exceeded the submission limit for this problem.'), status=403), None
 
         # Organization credit check
         if settings.VNOJ_ENABLE_ORGANIZATION_CREDIT_LIMITATION:
@@ -439,7 +455,7 @@ class ProblemSubmitMixin(InkTemplateMixin):
                             'The organization %s has no credit left to execute this submission. '
                             'Ask the organization to buy more credit.',
                         )
-                        % org_name,
+                        % org_name, status=403,
                     ), None
 
         # Create submission
@@ -560,7 +576,8 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         self.object = self.get_object()
 
         # Check if this is a submission (not a comment)
-        if 'source' in request.POST or 'submission_file' in request.FILES or 'ink_practice' in request.POST:
+        if ('source' in request.POST or 'submission_file' in request.FILES or 'ink_practice' in request.POST or
+                'ink_contest_session' in request.POST):
             if not request.user.is_authenticated:
                 return HttpResponseForbidden()
 
@@ -659,7 +676,7 @@ class ProblemList(InkTemplateMixin, QueryStringSortMixin, TitleMixin, SolvedProb
         """
         Order the queryset based on the sort order.
         """
-        queryset = queryset.add_i18n_name(self.request.LANGUAGE_CODE)
+        queryset = queryset.add_i18n_name(self.request.LANGUAGE_CODE).order_by(self.default_sort, 'id')
         sort_key = self.order.lstrip('-')
         if sort_key in self.sql_sort:
             queryset = queryset.order_by(self.order, 'id')

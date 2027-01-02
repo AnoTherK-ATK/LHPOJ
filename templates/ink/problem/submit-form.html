@@ -2,7 +2,7 @@
       action="{{ request.get_full_path() }}" data-ink-submit
       {% if no_judges %}data-submit-unavailable{% endif %}
       {% if ink_old_submission and ink_old_submission.user_id != request.profile.id %}data-other-source="1"{% endif %}
-      data-return-url="{{ url('user_submissions', problem.code, request.user.username) }}"
+      data-return-url="{{ submission_history_url }}"
       data-login-url="{{ url('auth_login') }}"
       data-submitting="{{ _('Submitting…') }}"
       data-unknown="{{ _('The submission could not be confirmed. Check My submissions before submitting again.') }}"
@@ -15,8 +15,12 @@
       data-template-unavailable="{{ _('Could not load the language template.') }}"
       data-template-url="{{ url('language_template_ajax') }}">
     {% csrf_token %}
-    <input type="hidden" name="ink_practice" value="1">
-    <p class="form-note">{{ _('Practice submission') }}</p>
+    {% if request.in_contest %}
+        <input type="hidden" name="ink_contest_session" value="{{ request.participation.pk }}">
+    {% else %}
+        <input type="hidden" name="ink_practice" value="1">
+    {% endif %}
+    <p class="form-note">{{ _('Contest submission') if contest_problem else _('Practice submission') }}</p>
     <div class="form-errors" data-submit-errors{% if not form.errors %} hidden{% endif %} tabindex="-1">
         {{ form.non_field_errors() }}
         {% for field in form if field.errors %}
@@ -25,7 +29,7 @@
     </div>
     <div class="submit-feedback" data-submit-feedback hidden tabindex="-1">
         <p role="status"></p>
-        <a href="{{ url('user_submissions', problem.code, request.user.username) }}" data-check-submissions target="_blank" rel="noopener" hidden>{{ _('Check My submissions') }}</a>
+        <a href="{{ submission_history_url }}" data-check-submissions target="_blank" rel="noopener" hidden>{{ _('Check My submissions') }}</a>
         <a href="{{ url('auth_login') }}?next={{ request.path|urlencode }}" target="_blank" rel="noopener" data-sign-in-again hidden>{{ _('Sign in again') }}</a>
         <button type="button" data-resume-submit hidden>{{ _('Back to editing') }}</button>
     </div>

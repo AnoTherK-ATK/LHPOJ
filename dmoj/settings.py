@@ -121,7 +121,6 @@ VNOJ_TESTCASE_SOFT_LIMIT = 50
 # Minimum problem count required to interact (comment, vote and update profile)
 VNOJ_INTERACT_MIN_PROBLEM_COUNT = 5
 # Minimum problem count required to create new blogs
-VNOJ_BLOG_MIN_PROBLEM_COUNT = 10
 
 # Comment validation settings
 VNOJ_COMMENT_MIN_CONTRIBUTION = -20

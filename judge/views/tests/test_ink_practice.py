@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
@@ -9,7 +10,7 @@ from judge.jinja2.markdown import markdown
 from judge.models import ContestSubmission, Judge, Language, Submission, SubmissionSource, SubmissionTestCase
 from judge.models.problem import ProblemTestcaseAccess, ProblemTestcaseResultAccess, SubmissionSourceAccess
 from judge.models.tests.util import create_contest, create_contest_participation, create_contest_problem, \
-    create_problem, create_user
+    create_organization, create_problem, create_user
 
 INK_PRACTICE_VIEWS = (
     'home', 'problem_list', 'problem_detail', 'problem_submit', 'auth_login', 'registration_register',
@@ -274,11 +275,77 @@ class InkPracticeTest(TestCase):
         profile = self.student.profile
         profile.current_contest = participation
         profile.save(update_fields=['current_contest'])
-        self.assertNotContains(self.client.get(self.detail), 'data-ink-submit')
+        self.assertNotContains(self.client.get(self.detail), 'name="ink_practice"')
         with patch.object(Submission, 'judge', autospec=True) as judge:
             self.assertEqual(self.client.post(self.detail, self.payload).status_code, 409)
             self.assertFalse(Submission.objects.filter(problem=self.problem).exists())
             judge.assert_not_called()
+
+    @override_settings(DMOJ_SUBMISSION_LIMIT=5)
+    def test_contest_ink_submits_through_both_forms_and_keeps_session_bound(self):
+        self.sign_in()
+        contest = create_contest('ink-t2-submit', is_visible=True)
+        problem = create_contest_problem(contest, self.problem, max_submissions=2)
+        profile = self.student.profile
+        participation = create_contest_participation(contest, profile)
+        profile.current_contest = participation
+        profile.save(update_fields=['current_contest'])
+        payload = {'language': self.python.pk, 'source': 'print(1)', 'ink_contest_session': str(participation.pk)}
+        history = reverse('contest_user_submissions', args=(contest.key, self.student.username, self.problem.code))
+
+        with patch.object(Submission, 'judge', autospec=True) as judge:
+            for url in (self.detail, self.submit):
+                with self.subTest(url=url):
+                    page = self.client.get(url)
+                    self.assertContains(page, 'data-ink-submit')
+                    self.assertContains(page, f'name="ink_contest_session" value="{participation.pk}"')
+                    self.assertNotContains(page, 'name="ink_practice"')
+                    self.assertContains(page, f'data-return-url="{history}"')
+                    response = self.client.post(url, payload)
+                    submission = Submission.objects.latest('pk')
+                    self.assertRedirects(response, submission.get_absolute_url(), fetch_redirect_response=False)
+                    self.assertContains(self.client.get(response['Location']), 'data-submission-tracker')
+                    self.assertEqual(submission.contest_object, contest)
+                    self.assertEqual(submission.source.source, 'print(1)')
+                    self.assertTrue(ContestSubmission.objects.filter(
+                        submission=submission, problem=problem, participation=participation,
+                    ).exists())
+            self.assertContains(self.client.post(self.submit, payload), 'class="error-card"', status_code=403)
+            self.assertEqual(judge.call_count, 2)
+
+            profile.current_contest = None
+            profile.save(update_fields=['current_contest'])
+            stale = self.client.post(self.detail, payload)
+            self.assertContains(stale, 'class="error-card"', status_code=409)
+            self.assertEqual(Submission.objects.filter(problem=self.problem).count(), 2)
+            self.assertEqual(judge.call_count, 2)
+
+    @override_settings(LHPOJ_INK_VIEWS=settings.LHPOJ_INK_VIEWS)
+    def test_contest_navigation_keeps_ink_on_community_and_problem_pages(self):
+        self.sign_in()
+        contest = create_contest('ink-t2-navigation', is_visible=True, name='Navigation contest')
+        organization = create_organization('ink-navigation')
+        profile = self.student.profile
+        profile.organizations.add(organization)
+        profile.current_contest = create_contest_participation(contest, profile)
+        profile.save(update_fields=['current_contest'])
+
+        pages = (
+            ('home', ()), ('contest_view', (contest.key,)), ('contest_ranking', (contest.key,)),
+            ('problem_list', ()), ('problem_detail', (self.problem.code,)), ('user_list', ()),
+            ('user_page', (self.student.username,)), ('user_edit_profile', ()), ('status_all', ()),
+            ('blog_modern_list', ()), ('organization_home', (organization.slug,)),
+            ('contest_list_organization', (organization.slug,)), ('all_submissions', ()),
+            ('blog_guidelines', ()), ('custom_checker_guide', ()),
+        )
+        for route, args in pages:
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route, args=args))
+                self.assertContains(response, 'id="primary-nav"')
+                self.assertContains(response, 'data-contest-deadline')
+
+        missing = self.client.get(reverse('problem_detail', args=['ink_navigation_missing']))
+        self.assertContains(missing, 'class="error-card"', status_code=404)
 
     def test_get_refresh_rechecks_permissions_and_feedback_flags(self):
         self.sign_in()

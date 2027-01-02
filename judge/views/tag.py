@@ -28,7 +28,7 @@ class TagAllowingMixin(object):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated or (not request.profile.can_tag_problems):
             return generic_message(request, _('Cannot tag'),
-                                   _('You are not allowed to tag problem.'))
+                                   _('You are not allowed to tag problem.'), status=403)
         return super(TagAllowingMixin, self).dispatch(request, *args, **kwargs)
 
 

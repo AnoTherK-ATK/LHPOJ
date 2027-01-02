@@ -10,7 +10,7 @@
     <div class="result-bar">
         <h2 id="result-summary" tabindex="-1">{{ _('Page') }} {{ page_obj.number }} · {{ problems|length }} {{ _('problems on this page') }}</h2>
         <div class="result-actions">
-            {% if not organization %}<a class="button" href="{{ url('problem_random') }}{% if ink_random_query %}?{{ ink_random_query }}{% endif %}">{{ _('Random') }}</a>{% endif %}
+            {% if not organization and not request.in_contest %}<a class="button" href="{{ url('problem_random') }}{% if ink_random_query %}?{{ ink_random_query }}{% endif %}">{{ _('Random') }}</a>{% endif %}
             {% if request.user.is_superuser and not organization %}
                 <a class="button" href="{{ url('admin:judge_problem_changelist') }}">{{ _('Admin') }}</a>
             {% endif %}

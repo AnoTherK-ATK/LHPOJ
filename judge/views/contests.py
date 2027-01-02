@@ -99,7 +99,6 @@ class ContestListMixin(object):
 
 class ContestList(InkTemplateMixin, InfinitePaginationMixin, TitleMixin, ContestListMixin, ListView):
     ink_template_name = 'ink/contest/list.html'
-    ink_in_active_contest = True
     model = Contest
     paginate_by = 20
     template_name = 'contest/list.html'
@@ -277,7 +276,7 @@ class ContestMixin(object):
                 return generic_message(request, _('No such contest'),
                                        _('Could not find such contest.'), status=404)
         except PrivateContestError as e:
-            if ink_enabled(request, allow_active_contest=True) or 'data' in request.GET or 'csv' in request.GET:
+            if ink_enabled(request) or 'data' in request.GET or 'csv' in request.GET:
                 return generic_message(request, _('Permission denied'), _('This contest is private.'), status=403)
             return render(request, 'contest/private.html', {
                 'error': e, 'title': _('Access to contest "%s" denied') % e.name,
@@ -287,7 +286,7 @@ class ContestMixin(object):
 
     def show_entry_form(self, form=None):
         contest = self.object
-        template = ('ink/contest/entry.html' if ink_enabled(self.request, allow_active_contest=True)
+        template = ('ink/contest/entry.html' if ink_enabled(self.request)
                     else 'contest/access_code.html')
         return render(self.request, template, {
             'form': form or ContestEntryForm(),
@@ -314,7 +313,6 @@ class ContestMixin(object):
 
 class ContestDetail(InkTemplateMixin, ContestMixin, TitleMixin, CommentedDetailView):
     ink_template_name = 'ink/contest/detail.html'
-    ink_in_active_contest = True
     ink_comment_list = True
     template_name = 'contest/contest.html'
 
@@ -390,7 +388,6 @@ class ContestDetail(InkTemplateMixin, ContestMixin, TitleMixin, CommentedDetailV
 
 class ContestComments(InkTemplateMixin, ContestMixin, CommentedDetailView):
     ink_template_name = 'ink/community/thread.html'
-    ink_in_active_contest = True
     ink_comment_list = True
     template_name = 'contest/comments-tab.html'
     skip_comment_list = False
@@ -415,7 +412,6 @@ class ContestComments(InkTemplateMixin, ContestMixin, CommentedDetailView):
 
 class ContestAllProblems(InkTemplateMixin, ContestMixin, TitleMixin, DetailView):
     ink_template_name = 'ink/contest/all-problems.html'
-    ink_in_active_contest = True
     template_name = 'contest/contest-all-problems.html'
 
     def get_title(self):
@@ -536,14 +532,14 @@ class ContestRegister(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View)
     def register_contest(self, request):
         if self.is_editor or self.is_tester:
             return generic_message(request, _('Cannot register'),
-                                   _('You cannot register for this contest.'))
+                                   _('You cannot register for this contest.'), status=403)
         contest = self.object
         profile = request.profile
 
         if not request.user.is_superuser and contest.banned_users.filter(id=profile.id).exists():
             return generic_message(request, _('Banned from joining'),
                                    _('You have been declared persona non grata for this contest. '
-                                     'You are permanently barred from joining this contest.'))
+                                     'You are permanently barred from joining this contest.'), status=403)
 
         if not contest.require_registration:
             return generic_message(request, _('Cannot register'),
@@ -551,11 +547,11 @@ class ContestRegister(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View)
 
         if not contest.can_register:
             return generic_message(request, _('Cannot register'),
-                                   _('You cannot register for this contest now.'))
+                                   _('You cannot register for this contest now.'), status=409)
 
         if contest.ended:
             return generic_message(request, _('Contest has ended'),
-                                   _('"%s" has ended.') % contest.name)
+                                   _('"%s" has ended.') % contest.name, status=409)
         else:
             try:
                 ContestParticipation.objects.get(
@@ -590,14 +586,14 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
 
         if not contest.can_join and not can_only_spectate:
             return generic_message(request, _('Contest not ongoing'),
-                                   _('"%s" is not currently ongoing.') % contest.name)
+                                   _('"%s" is not currently ongoing.') % contest.name, status=409)
 
         profile = request.profile
 
         if not request.user.is_superuser and contest.banned_users.filter(id=profile.id).exists():
             return generic_message(request, _('Banned from joining'),
                                    _('You have been declared persona non grata for this contest. '
-                                     'You are permanently barred from joining this contest.'))
+                                     'You are permanently barred from joining this contest.'), status=403)
 
         # Conditions for joining a contest:
         #   - If contest has ended, allow virtual joining iff:
@@ -610,7 +606,7 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
         if contest.ended:
             if contest.disallow_virtual:
                 return generic_message(request, _('Virtual joining not allowed'),
-                                       _('Virtual joining is not allowed for this contest.'))
+                                       _('Virtual joining is not allowed for this contest.'), status=403)
 
             while True:
                 virtual_id = max((ContestParticipation.objects.filter(contest=contest, user=profile)
@@ -635,7 +631,7 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
             except ContestParticipation.DoesNotExist:
                 if contest.require_registration and not contest.can_register and not can_only_spectate:
                     return generic_message(request, _('Not registered'),
-                                           _('You are not registered for this contest.'))
+                                           _('You are not registered for this contest.'), status=409)
 
                 participation = ContestParticipation.objects.create(
                     contest=contest, user=profile, virtual=(SPECTATE if can_only_spectate else LIVE),
@@ -684,7 +680,6 @@ ContestDay = namedtuple('ContestDay', 'date is_pad is_today starts ends oneday')
 
 class ContestCalendar(InkTemplateMixin, TitleMixin, ContestListMixin, TemplateView):
     ink_template_name = 'ink/contest/calendar.html'
-    ink_in_active_contest = True
     firstweekday = SUNDAY
     template_name = 'contest/calendar.html'
 
@@ -790,7 +785,6 @@ class ContestICal(TitleMixin, ContestListMixin, BaseListView):
 class ContestStats(InkTemplateMixin, TitleMixin, ContestMixin, DetailView):
     template_name = 'contest/stats.html'
     ink_template_name = 'ink/contest/stats.html'
-    ink_in_active_contest = True
 
     def get_title(self):
         return _('%s Statistics') % self.object.name
@@ -981,7 +975,6 @@ def _add_ranks_to_participation_json(participations):
 
 
 class ContestRankingBase(InkTemplateMixin, ContestMixin, TitleMixin, DetailView):
-    ink_in_active_contest = True
     template_name = 'contest/ranking.html'
     tab = None
 
@@ -1309,7 +1302,8 @@ class ContestPublicRanking(ContestRanking):
                 })
             else:
                 response = generic_message(request, _('Ranking access code required'),
-                                           _('You need to provide a valid ranking access code to access this page.'))
+                                           _('You need to provide a valid ranking access code to access this page.'),
+                                           status=403)
             response['Cache-Control'] = 'private, no-store'
             response['Referrer-Policy'] = 'no-referrer'
             return response
@@ -1630,7 +1624,7 @@ class CreateContest(InkToolFormMixin, PermissionRequiredMixin, TitleMixin, Creat
         try:
             return super().dispatch(request, *args, **kwargs)
         except PermissionDenied as e:
-            return generic_message(request, _('Permission denied'), e)
+            return generic_message(request, _('Permission denied'), e, status=403)
 
 
 class EditContest(InkToolFormMixin, ContestMixin, LoginRequiredMixin, TitleMixin, UpdateView):

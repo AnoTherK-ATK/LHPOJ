@@ -7,8 +7,8 @@ from judge.utils.diggpaginator import DiggPaginator
 from judge.views.error import render_error, uses_ink_errors
 
 
-def generic_message(request, title, message, status=None):
-    if status in (403, 404) and uses_ink_errors(request):
+def generic_message(request, title, message, status=200):
+    if uses_ink_errors(request):
         return render_error(request, status, title, message)
     return render(request, 'generic-message.html', {
         'message': message,
@@ -40,11 +40,10 @@ def paginate_query_context(request):
                 'first_page_href': request.path}
 
 
-def ink_enabled(request, view_name=None, allow_active_contest=False):
+def ink_enabled(request, view_name=None):
     match = request.resolver_match
     return (settings.LHPOJ_INK_ENABLED and
             (view_name or (match.url_name if match else None)) in settings.LHPOJ_INK_VIEWS and
-            (allow_active_contest or not getattr(request, 'in_contest', False)) and
             not getattr(request, 'official_contest_mode', False))
 
 
@@ -58,12 +57,9 @@ def render_ink(request, template, ink_template, context, status=None):
 
 class InkTemplateMixin:
     ink_template_name = None
-    ink_in_active_contest = False
 
     def uses_ink(self):
-        return bool(self.ink_template_name and ink_enabled(
-            self.request, allow_active_contest=self.ink_in_active_contest,
-        ))
+        return bool(self.ink_template_name and ink_enabled(self.request))
 
     def get_template_names(self):
         if self.uses_ink():

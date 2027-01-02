@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 
 
 def uses_ink_errors(request):
-    return (settings.LHPOJ_INK_ENABLED and not getattr(request, 'in_contest', False) and
+    return (settings.LHPOJ_INK_ENABLED and
             not getattr(request, 'official_contest_mode', settings.VNOJ_OFFICIAL_CONTEST_MODE))
 
 
@@ -41,7 +41,7 @@ def render_error(request, status, title, message):
     theme = getattr(profile, 'site_theme', request.COOKIES.get(settings.SITE_THEME_COOKIE_NAME))
     # Use Django's template engine without request context processors or the shared Jinja bytecode cache.
     html = render_to_string('error.html', {
-        'code': status,
+        'code': status if status >= 400 else None,
         'title': title,
         'message': message,
         'language': get_language() or settings.LANGUAGE_CODE,

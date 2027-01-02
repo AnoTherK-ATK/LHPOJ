@@ -132,8 +132,8 @@ class InkCommunityTest(TestCase):
         submissions = reverse('submission_list_organization', args=[self.org.slug])
 
         self.assertNotContains(self.client.get(home), self.org_post.title)
-        self.assertNotContains(self.client.get(problems), private_problem.name)
-        self.assertNotContains(self.client.get(submissions), f'/submission/{submission.pk}')
+        self.assertNotContains(self.client.get(problems), private_problem.name, status_code=403)
+        self.assertNotContains(self.client.get(submissions), f'/submission/{submission.pk}', status_code=403)
         self.client.force_login(self.writer)
         self.assertContains(self.client.get(home), self.org_post.title)
         self.assertContains(self.client.get(members), 'class="problem-table members-table"')
@@ -418,7 +418,8 @@ class InkCommunityTest(TestCase):
         self.client.force_login(self.reader)
         self.assertNotContains(self.client.get(url), 'Updated private notes')
 
-    @override_settings(AUTH_PASSWORD_VALIDATORS=[], EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    @override_settings(AUTH_PASSWORD_VALIDATORS=[], EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+                       DEFAULT_FROM_EMAIL='accounts@example.test', SERVER_EMAIL='errors@example.test')
     def test_password_forms_keep_validation_and_reset_link_flow(self):
         old_password = 'old-local-fixture-password'
         new_password = 'new-local-fixture-password'
@@ -440,6 +441,7 @@ class InkCommunityTest(TestCase):
         self.assertContains(anonymous.get(reset), 'class="auth-form password-form"')
         self.assertRedirects(anonymous.post(reset, {'email': self.reader.email}), reverse('password_reset_done'))
         self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].from_email, 'accounts@example.test')
         reset_link = next(line for line in mail.outbox[0].body.splitlines() if '/password/reset/confirm/' in line)
         confirm = anonymous.get(urlsplit(reset_link).path)
         self.assertEqual(confirm.status_code, 302)

@@ -74,6 +74,40 @@ class NginxConfigurationTest(unittest.TestCase):
         self.assertIn('root /home/lhpoj/current/;', result)
         self.assertIn('location / { try_files $uri @uwsgi; }', result)
 
+    def test_release_assets_and_host_filter_are_idempotent(self):
+        original = NGINX.replace('    listen 443 ssl;\n', '    listen 443 ssl;\n    ssl on;\n').replace(
+            '    location / {',
+            '    location = /robots.txt {\n        root /home/lhpoj/site/;\n    }\n'
+            '    location @icons {\n        root /home/lhpoj/site/resources/icons;\n    }\n'
+            '    location / {',
+        )
+        result = deployment.nginx_text(original, switch_static=True)
+        self.assertNotIn('ssl on;', result)
+        self.assertIn('root /home/lhpoj/current/static/;', result)
+        self.assertIn('root /home/lhpoj/current/static/icons;', result)
+        self.assertEqual(result.count('return 444;'), 2)
+        self.assertEqual(result.count('ssl_reject_handshake on;'), 1)
+        self.assertEqual(deployment.nginx_text(result, switch_static=True), result)
+
+    def test_school_redirect_is_only_generated_with_a_verified_certificate(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(deployment, 'run') as runner:
+            certificates = Path(directory)
+            with patch.object(deployment, 'SCHOOL_CERTIFICATE_DIR', certificates):
+                self.assertIsNone(deployment.school_redirect_certificate_dir())
+                (certificates / 'fullchain.pem').touch()
+                (certificates / 'privkey.pem').touch()
+                runner.side_effect = subprocess.CalledProcessError(2, ['openssl', 'verify'])
+                self.assertIsNone(deployment.school_redirect_certificate_dir())
+                runner.side_effect = None
+                option = deployment.school_redirect_certificate_dir()
+            self.assertEqual(option, certificates)
+            options = {'switch_static': True, 'school_certificate_dir': option}
+            result = deployment.nginx_text(NGINX, **options)
+            self.assertEqual(result.count('server_name lhpoj.lehongphong.edu.vn;'), 2)
+            self.assertEqual(result.count('return 301 https://lhpoj.io.vn$request_uri;'), 2)
+            self.assertEqual(deployment.nginx_text(result, **options), result)
+            self.assertNotIn(deployment.SCHOOL_HOST, deployment.nginx_text(NGINX, switch_static=True))
+
     def test_maintenance_guard_is_idempotent(self):
         result = deployment.nginx_text(NGINX)
         self.assertEqual(deployment.nginx_text(result), result)
@@ -131,6 +165,19 @@ class SupervisorConfigurationTest(unittest.TestCase):
         classic = self.config('site', ink=False)
         self.assertIn('LHPOJ_INK_ENABLED="0"', classic['environment'])
         self.assertEqual(original['command'], classic['command'])
+
+    def test_classic_updates_only_the_site_program(self):
+        path = Mock()
+        previous = '[program:site]\nenvironment=CUSTOM="kept",LHPOJ_INK_ENABLED="1"\n'
+        path.read_text.return_value = previous
+        with (patch.object(deployment, 'require_root'), patch.object(deployment, 'Path', return_value=path),
+              patch.object(deployment, 'run') as run, patch.object(deployment, 'probe') as probe):
+            deployment.classic()
+        path.write_text.assert_called_once_with(previous.replace('LHPOJ_INK_ENABLED="1"', 'LHPOJ_INK_ENABLED="0"'))
+        self.assertEqual([call.args[0] for call in run.call_args_list], [
+            ['supervisorctl', 'reread'], ['supervisorctl', 'update', 'site'],
+        ])
+        probe.assert_called_once_with()
 
 
 class ArtifactTest(unittest.TestCase):

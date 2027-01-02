@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ title }} ({{ code }}) – {{ site_name }}</title>
+    <title>{{ title }}{% if code %} ({{ code }}){% endif %} – {{ site_name }}</title>
     {% for stylesheet in stylesheets %}<link rel="stylesheet" href="{{ stylesheet }}">{% endfor %}
     <style>
         :root {
@@ -96,6 +96,7 @@
             color: var(--accent);
             font: 700 clamp(2.5rem, 7vw, 5rem)/1 var(--font-mono);
         }
+        .error-card.message-card { grid-template-columns: minmax(0, 1fr); }
         h1 { margin: 0; font: 700 clamp(1.5rem, 3.5vw, 2rem)/1.25 var(--font-heading); letter-spacing: -.025em; }
         h1, .error-message { overflow-wrap: anywhere; }
         .error-message { max-width: 52ch; margin: 12px 0 22px; color: var(--muted); white-space: pre-line; font-size: 15px; line-height: 24px; }
@@ -128,8 +129,8 @@
         </div>
     </header>
     <main id="main" tabindex="-1">
-        <section class="error-card" aria-labelledby="error-title">
-            <p class="error-code">{{ code }}</p>
+        <section class="error-card{% if not code %} message-card{% endif %}" aria-labelledby="error-title">
+            {% if code %}<p class="error-code">{{ code }}</p>{% endif %}
             <div>
                 <h1 id="error-title">{{ title }}</h1>
                 <p class="error-message">{{ message }}</p>

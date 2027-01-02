@@ -366,7 +366,6 @@ class SubmissionsListBase(InkTemplateMixin, DiggPaginatorMixin, TitleMixin, List
     tab = 'all_submissions_list'
     template_name = 'submission/list.html'
     ink_template_name = 'ink/submission/list.html'
-    ink_in_active_contest = True
     context_object_name = 'submissions'
     first_page_href = None
 

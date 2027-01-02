@@ -32,6 +32,8 @@ LEGACY = BASE / 'site'
 STATE = BASE / 'deploy-state/site-2027-01-01'
 NODE = BASE / 'tools/node24'
 NGINX = Path('/etc/nginx/conf.d/nginx.conf')
+SCHOOL_HOST = 'lhpoj.lehongphong.edu.vn'
+SCHOOL_CERTIFICATE_DIR = Path('/etc/letsencrypt/live') / SCHOOL_HOST
 MAINTENANCE = Path('/var/lib/lhpoj/maintenance')
 TOOLS = Path(__file__).resolve().parent
 OLD_PYTHON = BASE / 'venv/bin/python'
@@ -183,7 +185,7 @@ def validate_migration_plan(plan):
     require(plan == expected, 'The migration plan differs from the single reviewed judge.0234 change.')
 
 
-def nginx_text(original, switch_static=False):
+def nginx_text(original, switch_static=False, school_certificate_dir=None):
     guard = """
     # LHPOJ rollout maintenance guard; local probes remain available.
     set $lhpoj_maintenance 0;
@@ -200,7 +202,60 @@ def nginx_text(original, switch_static=False):
         original, number = re.subn(r'(location\s+/static\s*\{[^{}]*?\broot\s+)[^;]+;',
                                    lambda match: match[1] + '/home/lhpoj/current/;', original)
         require(number == 1, 'Expected exactly one reviewed /static root mapping.')
+        original = re.sub(r'(^\s*root\s+)/home/lhpoj/site/resources/icons/?\s*;',
+                          r'\g<1>/home/lhpoj/current/static/icons;', original, flags=re.M)
+        original = re.sub(r'(^\s*root\s+)/home/lhpoj/site/?\s*;',
+                          r'\g<1>/home/lhpoj/current/static/;', original, flags=re.M)
+        if '# LHPOJ host filter' not in original:
+            host_filter = r"""
+    # LHPOJ host filter
+    if ($http_host !~* "^lhpoj\.io\.vn\.?(?::[0-9]+)?$") { return 444; }
+"""
+            original, number = re.subn(r'(server_name\s+lhpoj\.io\.vn\s*;)',
+                                       lambda match: match[0] + host_filter, original)
+            require(number == 2, 'Expected the reviewed HTTP and HTTPS server_name entries.')
+        if '# LHPOJ default TLS server' not in original:
+            # The package's existing port 80 default server has no uWSGI upstream.
+            original += """
+# LHPOJ default TLS server
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+}
+"""
+        if school_certificate_dir is not None and '# LHPOJ school domain redirect' not in original:
+            original += f"""
+# LHPOJ school domain redirect
+server {{
+    listen 80;
+    listen [::]:80;
+    server_name {SCHOOL_HOST};
+    return 301 https://lhpoj.io.vn$request_uri;
+}}
+server {{
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name {SCHOOL_HOST};
+    ssl_certificate {school_certificate_dir / 'fullchain.pem'};
+    ssl_certificate_key {school_certificate_dir / 'privkey.pem'};
+    return 301 https://lhpoj.io.vn$request_uri;
+}}
+"""
+    original = re.sub(r'^[ \t]*ssl\s+on\s*;[^\S\n]*\n', '', original, flags=re.M)
     return original
+
+
+def school_redirect_certificate_dir():
+    certificate = SCHOOL_CERTIFICATE_DIR / 'fullchain.pem'
+    if not certificate.is_file() or not (SCHOOL_CERTIFICATE_DIR / 'privkey.pem').is_file():
+        return None
+    try:
+        run(['openssl', 'verify', '-purpose', 'sslserver', '-verify_hostname', SCHOOL_HOST,
+             '-untrusted', certificate, certificate], capture_output=True)
+    except subprocess.CalledProcessError:
+        return None
+    return SCHOOL_CERTIFICATE_DIR
 
 
 def install_nginx(text):
@@ -261,13 +316,21 @@ def extract_artifact(artifact, expected):
 
 def prepare_runtime(app):
     # django-recaptcha2 1.4.1 still imports the pre-Django 4 translation alias.
-    package = RELEASE / 'venv/lib/python3.12/site-packages/snowpenguin/django/recaptcha2'
+    packages = RELEASE / 'venv/lib/python3.12/site-packages'
+    package = packages / 'snowpenguin/django/recaptcha2'
     for relative in ('fields.py', 'templatetags/recaptcha2.py'):
         path = package / relative
         source = path.read_text()
         old = 'from django.utils.translation import ugettext_lazy as _'
         if old in source:
             path.write_text(source.replace(old, old.replace('ugettext_lazy', 'gettext_lazy')))
+    # wpadmin still uses a non-raw regex literal, which Python 3.12 warns about.
+    menu = packages / 'wpadmin/menu/items.py'
+    if menu.is_file():
+        source = menu.read_text(encoding='utf-8')
+        old = r"re.match('^%s\d+/$'"
+        if old in source:
+            menu.write_text(source.replace(old, old.replace("match('", "match(r'")), encoding='utf-8')
     # Keep existing soft-deleted problems available for recovery. Only this
     # scheduler entry point changes; workers keep the normal application.
     (app / 'lhpoj_beat.py').write_text(
@@ -317,6 +380,11 @@ def stage(args):
                      "LOGGING['handlers']['bridge'] = {'level': _bridge['level'], "
                      "'formatter': _bridge['formatter'], 'class': 'logging.StreamHandler'}\n"
                      "LOGGING['loggers']['judge.bridge']['propagate'] = False\n"
+                     "LOGGING['loggers']['django.request'] = {'handlers': ['console'], "
+                     "'level': 'ERROR', 'propagate': False}\n"
+                     "LOGGING['loggers']['django.security.DisallowedHost'] = {'handlers': [], 'propagate': False}\n"
+                     "if 'DEFAULT_FROM_EMAIL' not in globals() and globals().get('EMAIL_HOST_USER'):\n"
+                     '    DEFAULT_FROM_EMAIL = EMAIL_HOST_USER\n'
                      "ALLOWED_HOSTS = ['lhpoj.io.vn']\n"
                      'SESSION_COOKIE_SECURE = True\nCSRF_COOKIE_SECURE = True\n'
                      "COMPRESS_CSS_FILTERS = ['compressor.filters.css_default.CssAbsoluteFilter', "
@@ -337,6 +405,8 @@ def stage(args):
     for command in [('check',), ('check_ink_assets',), ('compilemessages',), ('compilejsi18n',),
                     ('collectstatic', '--noinput')]:
         run([PYTHON, 'manage.py', *command], cwd=app, env=environment)
+    for source in (app / '502.html', app / 'robots.txt', RELEASE / 'static/icons/logo.png'):
+        shutil.copyfile(source, RELEASE / 'static' / source.name)
     run([PYTHON, 'manage.py', 'shell', '-c', 'import importlib; '
          'importlib.import_module("compressor.filters.cssmin").rCSSMinFilter; '
          'importlib.import_module("compressor.filters.jsmin").rJSMinFilter'], cwd=app)
@@ -491,7 +561,8 @@ def activate_release(args):
         CURRENT.symlink_to(RELEASE, target_is_directory=True)
     for name in (*SERVICES, 'beat'):
         (Path('/etc/supervisor/conf.d') / (name + '.conf')).write_text(render_program(name))
-    install_nginx(nginx_text(NGINX.read_text(), switch_static=True))
+    install_nginx(nginx_text(NGINX.read_text(), switch_static=True,
+                             school_certificate_dir=school_redirect_certificate_dir()))
     run(['supervisorctl', 'reread'])
     run(['supervisorctl', 'update', *SERVICES, 'beat'])
     finish_cutover(args)
@@ -607,13 +678,15 @@ def cleanup():
 
 def classic():
     require_root()
-    status = subprocess.run(['supervisorctl', 'status', 'beat'], capture_output=True, text=True)
-    if 'RUNNING' in status.stdout:
-        run(['supervisorctl', 'stop', 'beat'])
     path = Path('/etc/supervisor/conf.d/site.conf')
-    path.write_text(render_program('site', ink=False))
-    run(['supervisorctl', 'reread'])
-    run(['supervisorctl', 'update', 'site'])
+    previous = path.read_text()
+    updated, count = re.subn(r'(^environment\s*=[^\r\n]*?\bLHPOJ_INK_ENABLED=)"[01]"',
+                             r'\g<1>"0"', previous, flags=re.M)
+    require(count == 1, 'Expected a single LHPOJ_INK_ENABLED setting in site.conf.')
+    if updated != previous:
+        path.write_text(updated)
+        run(['supervisorctl', 'reread'])
+        run(['supervisorctl', 'update', 'site'])
     probe()
     print('Classic interface selected on the new code/schema. Maintenance has not been removed.')
 

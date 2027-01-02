@@ -8,7 +8,10 @@ from celery.signals import task_failure
 app = Celery('dmoj')
 
 from django.conf import settings  # noqa: E402, I202, django must be imported here
-app.config_from_object(settings, namespace='CELERY')
+app.config_from_object({
+    name[len('CELERY_'):].lower(): getattr(settings, name)
+    for name in dir(settings) if name.startswith('CELERY_') and not name.endswith('_SECRET')
+})
 
 if hasattr(settings, 'CELERY_BROKER_URL_SECRET'):
     app.conf.broker_url = settings.CELERY_BROKER_URL_SECRET

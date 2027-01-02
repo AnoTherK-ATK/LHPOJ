@@ -853,7 +853,6 @@ class UserLogoutView(InkTemplateMixin, TitleMixin, TemplateView):
 
 class CustomPasswordResetView(InkTemplateMixin, PasswordResetView):
     title = gettext_lazy('Password reset')
-    from_email = settings.SERVER_EMAIL
     template_name = 'registration/password_reset.html'
     ink_template_name = 'ink/auth/password-form.html'
     html_email_template_name = 'registration/password_reset_email.html'

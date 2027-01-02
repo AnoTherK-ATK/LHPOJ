@@ -160,7 +160,7 @@ class InkContestTest(TestCase):
         self.assertContains(self.client.get(public), 'ranking-code')
         for variant in ('data', 'csv'):
             denied = self.client.get(public, {variant: 1, 'code': 'wrong'})
-            self.assertNotContains(denied, 't3_student')
+            self.assertNotContains(denied, 't3_student', status_code=403)
             self.assertEqual(denied['Cache-Control'], 'private, no-store')
         opened = self.client.get(public, {'data': 1, 'code': 'fixture-code'})
         self.assertEqual(opened['Referrer-Policy'], 'no-referrer')
@@ -268,7 +268,7 @@ class InkContestTest(TestCase):
     def test_org_access_calendar_and_contest_points(self):
         Contest.objects.filter(pk=self.contest.pk).update(is_organization_private=True, organization=self.org)
         org_url = reverse('contest_list_organization', args=[self.org.slug])
-        self.assertNotContains(self.client.get(org_url), self.contest.name)
+        self.assertNotContains(self.client.get(org_url), self.contest.name, status_code=403)
         self.assertEqual(self.client.get(self.room).status_code, 403)
         self.client.force_login(self.student)
         self.assertContains(self.client.get(org_url), self.room)

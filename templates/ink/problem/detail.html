@@ -2,7 +2,7 @@
 {% from 'ink/components/macros.html' import handle with context %}
 {% block header %}
     <nav class="tab-bar ui-subnav-bar" aria-label="{{ _('Problem actions') }}">
-        {% if editorial and editorial.is_accessible_by(request.user) %}
+        {% if editorial and not request.in_contest and editorial.is_accessible_by(request.user) %}
             <a href="{{ url('problem_editorial', problem.code) }}">{{ _('Editorial') }}</a>
         {% endif %}
         <a href="#comments">{{ _('Comments') }}</a>
@@ -10,10 +10,13 @@
             <summary>{{ _('Submissions') }} <span class="subnav-chevron" aria-hidden="true">▾</span></summary>
             <div class="ui-dropdown-panel subnav-menu">
                 {% if request.user.is_authenticated %}
-                    <a href="{{ url('user_submissions', problem.code, request.user.username) }}">{{ _('My submissions') }}</a>
+                    <a href="{{ submission_history_url }}">{{ _('My submissions') }}</a>
                 {% endif %}
-                <a href="{{ url('chronological_submissions', problem.code) }}">{{ _('All submissions for this problem') }}</a>
-                <a href="{{ url('ranked_submissions', problem.code) }}">{{ _('Best submissions') }}</a>
+                {% if not contest_problem or contest_problem.contest.can_see_full_submission_list(request.user) %}
+                    <a href="{{ url('chronological_submissions', problem.code) }}">{{ _('All submissions for this problem') }}</a>
+                    {% set ranked_url = url('contest_ranked_submissions', contest_problem.contest.key, problem.code) if contest_problem else url('ranked_submissions', problem.code) %}
+                    <a href="{{ ranked_url }}">{{ _('Best submissions') }}</a>
+                {% endif %}
             </div>
         </details>
         {% if can_edit_problem %}

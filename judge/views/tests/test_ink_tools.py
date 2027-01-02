@@ -16,7 +16,7 @@ from judge.models.tests.util import (
 )
 
 
-@override_settings(LHPOJ_INK_ENABLED=True, VNOJ_BLOG_MIN_PROBLEM_COUNT=0, MOSS_API_KEY=1)
+@override_settings(LHPOJ_INK_ENABLED=True, MOSS_API_KEY=1)
 class InkToolsTest(TestCase):
     fixtures = ['language_all.json']
 
@@ -89,6 +89,22 @@ class InkToolsTest(TestCase):
         self.assertTrue(BlogPost.objects.filter(pk=article.pk).exists())
         self.assertEqual(self.client.post(delete_url).status_code, 302)
         self.assertFalse(BlogPost.objects.filter(pk=article.pk).exists())
+
+    def test_regular_user_can_publish_without_solved_problems(self):
+        self.client.force_login(self.reader)
+        url = reverse('blog_post_new')
+        self.assertEqual(self.reader.profile.problem_count, 0)
+        self.assertContains(self.client.get(url), 'data-ink-tool-form')
+        with patch('judge.views.blog.on_new_blogpost') as notify:
+            response = self.client.post(url, {
+                'title': 'First blog post', 'content': 'My first post', 'visible': 'on',
+                'publish_on': '2026-01-01 12:00:00',
+            })
+        article = BlogPost.objects.get(title='First blog post')
+        self.assertRedirects(response, article.get_absolute_url(), fetch_redirect_response=False)
+        self.assertTrue(article.visible)
+        self.assertEqual(list(article.authors.all()), [self.reader.profile])
+        notify.assert_called_once_with(article.pk)
 
     def test_clone_copies_limits_and_delete_validates_return_path(self):
         limit = LanguageLimit.objects.create(

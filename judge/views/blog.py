@@ -211,7 +211,6 @@ class ModernBlogList(InkTemplateMixin, PostListBase):
 class PostList(InkTemplateMixin, PostListBase):
     template_name = 'blog/list.html'
     ink_template_name = 'ink/home.html'
-    ink_in_active_contest = True
     show_all_blogs = False
     tab = 'home'
 
@@ -434,13 +433,9 @@ class BlogPostCreate(InkToolFormMixin, TitleMixin, CreateView):
         if not request.user.is_authenticated:
             raise PermissionDenied()
 
-        # Check if user has permission to create blog posts
-        if request.official_contest_mode or request.user.profile.problem_count < settings.VNOJ_BLOG_MIN_PROBLEM_COUNT \
-                and not request.user.is_superuser and not hasattr(self, 'organization'):
+        if request.official_contest_mode:
             return generic_message(request, _('Permission denied'),
-                                   _('You cannot create blog post.\n'
-                                     'Note: You need to solve at least %d problems to create new blog post.')
-                                   % settings.VNOJ_BLOG_MIN_PROBLEM_COUNT)
+                                   _('You cannot create blog post.'), status=403)
 
         return super().dispatch(request, *args, **kwargs)
 
@@ -478,7 +473,7 @@ class BlogPostEdit(InkToolFormMixin, BlogPostMixin, TitleMixin, UpdateView):
     def dispatch(self, request, *args, **kwargs):
         if request.official_contest_mode and not request.user.is_superuser:
             return generic_message(request, _('Permission denied'),
-                                   _('You cannot edit blog post.'))
+                                   _('You cannot edit blog post.'), status=403)
         return super().dispatch(request, *args, **kwargs)
 
 

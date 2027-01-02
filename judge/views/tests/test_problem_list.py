@@ -127,7 +127,7 @@ class ProblemListInkTest(TestCase):
         org = create_organization('ink-org', is_unlisted=False)
         create_problem('class_ink_problem', organization=org, is_public=True, is_organization_private=True)
         org_url = reverse('problem_list_organization', args=[org.slug])
-        self.assertNotContains(self.client.get(org_url), 'class_ink_problem')
+        self.assertNotContains(self.client.get(org_url), 'class_ink_problem', status_code=403)
         self.student.profile.organizations.add(org)
         self.client.force_login(self.student)
         response = self.client.get(org_url)
@@ -135,7 +135,7 @@ class ProblemListInkTest(TestCase):
         self.assertNotContains(response, 'id="problem-results"')
         self.assertNotContains(self.client.get(self.url), 'class_ink_problem')
 
-    def test_active_participation_uses_legacy_template(self):
+    def test_active_participation_uses_ink_without_random_problem(self):
         contest = create_contest('active', is_visible=True)
         participation = create_contest_participation(contest=contest, user=self.student.profile)
         profile = self.student.profile
@@ -144,7 +144,8 @@ class ProblemListInkTest(TestCase):
         self.client.force_login(self.student)
         response = self.client.get(self.url)
         self.assertTrue(response.wsgi_request.in_contest)
-        self.assertNotContains(response, 'id="problem-results"')
+        self.assertContains(response, 'id="problem-results"')
+        self.assertNotContains(response, reverse('problem_random'))
 
 
 class InkRatingMacroTest(SimpleTestCase):

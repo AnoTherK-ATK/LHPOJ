@@ -28,6 +28,11 @@ def _get_organization_user_queryset(org_pk, term):
 class Select2CacheControlMixin:
     cache_timeout = 300  # Cache timeout (in seconds) for select2 ajax responses
 
+    def paginate_queryset(self, queryset, page_size):
+        if not queryset.ordered:
+            queryset = queryset.order_by('pk')
+        return super().paginate_queryset(queryset, page_size)
+
     def dispatch(self, request, *args, **kwargs):
         response = super().dispatch(request, *args, **kwargs)
         patch_cache_control(response, private=True, max_age=self.cache_timeout)

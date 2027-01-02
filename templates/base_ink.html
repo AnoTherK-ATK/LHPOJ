@@ -130,6 +130,21 @@
         </div>
     </header>
     <main id="main" class="site-main{% block main_class %}{% endblock %}">
+        {% if request.in_contest %}
+            {% set active_contest = request.participation.contest %}
+            <nav class="contest-breadcrumb" aria-label="{{ _('Current contest') }}">
+                <a href="{{ url('contest_view', active_contest.key) }}">{{ active_contest.name }}</a>
+                {% if request.participation.spectate %}
+                    <span>{{ _('Spectating') }}</span>
+                {% elif request.participation.end_time %}
+                    {% set end = request.participation.end_time %}
+                    <span class="code-label" data-contest-deadline="{{ end.isoformat() }}">{{ end|date('H:i:s T') }}</span>
+                {% endif %}
+                {% if active_contest.can_see_own_scoreboard(request.user) %}
+                    <a href="{{ url('contest_ranking', active_contest.key) }}">{{ _('Go to Rankings') }}</a>
+                {% endif %}
+            </nav>
+        {% endif %}
         {% if contest is defined and contest and contest.key is defined %}
             <nav class="contest-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
                 <a href="{{ url('contest_list') }}">{{ _('Contests') }}</a>

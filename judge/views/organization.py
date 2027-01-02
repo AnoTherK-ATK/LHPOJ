@@ -119,7 +119,7 @@ class PrivateOrganizationMixin(OrganizationMixin):
     def generate_error_message(self, request):
         return generic_message(request,
                                _("Cannot view organization's private data"),
-                               _('You must join the organization to view its private data.'))
+                               _('You must join the organization to view its private data.'), status=403)
 
     def dispatch(self, request, *args, **kwargs):
         if not self.can_access_this_view():
@@ -284,7 +284,7 @@ class JoinOrganization(OrganizationMembershipChange):
             return generic_message(request, _('Joining organization'), _('You are already in the organization.'))
 
         if not org.is_open:
-            return generic_message(request, _('Joining organization'), _('This organization is not open.'))
+            return generic_message(request, _('Joining organization'), _('This organization is not open.'), status=403)
 
         max_orgs = settings.DMOJ_USER_MAX_ORGANIZATION_COUNT
         if profile.organizations.filter(is_open=True).count() >= max_orgs:
@@ -292,7 +292,7 @@ class JoinOrganization(OrganizationMembershipChange):
                 request, _('Joining organization'),
                 ngettext('You may not be part of more than {count} public organization.',
                          'You may not be part of more than {count} public organizations.',
-                         max_orgs).format(count=max_orgs),
+                         max_orgs).format(count=max_orgs), status=403,
             )
 
         profile.organizations.add(org)
@@ -304,7 +304,8 @@ class LeaveOrganization(OrganizationMembershipChange):
         if not profile.organizations.filter(id=org.id).exists():
             return generic_message(request, _('Leaving organization'), _('You are not in "%s".') % org.short_name)
         if org.is_admin(profile):
-            return generic_message(request, _('Leaving organization'), _('You cannot leave an organization you own.'))
+            return generic_message(request, _('Leaving organization'), _('You cannot leave an organization you own.'),
+                                   status=409)
         profile.organizations.remove(org)
 
 
@@ -322,7 +323,7 @@ class RequestJoinOrganization(LoginRequiredMixin, InkTemplateMixin, SingleObject
         self.object = self.get_object()
         if self.object.requests.filter(user=self.request.profile, state='P').exists():
             return generic_message(self.request, _("Can't request to join %s") % self.object.name,
-                                   _('You already have a pending request to join %s.') % self.object.name)
+                                   _('You already have a pending request to join %s.') % self.object.name, status=409)
         return super(RequestJoinOrganization, self).dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
